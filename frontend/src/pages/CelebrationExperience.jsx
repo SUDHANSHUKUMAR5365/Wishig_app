@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Volume2, VolumeX, X, Sparkles, MessageSquare, Award, Lock, LogIn, Check, RotateCcw, Undo2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, X, Sparkles, MessageSquare, Award, Lock, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { toast } from 'sonner';
@@ -1399,7 +1399,18 @@ const PolaroidGallery = ({ photos, theme, onComplete }) => {
                 <button onClick={showNext} className="absolute right-2 z-10 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-xl" aria-label="Next photo">›</button>
               )}
             </div>
-            <div className="w-full flex justify-center px-4 py-5 shrink-0" onClick={e => e.stopPropagation()}>
+            <div className="w-full flex justify-center gap-3 px-4 py-5 shrink-0" onClick={e => e.stopPropagation()}>
+              <a
+                href={modalPhoto}
+                download
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm"
+                style={{ backgroundColor: theme.colors.primary + '25', color: theme.colors.primary, border: `1px solid ${theme.colors.primary}50` }}
+                aria-label="Download photo"
+              >
+                <Download className="w-4 h-4" /> Download
+              </a>
               <button
                 onClick={() => setModalPhoto(null)}
                 className="flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm"
@@ -2140,6 +2151,18 @@ const CelebrationExperience = () => {
                   <div className="glass rounded-xl overflow-hidden">
                     <p className="text-center text-xs py-2" style={{ color: theme.colors.primary + '99' }}>🎵 Background music continues while video plays</p>
                     <video src={event.video_url} controls muted className="w-full rounded-xl" style={{ maxHeight: '400px' }} />
+                    <div className="flex justify-center py-3">
+                      <a
+                        href={event.video_url}
+                        download
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium"
+                        style={{ backgroundColor: theme.colors.primary + '20', color: theme.colors.primary, border: `1px solid ${theme.colors.primary}40` }}
+                      >
+                        <Download className="w-4 h-4" /> Download Video
+                      </a>
+                    </div>
                   </div>
                 </motion.div>
               )}

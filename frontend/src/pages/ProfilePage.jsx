@@ -142,8 +142,6 @@ const ProfilePage = () => {
             <p className="text-[#94A3B8] text-sm">{user?.email}</p>
             {(isPremium || isVip) && (
               <div className="flex items-center gap-2 mt-2">
-                {isPremium && <PremiumBadge />}
-                {isVip && <VIPBadge />}
               </div>
             )}
             {!isPremium && (
