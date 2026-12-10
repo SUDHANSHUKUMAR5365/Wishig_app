@@ -1,6 +1,14 @@
-# Environment files - keep backend secret but commit frontend
+# Environment files - NEVER commit secrets
 backend/.env
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/.env.production.local
 *.env.local
+.env
+.env.*
+!.env.example
+!frontend/.env.example
 
 # Python
 __pycache__/
