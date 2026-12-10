@@ -1,8 +1,14 @@
-from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Response, Depends
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Response, Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response as StarletteResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 import os
 import logging
 from pathlib import Path
@@ -117,7 +123,35 @@ FREE_GAMES = ["balloon_pop"]
 pwd_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
 security = HTTPBearer(auto_error=False)
 
+# ─── Rate Limiter ─────────────────────────────────────────────────────────────
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# ─── Security Headers Middleware ──────────────────────────────────────────────
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['X-XSS-Protection'] = '1; mode=block'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
+        response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://www.gstatic.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: https://res.cloudinary.com https://lh3.googleusercontent.com; "
+            "connect-src 'self' https:; "
+            "frame-ancestors 'none';"
+        )
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
 api_router = APIRouter(prefix="/api")
 
 # --- Auth Helpers ---
@@ -321,15 +355,43 @@ async def is_premium(user_id: str) -> bool:
             return False
     return True
 
+# ─── Password strength validator ─────────────────────────────────────────────
+PASSWORD_MIN_LEN = 8
+
+def validate_password_strength(password: str) -> None:
+    if len(password) < PASSWORD_MIN_LEN:
+        raise HTTPException(status_code=400, detail=f"Password must be at least {PASSWORD_MIN_LEN} characters")
+    if not re.search(r'[A-Za-z]', password):
+        raise HTTPException(status_code=400, detail="Password must contain at least one letter")
+    if not re.search(r'\d', password):
+        raise HTTPException(status_code=400, detail="Password must contain at least one number")
+
+# ─── Email validator ──────────────────────────────────────────────────────────
+EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+
+def validate_email(email: str) -> str:
+    email = email.strip().lower()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Invalid email address")
+    if len(email) > 254:
+        raise HTTPException(status_code=400, detail="Email too long")
+    return email
+
 # --- Auth Routes ---
 @api_router.post("/auth/register")
-async def register(body: RegisterRequest):
-    if await db.users.find_one({"email": body.email.lower()}):
+@limiter.limit("10/minute")
+async def register(request: Request, body: RegisterRequest):
+    email = validate_email(body.email)
+    validate_password_strength(body.password)
+    name = str(body.name).strip()[:100]
+    if not name:
+        raise HTTPException(status_code=400, detail="Name is required")
+    if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=400, detail="Email already registered")
     user = {
         "id": str(uuid.uuid4()),
-        "name": body.name,
-        "email": body.email.lower(),
+        "name": name,
+        "email": email,
         "password": hash_password(body.password),
         "role": "user",
         "premium_active": False,
@@ -344,7 +406,8 @@ async def register(body: RegisterRequest):
     return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": "user"}}
 
 @api_router.post("/auth/login")
-async def login(body: LoginRequest):
+@limiter.limit("10/minute")
+async def login(request: Request, body: LoginRequest):
     # Check admin
     if body.email.lower() == ADMIN_EMAIL.lower() and body.password == ADMIN_PASSWORD:
         token = create_token({"id": "admin", "email": ADMIN_EMAIL, "name": "Admin", "role": "admin"})
@@ -362,26 +425,27 @@ async def login(body: LoginRequest):
     return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": user.get("role", "user")}}
 
 @api_router.post("/auth/google")
-async def google_auth(body: GoogleAuthRequest):
+@limiter.limit("10/minute")
+async def google_auth(request: Request, body: GoogleAuthRequest):
     try:
         GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
         resp = http_requests.get(GOOGLE_TOKEN_INFO_URL, params={"id_token": body.token}, timeout=10)
         info = resp.json()
-        if "error" in info:
+        if "error" in info or "email" not in info:
             raise HTTPException(status_code=401, detail="Invalid Google token")
         email = info["email"].lower()
-        name = info.get("name", email.split("@")[0])
-        # Check if admin
+        name = info.get("name", email.split("@")[0])[:100]
         role = "admin" if email == ADMIN_EMAIL.lower() else "user"
-        # Upsert user
         user = await db.users.find_one({"email": email}, {"_id": 0})
         if not user:
             user = {"id": str(uuid.uuid4()), "name": name, "email": email, "password": "", "role": role, "created_at": datetime.now(timezone.utc).isoformat()}
             await db.users.insert_one(user)
         token = create_token({"id": user["id"], "email": email, "name": name, "role": role})
         return {"token": token, "user": {"id": user["id"], "name": name, "email": email, "role": role}}
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Google auth failed: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=401, detail="Google authentication failed")
 
 @api_router.get("/auth/me")
 async def get_me(current_user=Depends(get_current_user)):
@@ -405,7 +469,8 @@ async def get_me(current_user=Depends(get_current_user)):
 
 # Forgot password - send OTP
 @api_router.post("/auth/forgot-password")
-async def forgot_password(body: ForgotPasswordRequest):
+@limiter.limit("5/minute")
+async def forgot_password(request: Request, body: ForgotPasswordRequest):
     user = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="Email not found")
@@ -452,7 +517,8 @@ async def forgot_password(body: ForgotPasswordRequest):
 
 # Reset password with OTP
 @api_router.post("/auth/reset-password")
-async def reset_password(body: ResetPasswordRequest):
+@limiter.limit("5/minute")
+async def reset_password(request: Request, body: ResetPasswordRequest):
     email = body.email.lower()
     stored = otp_store.get(email)
     
@@ -480,7 +546,7 @@ async def reset_password(body: ResetPasswordRequest):
     
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
     del otp_store[email]
     return {"message": "Password reset successfully"}
 
@@ -512,8 +578,9 @@ async def update_profile(body: dict, current_user=Depends(get_current_user)):
         update_data["bio"] = str(update_data["bio"])[:200].strip()
     if "avatar_url" in update_data:
         url = str(update_data["avatar_url"])[:500]
-        if url and not url.startswith(("https://res.cloudinary.com", "https://")):
-            raise HTTPException(status_code=400, detail="Invalid avatar URL")
+        # Strict SSRF protection: only allow Cloudinary URLs for avatars
+        if url and not url.startswith("https://res.cloudinary.com/"):
+            raise HTTPException(status_code=400, detail="Avatar must be a Cloudinary URL")
         update_data["avatar_url"] = url
     await db.users.update_one({"id": current_user["id"]}, {"$set": update_data})
     user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "password": 0})
@@ -559,17 +626,28 @@ async def upload_signature(folder: str = "uploads", current_user=Depends(get_cur
         "cloud_name": os.environ.get('CLOUDINARY_CLOUD_NAME'),
     }
 
-# --- Upload ---
+# --- Upload --- (authentication required)
 @api_router.post("/upload", response_model=FileUploadResponse)
-async def upload_file(file: UploadFile = File(...), folder: str = "uploads"):
+async def upload_file(file: UploadFile = File(...), folder: str = "uploads", current_user=Depends(get_current_user)):
+    ALLOWED_FOLDERS = ['photos', 'videos', 'voice', 'songs', 'avatars', 'game_assets', 'uploads']
+    if folder not in ALLOWED_FOLDERS:
+        raise HTTPException(status_code=400, detail="Invalid folder")
+    ALLOWED_MIME_PREFIXES = ('image/', 'video/', 'audio/')
+    MAX_SIZE = 50 * 1024 * 1024  # 50 MB
+    if file.content_type and not any(file.content_type.startswith(p) for p in ALLOWED_MIME_PREFIXES):
+        raise HTTPException(status_code=400, detail="File type not allowed")
     try:
         data = await file.read()
+        if len(data) > MAX_SIZE:
+            raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
         result = cloudinary.uploader.upload(data, folder=f"celebration-qr/{folder}", resource_type=resource_type)
         return FileUploadResponse(url=result["secure_url"], path=result["public_id"], size=result.get("bytes", len(data)))
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Upload error: {e}")
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Upload failed")
 
 # --- Event CRUD ---
 @api_router.post("/events", response_model=Event)
@@ -1269,20 +1347,24 @@ async def generate_message(body: AIMessageRequest, current_user=Depends(get_curr
         text = data["candidates"][0]["content"]["parts"][0]["text"]
         return {"message": text.strip()}
     except Exception as e:
-        logger.error(f"AI generate error: {e} | response: {resp.text if 'resp' in dir() else 'no response'}")
-        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
+        logger.error(f"AI generate error: {e}")
+        raise HTTPException(status_code=500, detail="AI generation failed")
 
 app.include_router(api_router)
 
 _cors_origins_raw = os.environ.get('CORS_ORIGINS', '')
-_cors_origins = [o.strip() for o in _cors_origins_raw.split(',') if o.strip()] or ['*']
+_cors_origins = [o.strip() for o in _cors_origins_raw.split(',') if o.strip()]
+if not _cors_origins:
+    # No wildcard fallback — fail safe with empty list (blocks all cross-origin)
+    logger.warning('CORS_ORIGINS env var not set — cross-origin requests will be blocked')
+    _cors_origins = []
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_origins=_cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
