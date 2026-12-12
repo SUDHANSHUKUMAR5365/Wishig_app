@@ -636,13 +636,6 @@ async def update_profile(body: dict, current_user=Depends(get_current_user)):
 async def root():
     return {"message": "Celebration QR Experience API"}
 
-@api_router.post("/debug/fix-admin")
-async def fix_admin():
-    if not ADMIN_EMAIL:
-        raise HTTPException(status_code=400, detail="ADMIN_EMAIL not set")
-    result = await db.users.delete_one({"email": ADMIN_EMAIL.lower()})
-    return {"deleted": result.deleted_count}
-
 async def ping():
     """Lightweight keep-alive endpoint — no DB hit, instant response."""
     return {"status": "ok", "ts": datetime.now(timezone.utc).isoformat()}
