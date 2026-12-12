@@ -26,7 +26,7 @@ const VIPBadge = () => (
 
 const ProfilePage = () => {
   const navigate = useNavigate();
-  const { token, user, updateUser, isPremium, isVip } = useAuth();
+  const { token, user, updateUser, isPremium, isVip, isAdmin } = useAuth();
   const avatarInputRef = useRef(null);
 
   const [form, setForm] = useState({ name: '', mobile: '', bio: '', avatar_url: '' });
@@ -88,7 +88,8 @@ const ProfilePage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const res = await axios.put(`${API}/profile`, form, {
+      const { avatar_url, ...saveData } = form; // avatar saved separately on upload
+      const res = await axios.put(`${API}/profile`, saveData, {
         headers: { Authorization: `Bearer ${token}` },
       });
       updateUser({ name: res.data.name, avatar_url: res.data.avatar_url });
@@ -199,10 +200,12 @@ const ProfilePage = () => {
               <p className="text-[#94A3B8] text-xs mt-1 text-right">{form.bio.length}/200</p>
             </div>
 
+            {!isAdmin && (
             <Button onClick={handleSave} disabled={saving} className="btn-gold w-full h-11">
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
               {saving ? 'Saving...' : 'Save Profile'}
             </Button>
+            )}
 
             <button
               onClick={() => navigate('/support')}
