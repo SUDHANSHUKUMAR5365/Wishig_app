@@ -13,7 +13,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional, Any
+from typing import List, Optional, Any, Literal
 import uuid
 import re
 from datetime import datetime, timezone, timedelta
@@ -116,11 +116,6 @@ def _cleanup_otp_store():
 # ─── Free tier limits ────────────────────────────────────────────────────────
 FREE_PHOTO_LIMIT = 4
 PREMIUM_PHOTO_LIMIT = 25
-FREE_THEMES = [
-    "neon_cyber", "royal_gold",          # 2 boys
-    "pink_pastel", "floral_elegant",      # 2 girls
-    "romantic_red",                        # 1 anniversary
-]
 FREE_GAMES = ["balloon_pop"]
 
 pwd_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
@@ -293,6 +288,14 @@ class GameEntry(BaseModel):
     difficulty: Optional[str] = None  # easy | medium | hard
     settings: Optional[dict] = None   # game-specific blob
 
+MemoryTheme = Literal["cinematic", "film", "letters", "polaroid", "gift", "movie", "universe", "museum", "diary"]
+
+
+class ScratchCard(BaseModel):
+    front: str = Field(min_length=1, max_length=160)
+    back: str = Field(min_length=1, max_length=1000)
+
+
 class EventCreate(BaseModel):
     person_name: str
     occasion_type: str
@@ -309,6 +312,8 @@ class EventCreate(BaseModel):
     easter_egg_message: Optional[str] = None
     lock_pin: Optional[str] = None
     lock_hint: Optional[str] = None
+    memory_theme: Optional[MemoryTheme] = None
+    scratch_cards: List[ScratchCard] = Field(default_factory=list, max_length=6)
     flip_cards: List[str] = []
     # games_config: dict keyed by game_id -> GameEntry dict
     # Example: { "lucky_gift": {"enabled": true, "order": 1, "settings": {"box_count": 9}} }
@@ -332,6 +337,8 @@ class Event(BaseModel):
     easter_egg_message: Optional[str] = None
     lock_pin: Optional[str] = None
     lock_hint: Optional[str] = None
+    memory_theme: Optional[MemoryTheme] = None
+    scratch_cards: List[ScratchCard] = Field(default_factory=list, max_length=6)
     flip_cards: List[str] = []
     games_config: Optional[dict] = None
     user_id: Optional[str] = None
@@ -355,6 +362,8 @@ class EventUpdate(BaseModel):
     easter_egg_message: Optional[str] = None
     lock_pin: Optional[str] = None
     lock_hint: Optional[str] = None
+    memory_theme: Optional[MemoryTheme] = None
+    scratch_cards: Optional[List[ScratchCard]] = Field(default=None, max_length=6)
     flip_cards: Optional[List[str]] = None
     games_config: Optional[dict] = None
 
@@ -720,9 +729,6 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
         # Video restriction
         if input.video_url:
             raise HTTPException(status_code=403, detail="Video uploads are available for Premium members.")
-        # Theme restriction
-        if input.theme not in FREE_THEMES:
-            raise HTTPException(status_code=403, detail="This theme is available for Premium members.")
         # Game restriction
         if input.games_config:
             for game_id, cfg in input.games_config.items():

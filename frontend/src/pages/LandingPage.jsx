@@ -47,14 +47,14 @@ const LandingPage = () => {
   const features = [
     { icon: Cake,           title: 'Blow Candles',       desc: 'Interactive cake with candle blowing' },
     { icon: Lock,           title: 'Secret PIN Unlock',  desc: 'Protect with a 4-digit secret PIN' },
-    { icon: FlipHorizontal, title: 'Memory Flip Cards',  desc: '6 reasons why they are special' },
+    { icon: FlipHorizontal, title: 'Scratch Cards',  desc: '6 reasons why they are special' },
     { icon: Gamepad2,       title: 'Interactive Games',  desc: 'Multiple birthday mini-games' },
     { icon: Sparkles,       title: 'Make A Wish',        desc: 'Type a birthday wish before the reveal' },
     { icon: Gift,           title: 'Gift Reveal',        desc: 'Animated gift box opening moment' },
-    { icon: Camera,         title: 'Reward Gallery',     desc: 'Polaroid-style photo gallery unlock' },
-    { icon: MessageSquare,  title: 'Secret Message',     desc: 'Heartfelt typewriter love letter' },
+    { icon: Camera,         title: 'Reward Gallery',     desc: 'Reveal your photos in a themed gallery' },
+    { icon: MessageSquare,  title: 'Secret Message',     desc: 'A personal note in your chosen theme' },
     { icon: Video,          title: 'Video Surprise',     desc: 'Play a personal video message' },
-    { icon: Wand2,          title: 'Multiple Themes',    desc: '50 premium themes for every occasion' },
+    { icon: Wand2,          title: 'Multiple Themes',    desc: 'Memory themes and 50 color palettes' },
   ];
 
   const games = [
@@ -69,7 +69,7 @@ const LandingPage = () => {
   const journey = [
     { emoji: '🎂', label: 'Blow Candles' },
     { emoji: '🔐', label: 'Enter PIN' },
-    { emoji: '🃏', label: 'Open Memory Cards' },
+    { emoji: '🃏', label: 'Scratch Memory Cards' },
     { emoji: '🎮', label: 'Play Games' },
     { emoji: '✨', label: 'Make A Wish' },
     { emoji: '🎁', label: 'Open Gift' },
@@ -84,7 +84,7 @@ const LandingPage = () => {
     { icon: Music,       value: '🎵', label: 'Background Music',  isEmoji: true },
     { icon: Video,       value: '🎥', label: 'Video Surprises',   isEmoji: true },
     { icon: Lock,        value: '🔐', label: 'Secret PIN',        isEmoji: true },
-    { icon: Wand2,       value: '50', label: 'Premium Themes' },
+    { icon: Wand2,       value: '50', label: 'Color Palettes' },
   ];
 
   return (
@@ -359,7 +359,7 @@ const LandingPage = () => {
             { emoji: '🎵', value: '1', label: 'Background Music Track' },
             { emoji: '🎥', value: '1', label: 'Video Surprise' },
             { emoji: '🔐', value: '1', label: 'Secret PIN Protection' },
-            { emoji: '🎨', value: '50', label: 'Premium Themes' },
+            { emoji: '🎨', value: '50', label: 'Color Palettes' },
           ].map((item, index) => (
             <motion.div
               key={item.label}

@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { getThemesByCategory, FREE_THEMES, FREE_GAMES } from '@/lib/themes';
+import { memoryThemes } from '@/lib/memoryThemes';
+import { getTheme, getThemesByCategory, FREE_GAMES } from '@/lib/themes';
 import { QRCodeSVG } from 'qrcode.react';
 import axios from 'axios';
 import { useAuth } from '@/lib/auth';
@@ -525,10 +526,11 @@ const steps = [
   { id: 3, title: 'Photos', icon: Image },
   { id: 4, title: 'Video', icon: Video },
   { id: 5, title: 'Message', icon: MessageSquare },
-  { id: 6, title: 'Flip Cards', icon: Heart },
+  { id: 6, title: 'Scratch Cards', icon: Heart },
   { id: 7, title: 'Music', icon: Music },
-  { id: 8, title: 'Theme', icon: Palette },
-  { id: 9, title: 'Games', icon: Gamepad2 },
+  { id: 8, title: 'Memory Theme', icon: Image },
+  { id: 9, title: 'Colors', icon: Palette },
+  { id: 10, title: 'Games', icon: Gamepad2 },
 ];
 
 const occasionTypes = [
@@ -568,6 +570,7 @@ const CreateEvent = () => {
     custom_occasion: '',
     event_date: new Date(),
     theme: 'royal_gold',
+    memory_theme: 'polaroid',
     photos: [],
     video_url: '',
     special_note: '',
@@ -575,7 +578,7 @@ const CreateEvent = () => {
     song_url: '',
     easter_egg_message: '',
     timeline: [],
-    flip_cards: ['', '', '', '', '', ''],
+    scratch_cards: Array.from({ length: 6 }, () => ({ front: '', back: '' })),
     lock_pin: '',
     lock_hint: '',
     games_config: defaultGamesConfig(),
@@ -618,7 +621,7 @@ const CreateEvent = () => {
       }, { headers: { Authorization: `Bearer ${token}` } });
       const lines = res.data.message.split('\n').map(l => l.replace(/^\d+[.\)\-]\s*/, '').trim()).filter(Boolean).slice(0, 6);
       while (lines.length < 6) lines.push('');
-      setFormData(prev => ({ ...prev, flip_cards: lines }));
+      setFormData(prev => ({ ...prev, scratch_cards: prev.scratch_cards.map((card, i) => ({ ...card, back: lines[i] })) }));
       toast.success('Flip cards generated!');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI generation failed');
@@ -710,6 +713,11 @@ const CreateEvent = () => {
 
   const handleSubmit = async () => {
     if (!formData.person_name) { toast.error("Please enter the person's name"); setCurrentStep(1); return; }
+    const cards = formData.scratch_cards.map((c, i) => ({ front: c.front.trim() || 'Memory ' + (i+1), back: c.back.trim() }));
+    if (formData.scratch_cards.some(c => c.front.trim() && !c.back.trim())) {
+      toast.error('Add a back message to each named scratch card.'); setCurrentStep(6); return;
+    }
+    const filled = cards.filter(c => c.back);
     setIsSubmitting(true);
     try {
       const eventData = {
@@ -717,7 +725,8 @@ const CreateEvent = () => {
         event_date: formData.event_date.toISOString(),
         lock_pin: formData.lock_pin || null,
         lock_hint: formData.lock_hint || null,
-        flip_cards: formData.flip_cards.filter(c => c.trim() !== ''),
+        scratch_cards: filled,
+        flip_cards: filled.map(c => c.back),
         games_config: formData.games_config,
       };
       const response = await axios.post(`${API}/events`, eventData, {
@@ -967,22 +976,22 @@ const CreateEvent = () => {
         return (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-[#94A3B8] text-sm">Write 6 reasons — receiver flips each card 💝</p>
+              <p className="text-[#94A3B8] text-sm">Write a clue on the front and a message underneath.</p>
               <Button onClick={generateAIFlipCards} disabled={isGeneratingFlipAI} size="sm" className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37] border border-[#D4AF37]/30">
-                {isGeneratingFlipAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Wand2 className="w-3 h-3 mr-1" /> AI Fill</>}
+                {isGeneratingFlipAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Wand2 className="w-3 h-3 mr-1" /> AI Fill Backs</>}
               </Button>
             </div>
-            {formData.flip_cards.map((card, i) => (
-              <div key={i}>
-                <Label className="text-white mb-2 block text-sm">Card {i + 1}</Label>
-                <Input
-                  value={card}
-                  onChange={(e) => { const updated = [...formData.flip_cards]; updated[i] = e.target.value; setFormData(prev => ({ ...prev, flip_cards: updated })); }}
-                  placeholder="e.g., You make every day special ✨"
-                  className="bg-white/5 border-white/10 text-white h-12"
-                />
-              </div>
-            ))}
+            {formData.scratch_cards.map((card,i) => (
+              <fieldset key={i} className="space-y-2 p-3 border border-white/10 rounded-xl">
+                <legend className="text-white px-1">Card {i+1}</legend>
+                {['front','back'].map(side => <label key={side} className="block text-sm text-slate-300">{side === 'front' ? 'Front clue' : 'Hidden message'}
+                  <Input value={card[side]} maxLength={side === 'front' ? 160 : 1000} placeholder={side === 'front' ? 'A moment I remember...' : 'What made it special?'}
+                    className="mt-1 bg-white/5 border-white/10 text-white" onChange={e => {
+                      const value = e.target.value;
+                      setFormData(prev => ({ ...prev, scratch_cards: prev.scratch_cards.map((c,j) => j === i ? { ...c, [side]: value } : c) }));
+                    }}/>
+                </label>)}
+              </fieldset>))}
           </div>
         );
 
@@ -1015,57 +1024,30 @@ const CreateEvent = () => {
         );
 
       case 8:
-        return (
-          <div className="space-y-6">
-            <Label className="text-white mb-4 block">Select Theme</Label>
-            {!isPremium && (
-              <div className="bg-[#D4AF37]/10 border border-[#D4AF37]/30 rounded-lg px-4 py-2 text-xs text-[#D4AF37]">
-                Free plan includes 2 Boys, 2 Girls, 1 Anniversary theme. <span className="text-white/60">Upgrade for all themes.</span>
-              </div>
-            )}
-            {['boys', 'girls', 'anniversary'].map((category) => (
-              <div key={category} className="mb-6">
-                <p className="text-[#94A3B8] text-sm uppercase tracking-wider mb-3">
-                  {category === 'boys' ? 'For Boys' : category === 'girls' ? 'For Girls' : 'Anniversary'}
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  {getThemesByCategory(category).map((theme) => {
-                    const locked = !isPremium && !FREE_THEMES.has(theme.id);
-                    return (
-                      <button
-                        key={theme.id}
-                        data-testid={`theme-${theme.id}`}
-                        onClick={() => {
-                          if (locked) { toast.error('This theme is available for Premium members.'); return; }
-                          setFormData(prev => ({ ...prev, theme: theme.id }));
-                        }}
-                        className={`relative rounded-xl overflow-hidden aspect-video transition-all duration-300 ${formData.theme === theme.id ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-[#0A0F1F]' : locked ? 'opacity-50' : 'hover:scale-105'}`}
-                      >
-                        <div className="absolute inset-0" style={{ backgroundColor: theme.colors.background }}>
-                          <div className="absolute inset-0 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${theme.colors.primary}20, ${theme.colors.secondary}20)` }}>
-                            <span className="font-bold text-sm" style={{ color: theme.colors.primary }}>{theme.name}</span>
-                          </div>
-                        </div>
-                        {locked && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                            <Lock className="w-6 h-6 text-[#D4AF37]" />
-                          </div>
-                        )}
-                        {formData.theme === theme.id && (
-                          <div className="absolute top-2 right-2 w-6 h-6 bg-[#D4AF37] rounded-full flex items-center justify-center">
-                            <Check className="w-4 h-4 text-[#0A0F1F]" />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        );
-
-      case 9:
+        return <div className="grid sm:grid-cols-2 gap-3">
+          {Object.entries(memoryThemes).map(([id, design]) => <button type="button" key={id} aria-pressed={formData.memory_theme === id}
+            onClick={() => setFormData(prev => ({ ...prev, memory_theme: id }))}
+            className="text-left rounded-xl p-4 border bg-white/5 aria-pressed:border-yellow-400 border-white/15">
+            <span className="text-2xl">{design.icon}</span><strong className="block text-white mt-2">{design.name}</strong>
+            <span className="text-sm text-slate-300">{design.description}</span>
+          </button>)}
+        </div>;
+      case 9: {
+        const design = memoryThemes[formData.memory_theme];
+        const groups = [
+          ['Recommended for ' + design.name, design.colors.map(getTheme)],
+          ...['boys','girls','anniversary'].map(category => [category[0].toUpperCase()+category.slice(1), getThemesByCategory(category)])
+        ];
+        return <div className="space-y-6">{groups.map(([label, palettes]) => <section key={label}>
+          <h3 className="text-white mb-3">{label}</h3><div className="grid grid-cols-2 gap-2">{palettes.map(palette =>
+            <button key={palette.id} type="button" aria-pressed={formData.theme === palette.id}
+              onClick={() => setFormData(prev => ({ ...prev, theme: palette.id }))}
+              className="flex gap-2 items-center text-left rounded-lg p-3 border border-white/15 aria-pressed:border-yellow-400 text-white">
+              <span className="flex shrink-0">{[palette.colors.primary,palette.colors.secondary].map((c,i) => <i key={i} className="rounded-full w-4 h-4" style={{background:c}}/>)}</span>
+              {palette.name}{formData.theme === palette.id && <Check size={14}/>}
+            </button>)}</div></section>)}</div>;
+      }
+      case 10:
         return (
           <GamesConfigStep
             gamesConfig={formData.games_config}
@@ -1091,7 +1073,7 @@ const CreateEvent = () => {
         <div className="text-6xl mb-6">🔧</div>
         <h2 className="font-heading text-2xl text-white mb-3">We'll be back soon</h2>
         <p className="text-[#94A3B8] text-sm mb-6">The app is currently under maintenance.</p>
-        <Button onClick={() => { setMaintenanceMode(false); setCurrentStep(9); }} variant="outline" className="border-white/10 text-white hover:bg-white/5 w-full">Go Back</Button>
+        <Button onClick={() => { setMaintenanceMode(false); setCurrentStep(steps.length); }} variant="outline" className="border-white/10 text-white hover:bg-white/5 w-full">Go Back</Button>
       </motion.div>
     </div>
   );

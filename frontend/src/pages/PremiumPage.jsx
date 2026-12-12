@@ -23,7 +23,6 @@ const PLANS = [
 const BENEFITS = [
   '25 Photos per celebration',
   'Up to 3 Videos',
-  'All Themes (including future)',
   'All Games (including future)',
   'Premium Badge on your profile',
   'Future Premium Features',

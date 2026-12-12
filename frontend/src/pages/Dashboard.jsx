@@ -308,7 +308,7 @@ const Dashboard = () => {
               <Crown className="w-5 h-5 text-[#D4AF37] shrink-0" />
               <div>
                 <p className="text-white text-sm font-medium">Upgrade to Premium</p>
-                <p className="text-[#94A3B8] text-xs">25 photos · videos · all themes · all games</p>
+                <p className="text-[#94A3B8] text-xs">25 photos · videos · all games</p>
               </div>
             </div>
             <Button onClick={() => navigate('/premium')} size="sm" className="btn-gold shrink-0">
