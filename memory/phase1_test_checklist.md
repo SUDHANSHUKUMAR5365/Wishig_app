@@ -2,7 +2,7 @@
 # Digital Invitations API
 
 Base URL : http://localhost:8000/api
-Admin    : kumarsudhanshurakesh@gmail.com  /  <ADMIN_PASSWORD>
+Admin    : kumarsudhanshurakesh@gmail.com
 Server   : uvicorn server:app --reload --port 8000  (run from /backend)
 
 ================================================================
