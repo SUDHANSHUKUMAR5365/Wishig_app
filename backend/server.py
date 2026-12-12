@@ -166,22 +166,60 @@ def create_token(data: dict) -> str:
     payload['exp'] = datetime.now(timezone.utc) + timedelta(days=JWT_EXPIRE_DAYS)
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
+# ─── Immutable role fields — never trust JWT role alone, always verify from DB ─
+ASYNC_ADMIN_ID = "admin"  # synthetic admin — not in DB
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
+
+    # JWT Tampering fix: re-verify role from DB for every non-admin request.
+    # The synthetic admin account (id="admin") is never stored in DB — verify
+    # it by matching ADMIN_EMAIL from env, not from the token itself.
+    user_id = payload.get("id")
+    claimed_role = payload.get("role", "user")
+
+    if user_id == ASYNC_ADMIN_ID:
+        # Must match the server-side ADMIN_EMAIL — cannot be spoofed via token
+        if payload.get("email", "").lower() != ADMIN_EMAIL.lower():
+            raise HTTPException(status_code=403, detail="Forbidden")
+        payload["role"] = "admin"  # enforce, don't trust token
+        return payload
+
+    # For regular users: fetch role from DB — prevents JWT role tampering
+    db_user = await db.users.find_one({"id": user_id}, {"_id": 0, "role": 1, "email": 1})
+    if not db_user:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    # Mass assignment / role manipulation fix: always use DB role, never token role
+    db_role = db_user.get("role", "user")
+    if db_role == "admin" and user_id != ASYNC_ADMIN_ID:
+        # Regular DB users must never have role=admin — strip it
+        db_role = "user"
+        await db.users.update_one({"id": user_id}, {"$set": {"role": "user"}})
+        logger.warning(f"Stripped illegal admin role from user {user_id}")
+
+    payload["role"] = db_role  # overwrite whatever was in the token
+    return payload
 
 async def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     if not credentials:
         return None
     try:
-        return jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except JWTError:
+        return await get_current_user(credentials)
+    except HTTPException:
         return None
+
+# ─── Reusable admin guard dependency ─────────────────────────────────────────
+async def require_admin(current_user=Depends(get_current_user)):
+    """Dependency that enforces admin role — use instead of inline role checks."""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin only")
+    return current_user
 
 # --- Auth Models ---
 class RegisterRequest(BaseModel):
@@ -388,12 +426,13 @@ async def register(request: Request, body: RegisterRequest):
         raise HTTPException(status_code=400, detail="Name is required")
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=400, detail="Email already registered")
+    # Unauthorized Admin Creation fix: role is ALWAYS hardcoded to "user" on register
     user = {
         "id": str(uuid.uuid4()),
         "name": name,
         "email": email,
         "password": hash_password(body.password),
-        "role": "user",
+        "role": "user",  # immutable — cannot be set by client
         "premium_active": False,
         "premium_type": None,
         "premium_start_date": None,
@@ -403,26 +442,30 @@ async def register(request: Request, body: RegisterRequest):
     }
     await db.users.insert_one(user)
     token = create_token({"id": user["id"], "email": user["email"], "name": user["name"], "role": "user"})
+    logger.info(f"New user registered: {email}")
     return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": "user"}}
 
 @api_router.post("/auth/login")
 @limiter.limit("10/minute")
 async def login(request: Request, body: LoginRequest):
-    # Check admin
-    if body.email.lower() == ADMIN_EMAIL.lower() and body.password == ADMIN_PASSWORD:
+    # Check admin — verified against server-side env vars only, never DB role
+    if body.email.lower() == ADMIN_EMAIL.lower() and ADMIN_EMAIL and body.password == ADMIN_PASSWORD:
         token = create_token({"id": "admin", "email": ADMIN_EMAIL, "name": "Admin", "role": "admin"})
+        logger.info(f"Admin login from {request.client.host}")
         return {"token": token, "user": {"id": "admin", "name": "Admin", "email": ADMIN_EMAIL, "role": "admin"}}
     # Check regular user
     user = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    # Google OAuth users have empty password — block password login for them
     if not user.get("password"):
         raise HTTPException(status_code=401, detail="Please sign in with Google")
     if not verify_password(body.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    token = create_token({"id": user["id"], "email": user["email"], "name": user["name"], "role": user.get("role", "user")})
-    return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": user.get("role", "user")}}
+    # Role from DB only — never from request body or token
+    safe_role = "user"  # regular users can never be admin via login
+    token = create_token({"id": user["id"], "email": user["email"], "name": user["name"], "role": safe_role})
+    logger.info(f"User login: {user['email']}")
+    return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": safe_role}}
 
 @api_router.post("/auth/google")
 @limiter.limit("10/minute")
@@ -565,6 +608,7 @@ async def get_profile(current_user=Depends(get_current_user)):
 async def update_profile(body: dict, current_user=Depends(get_current_user)):
     if current_user.get("role") == "admin":
         raise HTTPException(status_code=400, detail="Admin profile cannot be edited")
+    # Mass Assignment fix: strict allowlist — role, premium_active, vip_friend etc. are blocked
     allowed = {"name", "mobile", "bio", "avatar_url"}
     update_data = {k: v for k, v in body.items() if k in allowed}
     if not update_data:
@@ -605,9 +649,7 @@ async def get_maintenance():
     return {"maintenance": doc["value"] if doc else False}
 
 @api_router.post("/admin/maintenance")
-async def set_maintenance(body: dict, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def set_maintenance(body: dict, current_user=Depends(require_admin)):
     value = bool(body.get("maintenance", False))
     await db.settings.update_one({"key": "maintenance"}, {"$set": {"key": "maintenance", "value": value}}, upsert=True)
     return {"maintenance": value}
@@ -744,9 +786,7 @@ async def delete_event(event_id: str, current_user=Depends(get_current_user)):
 
 # Admin delete user
 @api_router.delete("/admin/users/{user_id}")
-async def delete_user(user_id: str, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def delete_user(user_id: str, current_user=Depends(require_admin)):
     user_id = safe_uuid(user_id, "user ID")
     result = await db.users.delete_one({"id": user_id})
     if result.deleted_count == 0:
@@ -757,9 +797,7 @@ async def delete_user(user_id: str, current_user=Depends(get_current_user)):
 
 # Admin users
 @api_router.get("/admin/users")
-async def admin_users(current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def admin_users(current_user=Depends(require_admin)):
     users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(1000)
     result = []
     for u in users:
@@ -816,9 +854,7 @@ def _calc_expiry(subscription_type: str, custom_expiry: Optional[str]) -> Option
     return None
 
 @api_router.post("/admin/premium/grant")
-async def grant_premium(body: PremiumGrantRequest, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def grant_premium(body: PremiumGrantRequest, current_user=Depends(require_admin)):
     user_id = safe_uuid(body.user_id, "user ID")
     expiry = _calc_expiry(body.subscription_type, body.custom_expiry)
     update = {
@@ -834,17 +870,13 @@ async def grant_premium(body: PremiumGrantRequest, current_user=Depends(get_curr
     return {"message": "Premium granted"}
 
 @api_router.post("/admin/premium/remove")
-async def remove_premium(body: dict, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def remove_premium(body: dict, current_user=Depends(require_admin)):
     user_id = safe_uuid(body.get("user_id", ""), "user ID")
     await db.users.update_one({"id": user_id}, {"$set": {"premium_active": False, "premium_type": None, "premium_expiry_date": None}})
     return {"message": "Premium removed"}
 
 @api_router.post("/admin/premium/gift")
-async def gift_premium(body: GiftPremiumRequest, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def gift_premium(body: GiftPremiumRequest, current_user=Depends(require_admin)):
     user_id = safe_uuid(body.user_id, "user ID")
     expiry = _calc_expiry(body.subscription_type, body.custom_expiry)
     update = {
@@ -860,9 +892,7 @@ async def gift_premium(body: GiftPremiumRequest, current_user=Depends(get_curren
     return {"message": "Premium gifted"}
 
 @api_router.post("/admin/vip")
-async def set_vip(body: VIPRequest, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def set_vip(body: VIPRequest, current_user=Depends(require_admin)):
     user_id = safe_uuid(body.user_id, "user ID")
     result = await db.users.update_one({"id": user_id}, {"$set": {"vip_friend": body.vip}})
     if result.matched_count == 0:
@@ -872,9 +902,7 @@ async def set_vip(body: VIPRequest, current_user=Depends(get_current_user)):
     return {"message": "VIP updated"}
 
 @api_router.post("/admin/broadcast")
-async def broadcast(body: BroadcastRequest, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def broadcast(body: BroadcastRequest, current_user=Depends(require_admin)):
     if body.target == "specific":
         if not body.target_user_id:
             raise HTTPException(status_code=400, detail="target_user_id required for specific target")
@@ -989,16 +1017,12 @@ async def get_my_tickets(current_user=Depends(get_current_user)):
     return tickets
 
 @api_router.get("/admin/support/tickets")
-async def admin_get_tickets(current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def admin_get_tickets(current_user=Depends(require_admin)):
     tickets = await db.support_tickets.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return tickets
 
 @api_router.post("/admin/support/tickets/{ticket_id}/reply")
-async def admin_reply_ticket(ticket_id: str, body: TicketReply, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def admin_reply_ticket(ticket_id: str, body: TicketReply, current_user=Depends(require_admin)):
     ticket_id = safe_uuid(ticket_id, "ticket ID")
     ticket = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
     if not ticket:
@@ -1021,9 +1045,7 @@ async def admin_reply_ticket(ticket_id: str, body: TicketReply, current_user=Dep
     return {"message": "Reply sent"}
 
 @api_router.post("/admin/support/tickets/{ticket_id}/status")
-async def admin_update_ticket_status(ticket_id: str, body: dict, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def admin_update_ticket_status(ticket_id: str, body: dict, current_user=Depends(require_admin)):
     ticket_id = safe_uuid(ticket_id, "ticket ID")
     status = body.get("status", "")
     if status not in ("open", "in_progress", "resolved"):
@@ -1047,9 +1069,7 @@ async def admin_update_ticket_status(ticket_id: str, body: dict, current_user=De
 
 # ─── Premium expiry check (called on demand or can be scheduled) ───────────────
 @api_router.post("/admin/check-expiry")
-async def check_expiry(current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def check_expiry(current_user=Depends(require_admin)):
     now = datetime.now(timezone.utc)
     soon = now + timedelta(days=7)
     # Find active non-lifetime premium users
@@ -1084,9 +1104,7 @@ class TestNotificationRequest(BaseModel):
     body: str = "Celebration QR notification test"
 
 @api_router.post("/admin/test-notification")
-async def test_notification(body: TestNotificationRequest, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def test_notification(body: TestNotificationRequest, current_user=Depends(require_admin)):
     
     user = await db.users.find_one({"id": body.user_id}, {"_id": 0, "fcm_token": 1})
     if not user or not user.get("fcm_token"):
@@ -1137,9 +1155,7 @@ async def test_notification(body: TestNotificationRequest, current_user=Depends(
 
 # Admin stats
 @api_router.get("/admin/stats")
-async def admin_stats(current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def admin_stats(current_user=Depends(require_admin)):
     total_events = await db.events.count_documents({})
     total_users = await db.users.count_documents({})
     total_views = await db.events.aggregate([{"$group": {"_id": None, "total": {"$sum": "$view_count"}}}]).to_list(1)
@@ -1156,9 +1172,7 @@ async def get_payment_qr():
     return {"url": doc["value"] if doc else None}
 
 @api_router.post("/admin/settings/payment-qr")
-async def set_payment_qr(body: dict, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def set_payment_qr(body: dict, current_user=Depends(require_admin)):
     url = body.get("url", "").strip()
     await db.settings.update_one(
         {"key": "payment_qr_url"},
@@ -1230,9 +1244,7 @@ async def admin_get_payment_requests(current_user=Depends(get_current_user)):
     return reqs
 
 @api_router.post("/admin/payment-requests/{req_id}/approve")
-async def approve_payment_request(req_id: str, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def approve_payment_request(req_id: str, current_user=Depends(require_admin)):
     req_id = safe_uuid(req_id, "request ID")
     req = await db.payment_requests.find_one({"id": req_id}, {"_id": 0})
     if not req:
@@ -1268,9 +1280,7 @@ async def approve_payment_request(req_id: str, current_user=Depends(get_current_
     return {"message": "Approved and premium activated"}
 
 @api_router.post("/admin/payment-requests/{req_id}/reject")
-async def reject_payment_request(req_id: str, current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def reject_payment_request(req_id: str, current_user=Depends(require_admin)):
     req_id = safe_uuid(req_id, "request ID")
     req = await db.payment_requests.find_one({"id": req_id}, {"_id": 0})
     if not req:
@@ -1318,9 +1328,7 @@ async def submit_feedback(body: dict):
     return {"message": "Thank you for your feedback!"}
 
 @api_router.get("/admin/feedback")
-async def get_feedback(current_user=Depends(get_current_user)):
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
+async def get_feedback(current_user=Depends(require_admin)):
     items = await db.feedback.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     # Attach event person_name
     for item in items:
