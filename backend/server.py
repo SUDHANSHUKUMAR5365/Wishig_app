@@ -643,6 +643,14 @@ async def debug_admin_email():
     """Temporary: verify ADMIN_EMAIL is loaded correctly. Remove after debugging."""
     return {"admin_email_set": bool(ADMIN_EMAIL), "length": len(ADMIN_EMAIL), "value": ADMIN_EMAIL}
 
+@api_router.post("/debug/fix-admin")
+async def fix_admin():
+    """One-time: remove conflicting DB user for ADMIN_EMAIL so synthetic admin works."""
+    if not ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="ADMIN_EMAIL not set")
+    result = await db.users.delete_one({"email": ADMIN_EMAIL.lower()})
+    return {"deleted": result.deleted_count, "email": ADMIN_EMAIL}
+
 @api_router.get("/themes")
 async def get_themes():
     return THEMES
