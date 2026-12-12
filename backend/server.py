@@ -638,6 +638,11 @@ async def ping():
     """Lightweight keep-alive endpoint — no DB hit, instant response."""
     return {"status": "ok", "ts": datetime.now(timezone.utc).isoformat()}
 
+@api_router.get("/debug/admin-email")
+async def debug_admin_email():
+    """Temporary: verify ADMIN_EMAIL is loaded correctly. Remove after debugging."""
+    return {"admin_email_set": bool(ADMIN_EMAIL), "length": len(ADMIN_EMAIL), "value": ADMIN_EMAIL}
+
 @api_router.get("/themes")
 async def get_themes():
     return THEMES
