@@ -275,7 +275,7 @@ const Dashboard = () => {
         </div>
 
         {/* User badges + Upgrade banner */}
-        {(isPremium || isVip) ? (
+        {isAdmin ? null : (isPremium || isVip) ? (
           <div className="flex items-center gap-2 mb-6">
             {isPremium && <PremiumBadge />}
             {isVip && <VIPBadge />}
@@ -359,9 +359,9 @@ const Dashboard = () => {
                         {event.view_count || 0} views
                       </span>
                     </div>
-                    {isAdmin && event.user_id && (
+                    {isAdmin && (
                       <p className="text-[#94A3B8] text-xs mb-3 truncate">
-                        👤 User: <span className="text-white/60">{event.user_id}</span>
+                        👤 <span className="text-white/60">{event.user_id || 'No Account'}</span>
                       </p>
                     )}
 
