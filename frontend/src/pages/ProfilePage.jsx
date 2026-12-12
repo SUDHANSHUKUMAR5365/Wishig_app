@@ -53,6 +53,7 @@ const ProfilePage = () => {
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    if (isAdmin) { toast.error('Admin profile cannot be edited'); return; }
     setUploadingAvatar(true);
     try {
       const { data: sig } = await axios.get(`${API}/upload/signature`, {
@@ -67,19 +68,17 @@ const ProfilePage = () => {
       fd.append('folder', sig.folder);
       const { data } = await axios.post(
         `https://api.cloudinary.com/v1_1/${sig.cloud_name}/image/upload`,
-        fd,
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        fd
       );
       const newAvatarUrl = data.secure_url;
       setForm(prev => ({ ...prev, avatar_url: newAvatarUrl }));
-      // Save only avatar_url — don't spread stale form state
       await axios.put(`${API}/profile`, { avatar_url: newAvatarUrl }, {
         headers: { Authorization: `Bearer ${token}` },
       });
       updateUser({ avatar_url: newAvatarUrl });
       toast.success('Profile photo updated!');
-    } catch {
-      toast.error('Failed to upload photo');
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Failed to upload photo');
     } finally {
       setUploadingAvatar(false);
     }
@@ -88,14 +87,14 @@ const ProfilePage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const { avatar_url, ...saveData } = form; // avatar saved separately on upload
+      const { avatar_url, ...saveData } = form;
       const res = await axios.put(`${API}/profile`, saveData, {
         headers: { Authorization: `Bearer ${token}` },
       });
       updateUser({ name: res.data.name, avatar_url: res.data.avatar_url });
       toast.success('Profile saved!');
-    } catch {
-      toast.error('Failed to save profile');
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Failed to save profile');
     } finally {
       setSaving(false);
     }
@@ -201,10 +200,10 @@ const ProfilePage = () => {
             </div>
 
             {!isAdmin && (
-            <Button onClick={handleSave} disabled={saving} className="btn-gold w-full h-11">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-              {saving ? 'Saving...' : 'Save Profile'}
-            </Button>
+              <Button onClick={handleSave} disabled={saving} className="btn-gold w-full h-11">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+                {saving ? 'Saving...' : 'Save Profile'}
+              </Button>
             )}
 
             <button
