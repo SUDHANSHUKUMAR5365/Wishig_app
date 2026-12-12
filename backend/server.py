@@ -185,7 +185,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
     if user_id == ASYNC_ADMIN_ID:
         # Must match the server-side ADMIN_EMAIL — cannot be spoofed via token
-        if payload.get("email", "").lower() != ADMIN_EMAIL.lower():
+        if not ADMIN_EMAIL or payload.get("email", "").lower() != ADMIN_EMAIL.lower():
             raise HTTPException(status_code=403, detail="Forbidden")
         payload["role"] = "admin"  # enforce, don't trust token
         return payload
