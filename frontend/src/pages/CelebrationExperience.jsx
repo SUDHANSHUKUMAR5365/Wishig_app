@@ -1,3 +1,4 @@
+import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -224,11 +225,6 @@ const InteractiveCake = ({ theme, candlesBlown, onBlowComplete }) => {
           <span className="mr-2">🎂</span> Blow Candles
         </Button>
       )}
-      {candlesBlown && !showSmoke && (
-        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 font-heading text-xl" style={{ color: theme.colors.primary }}>
-          Make a wish! ✨
-        </motion.p>
-      )}
     </div>
   );
 };
@@ -237,7 +233,20 @@ const InteractiveCake = ({ theme, candlesBlown, onBlowComplete }) => {
 const BALLOON_SPEEDS = { easy: 5, medium: 3.2, hard: 2 };
 const BALLOON_COLORS = ['#FF6B6B','#4ECDC4','#FFD700','#A78BFA','#F472B6','#34D399','#60A5FA','#FB923C'];
 
+function useGameTimeouts() {
+  const timers = useRef(new Set());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => { pending.forEach(clearTimeout); pending.clear(); };
+  }, []);
+  return useCallback((callback, delay) => {
+    const timer = setTimeout(() => { timers.current.delete(timer); callback(); }, delay);
+    timers.current.add(timer);
+  }, []);
+}
+
 const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
+  const schedule = useGameTimeouts();
   const total = Math.min(20, Math.max(5, settings?.balloon_count || 15));
   const target = settings?.target_score || total;
   const speedMult = BALLOON_SPEEDS[difficulty] || BALLOON_SPEEDS.medium;
@@ -260,24 +269,31 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
   const [showConfetti, setShowConfetti] = useState(false);
   const scoreRef = useRef(0);
 
-  const pop = useCallback((id, color) => {
-    setBalloons(prev => prev.map(b => b.id === id ? { ...b, popped: true } : b));
+  const pop = useCallback((id, element) => {
+    const balloon = element.getBoundingClientRect();
+    const arena = element.parentElement.getBoundingClientRect();
+    const x = balloon.left - arena.left + balloon.width / 2;
+    const y = balloon.top - arena.top + balloon.height * 0.4;
+    setBalloons(prev => prev.map(b => {
+      if (b.id !== id) return b;
+      return id + total < target ? { ...b, id: id + total, delay: 0 } : { ...b, popped: true };
+    }));
     const newScore = scoreRef.current + 1;
     scoreRef.current = newScore;
     setScore(newScore);
-    setPops(prev => [...prev, { id: Date.now(), color }]);
+    setPops(prev => [...prev, { id, x, y }]);
     if (newScore >= target) {
       setDone(true);
       setShowConfetti(true);
-      setTimeout(onComplete, 2200);
+      schedule(onComplete, 2200);
     }
-  }, [target, onComplete]);
+  }, [total, target, onComplete, schedule]);
 
   const pct = Math.min(100, Math.round((score / target) * 100));
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={300} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3 flex items-center gap-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -296,7 +312,7 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
 
       {/* Game area */}
       <div className="relative w-full" style={{
-        height: '72vw', maxHeight: '460px',
+        containerType: 'size', height: '72vw', maxHeight: '460px',
         background: `linear-gradient(180deg, ${theme.colors.primary}12 0%, ${theme.colors.background} 100%)`,
         overflow: 'hidden',
       }}>
@@ -304,11 +320,11 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
           <motion.button
             key={b.id}
             className="absolute cursor-pointer select-none"
-            style={{ left: `${b.x}%`, touchAction: 'manipulation' }}
-            initial={{ bottom: -90 }}
-            animate={{ bottom: '108%' }}
+            style={{ bottom: -90, left: `${b.x}%`, touchAction: 'manipulation' }}
+            initial={{ y: '0cqh' }}
+            animate={{ y: '-140cqh' }}
             transition={{ duration: b.duration, delay: b.delay, repeat: Infinity, repeatDelay: 0.3 + (b.id % 3) * 0.4, ease: 'linear' }}
-            onClick={() => pop(b.id, b.color)}
+            onClick={e => pop(b.id, e.currentTarget)}
             whileTap={{ scale: 0.5, opacity: 0 }}
             aria-label={`Pop balloon ${b.id + 1}`}
           >
@@ -324,7 +340,7 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
         {/* Pop burst FX */}
         {pops.slice(-8).map(p => (
           <motion.div key={p.id} className="absolute text-2xl pointer-events-none"
-            style={{ left: '50%', top: '50%' }}
+            style={{ left: p.x - 12, top: p.y - 12 }}
             initial={{ opacity: 1, scale: 0.5 }} animate={{ opacity: 0, scale: 2.5 }}
             transition={{ duration: 0.45 }}
           >💥</motion.div>
@@ -346,6 +362,7 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
 
 // ─── Game 2: LuckyGiftBox ─────────────────────────────────────────────────────
 const LuckyGiftBox = ({ settings, theme, onComplete }) => {
+  const schedule = useGameTimeouts();
   const count = Math.min(16, Math.max(4, settings?.box_count || 9));
   const winMessage = settings?.winning_message || 'You found the gift! 🎉';
   const rewardImage = settings?.reward_image || null;
@@ -362,13 +379,13 @@ const LuckyGiftBox = ({ settings, theme, onComplete }) => {
     if (i === winIndex) {
       setWon(true);
       setShowConfetti(true);
-      setTimeout(onComplete, 2800);
+      schedule(onComplete, 2800);
     }
   };
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: `linear-gradient(135deg, ${theme.colors.primary}12, ${theme.colors.secondary}08)`, border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={280} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       <div className="px-5 pt-5 pb-3 text-center">
         <div className="text-4xl mb-1">🎁</div>
@@ -434,7 +451,7 @@ const LuckyGiftBox = ({ settings, theme, onComplete }) => {
 
 // ─── Game 4: CatchTheCake ────────────────────────────────────────────────────
 // Uses refs for all mutable game state to avoid stale-closure bugs in RAF.
-const CATCH_CONFIG = { easy: { spawnMs: 1400, fallPx: 2.2 }, medium: { spawnMs: 950, fallPx: 3.8 }, hard: { spawnMs: 620, fallPx: 6 } };
+const CATCH_CONFIG = { easy: { spawnMs: 1400, fallRate: 23 }, medium: { spawnMs: 950, fallRate: 32 }, hard: { spawnMs: 620, fallRate: 44 } };
 
 const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
   const cfg = CATCH_CONFIG[difficulty] || CATCH_CONFIG.medium;
@@ -444,6 +461,7 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
   const scoreRef = useRef(0);
   const missedRef = useRef(0);
   const basketRef = useRef(50);
+  const pointerTarget = useRef(50);
   const cakesRef = useRef([]);
   const idRef = useRef(0);
   const wonRef = useRef(false);
@@ -468,21 +486,27 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
       if (wonRef.current) return;
       const id = idRef.current++;
       cakesRef.current = [...cakesRef.current, {
-        id, x: 6 + Math.random() * 82, y: 0,
+        id, x: 6 + Math.random() * 82, y: -6,
         emoji: ['🎂', '🍰', '🧁'][id % 3],
       }];
     }, cfg.spawnMs);
 
     // RAF physics loop
-    const tick = () => {
+    let previous = performance.now();
+    let completionTimer;
+    const tick = now => {
       if (wonRef.current) return;
+      const seconds = Math.min(0.05, (now - previous) / 1000);
+      previous = now;
+      basketRef.current += (pointerTarget.current - basketRef.current) * (1 - Math.exp(-28 * seconds));
+      setBasketX(basketRef.current);
       const BASKET_HW = 14; // half-width in %
       const next = [];
       let scoreChanged = false;
       let missedChanged = false;
 
       for (const c of cakesRef.current) {
-        const ny = c.y + cfg.fallPx;
+        const ny = c.y + cfg.fallRate * seconds;
         if (ny >= 87) {
           if (Math.abs(c.x - basketRef.current) < BASKET_HW) {
             scoreRef.current++;
@@ -495,7 +519,7 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
               setScore(scoreRef.current);
               cakesRef.current = [];
               setCakes([]);
-              setTimeout(() => onCompleteRef.current(), 2400);
+              completionTimer = setTimeout(() => onCompleteRef.current(), 2400);
               return;
             }
           } else {
@@ -516,26 +540,26 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
 
     return () => {
       clearInterval(spawnRef.current);
+      clearTimeout(completionTimer);
       cancelAnimationFrame(rafRef.current);
     };
-  }, [cfg.spawnMs, cfg.fallPx, target]);
+  }, [cfg.spawnMs, cfg.fallRate, target]);
 
   const handlePointer = useCallback((e) => {
     if (wonRef.current) return;
     const area = gameAreaRef.current;
     if (!area) return;
     const rect = area.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientX = e.clientX;
     const pct = Math.min(90, Math.max(10, ((clientX - rect.left) / rect.width) * 100));
-    basketRef.current = pct;
-    setBasketX(pct);
+    pointerTarget.current = pct;
   }, []);
 
   const pct = Math.min(100, Math.round((score / target) * 100));
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={300} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -557,8 +581,8 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
         ref={gameAreaRef}
         className="relative select-none"
         style={{ height: '65vw', maxHeight: '420px', background: `linear-gradient(180deg, ${theme.colors.background} 0%, ${theme.colors.primary}10 100%)`, touchAction: 'none', overflow: 'hidden', cursor: 'none' }}
-        onMouseMove={handlePointer}
-        onTouchMove={handlePointer}
+        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); handlePointer(e); }}
+        onPointerMove={handlePointer}
       >
         {/* Falling items */}
         {cakes.map(c => (
@@ -570,7 +594,7 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
 
         {/* Basket */}
         <div className="absolute text-4xl pointer-events-none"
-          style={{ left: `${basketX}%`, bottom: '6%', transform: 'translateX(-50%)', transition: 'left 0.04s linear' }}>
+          style={{ left: `${basketX}%`, bottom: '6%', transform: 'translateX(-50%)' }}>
           🧺
         </div>
 
@@ -647,6 +671,7 @@ const DroppableCake = ({ children, theme }) => {
 };
 
 const CakeDecoration = ({ settings, theme, onComplete }) => {
+  const schedule = useGameTimeouts();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 5 } })
@@ -665,17 +690,17 @@ const CakeDecoration = ({ settings, theme, onComplete }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    // Place at center of canvas as approximation (dnd-kit gives us drop target, not exact pixel)
-    // Use random scatter within canvas for natural look
-    const x = 15 + Math.random() * 70;
-    const y = 15 + Math.random() * 70;
+    const drop = active.rect.current.translated;
+    if (!drop) return;
+    const x = Math.max(0, Math.min(100, (drop.left + drop.width / 2 - rect.left) * 100 / rect.width));
+    const y = Math.max(0, Math.min(100, (drop.top + drop.height / 2 - rect.top) * 100 / rect.height));
     setPlaced(prev => [...prev, { id: Date.now(), emoji: active.data.current.emoji, x, y }]);
   };
 
   const finish = () => {
     setFinished(true);
     setShowConfetti(true);
-    setTimeout(onComplete, 2800);
+    schedule(onComplete, 2800);
   };
 
   const undo = () => setPlaced(prev => prev.slice(0, -1));
@@ -683,7 +708,7 @@ const CakeDecoration = ({ settings, theme, onComplete }) => {
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={250} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
         <div className="flex items-center justify-between">
@@ -721,7 +746,7 @@ const CakeDecoration = ({ settings, theme, onComplete }) => {
                 <motion.div key={d.id}
                   initial={{ scale: 0, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}
                   className="absolute text-2xl pointer-events-none select-none"
-                  style={{ left: `${d.x}%`, top: `${d.y}%`, transform: 'translate(-50%,-50%)' }}>
+                  style={{ left: `${d.x}%`, top: `${d.y}%`, x: '-50%', y: '-50%' }}>
                   {d.emoji}
                 </motion.div>
               ))}
@@ -773,6 +798,7 @@ const MEMORY_EMOJIS = ['🎂','🎁','🎈','🎊','🌟','💝','🦋','🌸','
 const PAIRS_FOR_DIFFICULTY = { easy: 4, medium: 6, hard: 8 };
 
 const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
+  const schedule = useGameTimeouts();
   const pairCount = PAIRS_FOR_DIFFICULTY[difficulty] || 6;
   const completionMsg = settings?.completion_message || 'Amazing memory! 🌟';
   const photos = settings?.photos || [];
@@ -813,11 +839,11 @@ const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
         if (newMatched.length === cards.length) {
           setDone(true);
           setShowConfetti(true);
-          setTimeout(onComplete, 2400);
+          schedule(onComplete, 2400);
         }
       } else {
         setCombo(0);
-        setTimeout(() => { setFlipped([]); setChecking(false); }, 850);
+        schedule(() => { setFlipped([]); setChecking(false); }, 850);
       }
     }
   };
@@ -828,7 +854,7 @@ const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={280} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -909,11 +935,13 @@ const GiftHuntSkip = ({ onComplete }) => {
 };
 
 // ─── Game 7: BirthdayQuiz ────────────────────────────────────────────────────────
-const BirthdayQuiz = ({ settings, theme, onComplete }) => {
+const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
+  const schedule = useGameTimeouts();
   const questions = settings?.questions || [];
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [answered, setAnswered] = useState(false);
   const [done, setDone] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -927,8 +955,12 @@ const BirthdayQuiz = ({ settings, theme, onComplete }) => {
   const q = questions[current];
   const pct = Math.round(((current + (answered ? 1 : 0)) / questions.length) * 100);
 
-  const choose = (i) => {
-    if (answered) return;
+  const choose = async (i) => {
+    if (answered || saving) return;
+    setSaving(true);
+    try { await saveResponse({ question_index: current, option_index: i }); }
+    catch { toast.error('Could not save your answer. Tap an option to retry.'); return; }
+    finally { setSaving(false); }
     setSelected(i);
     setAnswered(true);
     if (q.correctIndex != null && i === q.correctIndex) {
@@ -941,7 +973,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete }) => {
     if (current + 1 >= questions.length) {
       setDone(true);
       setShowConfetti(true);
-      setTimeout(onComplete, 2800);
+      schedule(onComplete, 2800);
     } else {
       setCurrent(c => c + 1);
       setSelected(null);
@@ -964,7 +996,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete }) => {
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={250} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -983,12 +1015,13 @@ const BirthdayQuiz = ({ settings, theme, onComplete }) => {
           <AnimatePresence mode="wait">
             <motion.div key={current} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.28 }}>
               <p className="font-heading text-lg mb-5 text-center" style={{ color: theme.colors.text }}>{q.question}</p>
+              <p className="text-center text-xs mb-3">{saving ? 'Saving answer...' : 'Your answer will be visible to the creator.'}</p>
               <div className="space-y-3">
                 {q.options.map((opt, i) => (
                   <motion.button
                     key={i}
                     onClick={() => choose(i)}
-                    disabled={answered}
+                    disabled={answered || saving}
                     whileTap={!answered ? { scale: 0.97 } : {}}
                     className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all"
                     style={optionStyle(i)}
@@ -1049,7 +1082,7 @@ const buildGameQueue = (gamesConfig) => {
 };
 
 // Renders the active game in the queue. Calls onAllComplete when queue is done.
-const GameFlowEngine = ({ gamesConfig, theme, onAllComplete }) => {
+const GameFlowEngine = ({ gamesConfig, theme, onAllComplete, saveResponse }) => {
   const queue = useMemo(() => buildGameQueue(gamesConfig), [gamesConfig]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [allDone, setAllDone] = useState(false);
@@ -1118,19 +1151,24 @@ const GameFlowEngine = ({ gamesConfig, theme, onAllComplete }) => {
           <MemoryMatch settings={current.settings} difficulty={current.difficulty} theme={theme} onComplete={advance} />
         )}
         {current.id === 'birthday_quiz' && (
-          <BirthdayQuiz settings={current.settings} theme={theme} onComplete={advance} />
+          <BirthdayQuiz saveResponse={saveResponse} settings={current.settings} theme={theme} onComplete={advance} />
         )}
       </motion.div>
     </AnimatePresence>
   );
 };
 
-const BirthdayWishStep = ({ theme, onWishMade }) => {
+const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
   const [wish, setWish] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = () => {
-    if (!wish.trim()) return;
+  const [saving, setSaving] = useState(false);
+  const handleSubmit = async () => {
+    if (!wish.trim() || saving) return;
+    setSaving(true);
+    try { await saveResponse({ wish: wish.trim() }); }
+    catch { toast.error('Could not save your wish. Please try again.'); return; }
+    finally { setSaving(false); }
     setSubmitted(true);
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff'] });
     setTimeout(() => onWishMade(wish.trim()), 1200);
@@ -1164,14 +1202,14 @@ const BirthdayWishStep = ({ theme, onWishMade }) => {
           Make a Birthday Wish ✨
         </h3>
         <p className="text-sm" style={{ color: theme.colors.text + 'BB' }}>
-          Before opening your surprise, make a birthday wish ✨
+          Your wish will be shared with the celebration creator. Make a wish ✨
         </p>
       </div>
 
       {!submitted ? (
         <div className="space-y-4">
           <textarea
-            value={wish}
+            value={wish} disabled={saving}
             onChange={e => setWish(e.target.value)}
             placeholder="I wish for..."
             maxLength={200}
@@ -1187,7 +1225,7 @@ const BirthdayWishStep = ({ theme, onWishMade }) => {
           />
           <button
             onClick={handleSubmit}
-            disabled={!wish.trim()}
+            disabled={!wish.trim() || saving}
             className="w-full py-3 rounded-xl font-bold transition-all disabled:opacity-40"
             style={{
               backgroundColor: wish.trim() ? theme.colors.primary : theme.colors.text + '20',
@@ -1832,6 +1870,8 @@ const SpecialNote = ({ note, theme }) => {
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
 const CelebrationExperience = () => {
   const { eventId } = useParams();
+  const visitId = useMemo(makeVisitId, [eventId]);
+  const saveResponse = payload => axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload });
   const navigate = useNavigate();
   const { token, user, isPremium, isVip } = useAuth();
   const [event, setEvent] = useState(null);
@@ -1910,7 +1950,6 @@ const CelebrationExperience = () => {
   const handleBlowComplete = () => {
     sessionStorage.setItem(`candles_${eventId}`, 'true');
     setCandlesBlown(true);
-    toast.success('Make a wish! ✨');
     setTimeout(() => setPhase('scroll'), 1500);
   };
 
@@ -2070,7 +2109,7 @@ const CelebrationExperience = () => {
             {!gamesComplete && (
               <div>
                 <h3 className="font-heading text-xl mb-4 text-center" style={{ color: theme.colors.text || '#fff' }}>🎮 Time to Play!</h3>
-                <GameFlowEngine
+                <GameFlowEngine saveResponse={saveResponse}
                   gamesConfig={event?.games_config}
                   theme={theme}
                   onAllComplete={() => setGamesComplete(true)}
@@ -2082,7 +2121,7 @@ const CelebrationExperience = () => {
             <AnimatePresence>
               {gamesComplete && !wishComplete && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <BirthdayWishStep
+                  <BirthdayWishStep saveResponse={saveResponse}
                     theme={theme}
                     onWishMade={(w) => {
                       setBirthdayWish(w);

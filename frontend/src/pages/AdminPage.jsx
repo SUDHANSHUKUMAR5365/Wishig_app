@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Sparkles, Users, Eye, Gift, Trash2, LogOut, ExternalLink, Lock,
+  Sparkles, Users, Eye, Gift, Trash2, Settings, ExternalLink, Lock,
   ChevronDown, ChevronUp, UserX, ChevronLeft, Star, MessageSquare, Check,
   Crown, Bell, Megaphone, CreditCard, Image
 } from 'lucide-react';
@@ -177,7 +177,7 @@ const BroadcastPanel = ({ token, users }) => {
 // ─── AdminPage ────────────────────────────────────────────────────────────────
 const AdminPage = () => {
   const navigate = useNavigate();
-  const { token, logout, isAdmin } = useAuth();
+  const { token, isAdmin } = useAuth();
   const [stats, setStats] = useState(null);
   const [events, setEvents] = useState([]);
   const [users, setUsers] = useState([]);
@@ -316,7 +316,7 @@ const AdminPage = () => {
     } catch (e) { toast.error(e.response?.data?.detail || 'Failed'); }
   };
 
-  const handleLogout = () => { logout(); navigate('/login'); };
+
 
   if (loading) return (
     <div className="fixed inset-0 bg-[#0A0F1F] flex items-center justify-center">
@@ -335,8 +335,8 @@ const AdminPage = () => {
             <Sparkles className="w-6 h-6 text-[#D4AF37]" />
             <span className="font-heading text-white text-xl">Admin Dashboard</span>
           </div>
-          <Button onClick={handleLogout} variant="outline" className="border-white/10 text-white hover:bg-white/5">
-            <LogOut className="w-4 h-4 mr-2" /> Logout
+          <Button onClick={() => navigate('/settings')} variant="outline" className="border-white/10 text-white hover:bg-white/5">
+            <Settings className="w-4 h-4 mr-2" /> Settings
           </Button>
         </div>
 
@@ -362,10 +362,10 @@ const AdminPage = () => {
         <BroadcastPanel token={token} users={users} />
 
         {/* Users Table */}
-        <div className="glass rounded-2xl overflow-hidden mb-8">
-          <div className="p-4 border-b border-white/10">
+        <details className="group glass rounded-2xl overflow-hidden mb-8">
+          <summary className="cursor-pointer list-none flex items-center gap-2 p-4 border-b border-white/10">
             <h3 className="font-heading text-white text-lg">All Users</h3>
-          </div>
+          <ChevronDown aria-hidden="true" className="ml-auto w-4 h-4 text-white group-open:rotate-180" /></summary>
           <div className="divide-y divide-white/5">
             {users.length === 0 ? (
               <p className="text-[#94A3B8] text-center py-8">No users yet</p>
@@ -467,11 +467,11 @@ const AdminPage = () => {
               </div>
             ))}
           </div>
-        </div>
+        </details>
 
         {/* Payment Requests */}
-        <div className="glass rounded-2xl overflow-hidden mb-8">
-          <div className="p-4 border-b border-white/10 flex items-center gap-2">
+        <details className="group glass rounded-2xl overflow-hidden mb-8">
+          <summary className="cursor-pointer list-none flex items-center gap-2 p-4 border-b border-white/10">
             <CreditCard className="w-5 h-5 text-[#D4AF37]" />
             <h3 className="font-heading text-white text-lg">Payment Requests</h3>
             {paymentRequests.filter(r => r.status === 'pending').length > 0 && (
@@ -479,7 +479,7 @@ const AdminPage = () => {
                 {paymentRequests.filter(r => r.status === 'pending').length} pending
               </span>
             )}
-          </div>
+          <ChevronDown aria-hidden="true" className="ml-auto w-4 h-4 text-white group-open:rotate-180" /></summary>
           {paymentRequests.length === 0 ? (
             <p className="text-[#94A3B8] text-center py-8 text-sm">No payment requests yet</p>
           ) : (
@@ -538,7 +538,7 @@ const AdminPage = () => {
               ))}
             </div>
           )}
-        </div>
+        </details>
 
         {/* Payment QR URL Setting */}
         <div className="glass rounded-2xl p-5 mb-8">
@@ -591,14 +591,14 @@ const AdminPage = () => {
         </div>
 
         {/* Feedback */}
-        {feedbacks.length > 0 && (
-          <div className="glass rounded-2xl overflow-hidden mb-8">
-            <div className="p-4 border-b border-white/10">
+          <details className="group glass rounded-2xl overflow-hidden mb-8">
+            <summary className="cursor-pointer list-none flex items-center gap-2 p-4 border-b border-white/10">
               <h3 className="font-heading text-white text-lg flex items-center gap-2">
                 <MessageSquare className="w-5 h-5 text-[#D4AF37]" /> Feedback
               </h3>
-            </div>
+            <ChevronDown aria-hidden="true" className="ml-auto w-4 h-4 text-white group-open:rotate-180" /></summary>
             <div className="divide-y divide-white/5">
+              {!feedbacks.length && <p className="p-4 text-slate-400">No feedback yet</p>}
               {feedbacks.map((fb, i) => (
                 <div key={i} className="p-4">
                   <div className="flex items-center justify-between mb-1">
@@ -610,12 +610,11 @@ const AdminPage = () => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
+          </details>
 
         {/* Support Tickets */}
-        <div className="glass rounded-2xl overflow-hidden mb-8">
-          <div className="p-4 border-b border-white/10 flex items-center gap-2">
+        <details className="group glass rounded-2xl overflow-hidden mb-8">
+          <summary className="cursor-pointer list-none flex items-center gap-2 p-4 border-b border-white/10">
             <MessageSquare className="w-5 h-5 text-[#D4AF37]" />
             <h3 className="font-heading text-white text-lg">Support Tickets</h3>
             {supportTickets.filter(t => t.status === 'open').length > 0 && (
@@ -623,7 +622,7 @@ const AdminPage = () => {
                 {supportTickets.filter(t => t.status === 'open').length} open
               </span>
             )}
-          </div>
+          <ChevronDown aria-hidden="true" className="ml-auto w-4 h-4 text-white group-open:rotate-180" /></summary>
           {supportTickets.length === 0 ? (
             <p className="text-[#94A3B8] text-center py-8 text-sm">No support tickets yet</p>
           ) : (
@@ -680,7 +679,7 @@ const AdminPage = () => {
               ))}
             </div>
           )}
-        </div>
+        </details>
       </div>
 
       {/* Premium Modal */}
