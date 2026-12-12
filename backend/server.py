@@ -478,13 +478,16 @@ async def google_auth(request: Request, body: GoogleAuthRequest):
             raise HTTPException(status_code=401, detail="Invalid Google token")
         email = info["email"].lower()
         name = info.get("name", email.split("@")[0])[:100]
-        role = "admin" if email == ADMIN_EMAIL.lower() else "user"
+        # Synthetic admin — never store in DB, always return id="admin"
+        if ADMIN_EMAIL and email == ADMIN_EMAIL.lower():
+            token = create_token({"id": "admin", "email": ADMIN_EMAIL, "name": "Admin", "role": "admin"})
+            return {"token": token, "user": {"id": "admin", "name": "Admin", "email": ADMIN_EMAIL, "role": "admin"}}
         user = await db.users.find_one({"email": email}, {"_id": 0})
         if not user:
-            user = {"id": str(uuid.uuid4()), "name": name, "email": email, "password": "", "role": role, "created_at": datetime.now(timezone.utc).isoformat()}
+            user = {"id": str(uuid.uuid4()), "name": name, "email": email, "password": "", "role": "user", "created_at": datetime.now(timezone.utc).isoformat()}
             await db.users.insert_one(user)
-        token = create_token({"id": user["id"], "email": email, "name": name, "role": role})
-        return {"token": token, "user": {"id": user["id"], "name": name, "email": email, "role": role}}
+        token = create_token({"id": user["id"], "email": email, "name": name, "role": "user"})
+        return {"token": token, "user": {"id": user["id"], "name": name, "email": email, "role": "user"}}
     except HTTPException:
         raise
     except Exception:
@@ -633,7 +636,13 @@ async def update_profile(body: dict, current_user=Depends(get_current_user)):
 async def root():
     return {"message": "Celebration QR Experience API"}
 
-@api_router.get("/ping")
+@api_router.post("/debug/fix-admin")
+async def fix_admin():
+    if not ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="ADMIN_EMAIL not set")
+    result = await db.users.delete_one({"email": ADMIN_EMAIL.lower()})
+    return {"deleted": result.deleted_count}
+
 async def ping():
     """Lightweight keep-alive endpoint — no DB hit, instant response."""
     return {"status": "ok", "ts": datetime.now(timezone.utc).isoformat()}
