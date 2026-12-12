@@ -788,17 +788,87 @@ async def delete_event(event_id: str, current_user=Depends(get_current_user)):
     result = await db.events.delete_one(query)
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Event not found")
+    await db.event_responses.delete_many({"event_id": event_id})
     return {"message": "Event deleted successfully"}
+
+class AccountDeletion(BaseModel):
+    confirmation: str
+
+
+async def remove_account(user_id: str):
+    event_ids = await db.events.distinct("id", {"user_id": user_id})
+    await db.feedback.delete_many({"event_id": {"$in": event_ids}})
+    await db.event_responses.delete_many({"owner_id": user_id})
+    for collection in (db.events, db.notifications, db.support_tickets, db.payment_requests):
+        await collection.delete_many({"user_id": user_id})
+    result = await db.users.delete_one({"id": user_id})
+    if not result.deleted_count:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+
+@api_router.delete("/account")
+async def delete_account(body: AccountDeletion, current_user=Depends(get_current_user)):
+    if current_user["role"] == "admin":
+        raise HTTPException(status_code=403, detail="This administrator is managed by the server")
+    if body.confirmation != "Delete Account":
+        raise HTTPException(status_code=400, detail="Type Delete Account exactly")
+    await remove_account(current_user["id"])
+    return {"message": "Account deleted"}
+
+
+class GuestResponse(BaseModel):
+    visit_id: uuid.UUID
+    wish: Optional[str] = Field(default=None, max_length=200)
+    question_index: Optional[int] = Field(default=None, ge=0)
+    option_index: Optional[int] = Field(default=None, ge=0)
+
+
+@api_router.post("/events/{event_id}/responses")
+@limiter.limit("90/minute")
+async def save_guest_response(event_id: str, body: GuestResponse, request: Request):
+    event = await db.events.find_one({"id": safe_event_id(event_id)}, {"user_id": 1, "games_config": 1})
+    if not event:
+        raise HTTPException(status_code=404, detail="Celebration not found")
+    if body.wish is not None and body.wish.strip() and body.question_index is None and body.option_index is None:
+        fields = {"wish": body.wish.strip()}
+    elif body.wish is None and body.question_index is not None and body.option_index is not None:
+        quiz = (event.get("games_config") or {}).get("birthday_quiz") or {}
+        questions = (quiz.get("settings") or {}).get("questions") or []
+        if not quiz.get("enabled") or body.question_index >= len(questions):
+            raise HTTPException(status_code=400, detail="Unknown quiz question")
+        question = questions[body.question_index]
+        options = question.get("options") or []
+        if body.option_index >= len(options):
+            raise HTTPException(status_code=400, detail="Unknown quiz option")
+        fields = {f"answers.{body.question_index}": {
+            "question": question["question"], "answer": options[body.option_index]
+        }}
+    else:
+        raise HTTPException(status_code=400, detail="Expected one wish or one quiz answer")
+    await db.event_responses.update_one(
+        {"_id": f"{event_id}/{body.visit_id}"},
+        {"$set": fields, "$setOnInsert": {"event_id": event_id, "owner_id": event["user_id"],
+                                          "created_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True)
+    return {"saved": True}
+
+
+@api_router.get("/events/{event_id}/responses")
+async def read_guest_responses(event_id: str, current_user=Depends(get_current_user)):
+    query = {"id": safe_event_id(event_id)}
+    if current_user["role"] != "admin":
+        query["user_id"] = current_user["id"]
+    if not await db.events.find_one(query, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Celebration not found")
+    cursor = db.event_responses.find({"event_id": event_id}, {"_id": 0, "created_at": 1, "wish": 1, "answers": 1})
+    return await cursor.sort("created_at", -1).to_list(length=None)
+
 
 # Admin delete user
 @api_router.delete("/admin/users/{user_id}")
 async def delete_user(user_id: str, current_user=Depends(require_admin)):
     user_id = safe_uuid(user_id, "user ID")
-    result = await db.users.delete_one({"id": user_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="User not found")
-    await db.events.delete_many({"user_id": user_id})
-    await db.notifications.delete_many({"user_id": user_id})
+    await remove_account(user_id)
     return {"message": "User and their events deleted"}
 
 # Admin users

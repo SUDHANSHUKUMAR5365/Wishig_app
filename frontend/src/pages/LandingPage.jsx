@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles, Gift, Camera, QrCode, Cake, Music, PartyPopper,
-  LogIn, UserPlus, LayoutDashboard, LogOut, Lock, Wand2,
+  LogIn, UserPlus, LayoutDashboard, Lock, Wand2,
   FlipHorizontal, Video, MessageSquare, Star, Heart, Gamepad2,
   Download, X, Smartphone,
 } from 'lucide-react';
@@ -15,7 +15,7 @@ const APK_URL = 'https://github.com/SUDHANSHUKUMAR5365/Wishig_app/releases/downl
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { user, token, logout, isAdmin } = useAuth();
+  const { user, token, isAdmin } = useAuth();
   const [isHovered, setIsHovered] = useState(false);
   const [showAppBanner, setShowAppBanner] = useState(false);
 
@@ -24,7 +24,7 @@ const LandingPage = () => {
     if (Capacitor.isNativePlatform()) {
       navigate(token ? (isAdmin ? '/admin' : '/dashboard') : '/login', { replace: true });
     }
-  }, []);
+  }, [token, isAdmin, navigate]);
 
   // On web mobile: show app download banner after 2s (once per session)
   useEffect(() => {
@@ -101,9 +101,6 @@ const LandingPage = () => {
               <span className="text-[#94A3B8] text-sm hidden sm:block">Hi, {user?.name?.split(' ')[0]}</span>
               <Button size="sm" onClick={() => navigate(isAdmin ? '/admin' : '/dashboard')} className="bg-white/10 hover:bg-white/20 text-white">
                 <LayoutDashboard className="w-4 h-4 mr-1" /> Dashboard
-              </Button>
-              <Button size="sm" onClick={() => logout()} variant="outline" className="border-white/10 text-white hover:bg-white/5">
-                <LogOut className="w-4 h-4" />
               </Button>
             </>
           ) : (

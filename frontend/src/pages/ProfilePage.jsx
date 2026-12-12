@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Camera, Loader2, Check, User, Phone, FileText, Mail, Crown, MessageCircle } from 'lucide-react';
+import { ChevronLeft, Camera, Loader2, Check, User, Phone, FileText, Mail, Crown, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -207,11 +207,11 @@ const ProfilePage = () => {
             )}
 
             <button
-              onClick={() => navigate('/support')}
+              onClick={() => navigate('/settings')}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 transition-colors text-sm"
             >
-              <MessageCircle className="w-4 h-4" />
-              Help &amp; Support
+              <Settings className="w-4 h-4" />
+              Settings
             </button>
           </div>
         </motion.div>

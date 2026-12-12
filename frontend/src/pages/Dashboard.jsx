@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Sparkles, Plus, Trash2, Eye, QrCode, Share2, Copy,
-  ChevronLeft, Calendar, ExternalLink, Download, LogOut, User, Bell, X, Check, Crown, MessageCircle
+  ChevronLeft, Calendar, ExternalLink, Download, Settings, User, Bell, X, Check, Crown, MessageCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -108,15 +108,39 @@ const NotificationDrawer = ({ open, onClose, token }) => {
 };
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
+function ResponseDialog({ event, token, onClose }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false);
+    axios.get(API + '/events/' + event.id + '/responses', {
+      headers: { Authorization: 'Bearer ' + token }, signal: controller.signal
+    }).then(r => setRows(r.data)).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [event.id, token, retry]);
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="bg-[#131B2F] border-white/10 text-white max-h-[80vh] overflow-y-auto">
+    <DialogHeader><DialogTitle>Guest responses</DialogTitle><DialogDescription>Wishes and quiz answers for {event.person_name}</DialogDescription></DialogHeader>
+    {error ? <button onClick={() => setRetry(n => n + 1)}>Could not load responses. Retry</button> : rows === null ? <p>Loading...</p> : rows.length === 0 ? <p>No responses yet.</p> :
+      rows.map((r,i) => <article key={i} className="rounded-lg bg-white/5 p-3 space-y-2 break-words">
+        <p className="text-xs text-slate-400">{new Date(r.created_at).toLocaleString()}</p>
+        {r.wish && <p><strong>Wish</strong><br/>{r.wish}</p>}
+        {Object.entries(r.answers || {}).map(([index,a]) => <p key={index}><strong>{a.question}</strong><br/>{a.answer}</p>)}
+      </article>)}
+  </DialogContent></Dialog>;
+}
+
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { token, logout, user, isPremium, isVip, updateUser, isAdmin } = useAuth();
+  const { token, user, isPremium, isVip, updateUser, isAdmin } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showQRModal, setShowQRModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [eventToDelete, setEventToDelete] = useState(null);
+  const [responseEvent, setResponseEvent] = useState(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -244,10 +268,10 @@ const Dashboard = () => {
               )}
             </button>
             <button
-              onClick={() => navigate('/support')}
+              aria-label="Settings" onClick={() => navigate('/settings')}
               className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
             >
-              <MessageCircle className="w-4 h-4 text-[#94A3B8]" />
+              <Settings className="w-4 h-4 text-[#94A3B8]" />
             </button>
             <button
               onClick={() => navigate('/profile')}
@@ -256,12 +280,6 @@ const Dashboard = () => {
               {user?.avatar_url
                 ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
                 : <User className="w-4 h-4 text-[#94A3B8]" />}
-            </button>
-            <button
-              onClick={() => { logout(); navigate('/login'); }}
-              className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
-            >
-              <LogOut className="w-4 h-4 text-[#94A3B8]" />
             </button>
             <button
               onClick={() => navigate('/create')}
@@ -359,13 +377,8 @@ const Dashboard = () => {
                         {event.view_count || 0} views
                       </span>
                     </div>
-                    {isAdmin && (
-                      <p className="text-[#94A3B8] text-xs mb-3 truncate">
-                        👤 <span className="text-white/60">{event.user_id || 'No Account'}</span>
-                      </p>
-                    )}
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         onClick={() => navigate(`/celebrate/${event.id}`)}
                         className="flex-1 bg-white/5 hover:bg-white/10 text-white"
@@ -375,6 +388,7 @@ const Dashboard = () => {
                         <ExternalLink className="w-4 h-4 mr-1" />
                         View
                       </Button>
+                      <Button size="sm" title="Guest responses" aria-label="Guest responses" onClick={() => setResponseEvent(event)} className="bg-white/10 text-white"><MessageCircle size={16}/></Button>
                       <Button
                         onClick={() => { setSelectedEvent(event); setShowQRModal(true); }}
                         className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37]"
@@ -406,6 +420,8 @@ const Dashboard = () => {
             })}
           </div>
         )}
+
+        {responseEvent && <ResponseDialog event={responseEvent} token={token} onClose={() => setResponseEvent(null)} />}
 
         {/* QR Code Modal */}
         <Dialog open={showQRModal} onOpenChange={setShowQRModal}>

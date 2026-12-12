@@ -17,6 +17,7 @@ import Dashboard from "@/pages/Dashboard";
 import AdminPage from "@/pages/AdminPage";
 import ProfilePage from "@/pages/ProfilePage";
 import PremiumPage from "@/pages/PremiumPage";
+import SettingsPage from "@/pages/SettingsPage";
 import SupportPage from "@/pages/SupportPage";
 
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
@@ -71,6 +72,7 @@ function AppRoutes() {
         <Route path="/admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
         <Route path="/premium" element={<ProtectedRoute><PremiumPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
       </Routes>
       <Toaster position="top-center" richColors />
