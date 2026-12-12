@@ -1,3 +1,6 @@
+import MemoryScene, { MemoryNote } from '@/components/MemoryScene';
+import ScratchCard from '@/components/ScratchCard';
+import { memoryThemes } from '@/lib/memoryThemes';
 import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -1465,39 +1468,6 @@ const PolaroidGallery = ({ photos, theme, onComplete }) => {
   );
 };
 
-// ─── FlipCards ────────────────────────────────────────────────────────────────
-const FlipCards = ({ cards, theme, onComplete }) => {
-  const [flipped, setFlipped] = useState([]);
-  const flip = (i) => {
-    if (flipped.includes(i)) return;
-    const newFlipped = [...flipped, i];
-    setFlipped(newFlipped);
-    if (newFlipped.length === cards.length) setTimeout(onComplete, 1000);
-  };
-  return (
-    <div className="grid grid-cols-2 gap-4">
-      {cards.map((card, i) => (
-        <div key={i} onClick={() => flip(i)} className="h-28 cursor-pointer" style={{ perspective: '1000px' }}>
-          <motion.div
-            animate={{ rotateY: flipped.includes(i) ? 180 : 0 }}
-            transition={{ duration: 0.6 }}
-            style={{ transformStyle: 'preserve-3d', position: 'relative', width: '100%', height: '100%' }}
-          >
-            <div style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', position: 'absolute', inset: 0, backgroundColor: theme.colors.primary + '30', border: `1px solid ${theme.colors.primary}50`, borderRadius: '12px' }}
-              className="flex items-center justify-center text-3xl">
-              ❓
-            </div>
-            <div style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)', position: 'absolute', inset: 0, backgroundColor: theme.colors.primary + '25', border: `1px solid ${theme.colors.primary}`, borderRadius: '12px', color: theme.colors.text }}
-              className="flex items-center justify-center p-3 text-center text-sm font-medium">
-              {card}
-            </div>
-          </motion.div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
 // ─── WishRecall ───────────────────────────────────────────────────────────────
 const WishRecall = ({ wish, theme, onComplete }) => {
   const [showMessage, setShowMessage] = useState(false);
@@ -1982,6 +1952,8 @@ const CelebrationExperience = () => {
 
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
   const giftsComplete = rewardsComplete;
+  const memoryStyle = memoryThemes[event?.memory_theme] ? event.memory_theme : null;
+  const cards = event?.scratch_cards?.length ? event.scratch_cards : (event?.flip_cards || []).map((back,i) => ({ front: 'Memory ' + (i+1), back }));
 
   return (
     <div className="min-h-screen relative" style={{ backgroundColor: theme.colors.background }}>
@@ -2097,11 +2069,11 @@ const CelebrationExperience = () => {
               <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff' }}>{event?.person_name}!</h2>
             </div>
 
-            {/* Flip Cards */}
-            {event?.flip_cards?.length > 0 && (
+            {/* Scratch cards */}
+            {cards.length > 0 && (
               <div>
-                <h3 className="font-heading text-xl mb-4 text-center" style={{ color: theme.colors.primary }}>Tap to reveal 💝</h3>
-                <FlipCards cards={event.flip_cards} theme={theme} onComplete={() => {}} />
+                <h3 className="font-heading text-xl mb-4 text-center" style={{ color: theme.colors.primary }}>Scratch the card</h3>
+                <div className="grid grid-cols-2 gap-3">{cards.map((card,i) => <ScratchCard key={i} {...card} theme={theme}/>)}</div>
               </div>
             )}
 
@@ -2150,11 +2122,12 @@ const CelebrationExperience = () => {
                     <Award className="w-8 h-8 mx-auto mb-2" style={{ color: theme.colors.primary }} />
                     <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>Reward Unlocked! Open your gifts 🎁</p>
                   </div>
-                  <PolaroidGallery
+                  {memoryStyle ? <MemoryScene styleId={memoryStyle} theme={theme} photos={event.photos} video={event.video_url}
+                    name={event.person_name} onComplete={() => setRewardsComplete(true)}/> : <PolaroidGallery
                     theme={theme}
                     photos={event?.photos || []}
                     onComplete={() => setRewardsComplete(true)}
-                  />
+                  />}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -2178,14 +2151,14 @@ const CelebrationExperience = () => {
             <AnimatePresence>
               {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <LoveLetter note={event.special_note} theme={theme} />
+                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={theme}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} />}
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Video */}
             <AnimatePresence>
-              {giftsComplete && event?.video_url && (
+              {giftsComplete && !memoryStyle && event?.video_url && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
                   <div className="glass rounded-xl overflow-hidden">
                     <p className="text-center text-xs py-2" style={{ color: theme.colors.primary + '99' }}>🎵 Background music continues while video plays</p>
