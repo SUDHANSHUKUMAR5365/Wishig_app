@@ -589,6 +589,11 @@ async def update_profile(body: dict, current_user=Depends(get_current_user)):
 async def root():
     return {"message": "Celebration QR Experience API"}
 
+@api_router.get("/ping")
+async def ping():
+    """Lightweight keep-alive endpoint — no DB hit, instant response."""
+    return {"status": "ok", "ts": datetime.now(timezone.utc).isoformat()}
+
 @api_router.get("/themes")
 async def get_themes():
     return THEMES

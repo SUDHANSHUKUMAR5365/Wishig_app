@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { onForegroundMessage } from "@/lib/firebase";
 import { Capacitor } from "@capacitor/core";
+import WakeUpScreen from "@/components/WakeUpScreen";
 import LandingPage from "@/pages/LandingPage";
 import AuthPage from "@/pages/AuthPage";
 import CreateEvent from "@/pages/CreateEvent";
@@ -84,7 +85,9 @@ function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <Router>
-          <AppRoutes />
+          <WakeUpScreen>
+            <AppRoutes />
+          </WakeUpScreen>
         </Router>
       </AuthProvider>
     </GoogleOAuthProvider>

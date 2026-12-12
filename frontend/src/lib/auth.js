@@ -1,8 +1,25 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getNativeFCMToken, onNativeForegroundMessage, onNotificationTap } from '@/lib/fcm';
+import { startKeepAlive } from '@/lib/keepAlive';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const AuthContext = createContext(null);
+
+// Fetch with automatic retry on network failure / 5xx (up to 3 attempts)
+async function fetchWithRetry(url, options = {}, attempts = 3) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 20000); // 20 s timeout
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(tid);
+      if (res.ok || res.status < 500) return res; // don't retry 4xx
+    } catch {
+      if (i === attempts - 1) throw new Error('Network error');
+    }
+    await new Promise(r => setTimeout(r, 1500 * (i + 1))); // backoff
+  }
+}
 
 const registerFcmToken = async (jwt) => {
   try {
@@ -26,11 +43,10 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const jwt = localStorage.getItem('token');
     if (!jwt) return;
-    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${jwt}` } })
-      .then(r => r.ok ? r.json() : null)
+    fetchWithRetry(`${API}/auth/me`, { headers: { Authorization: `Bearer ${jwt}` } })
+      .then(r => r && r.ok ? r.json() : null)
       .then(data => {
         if (!data) return;
-        // Use functional setUser so we always merge into the latest state
         setUser(prev => {
           const merged = { ...(prev || {}), ...data };
           localStorage.setItem('user', JSON.stringify(merged));
@@ -39,6 +55,7 @@ export const AuthProvider = ({ children }) => {
       })
       .catch(() => {});
     registerFcmToken(jwt);
+    startKeepAlive();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = (newToken, newUser) => {
