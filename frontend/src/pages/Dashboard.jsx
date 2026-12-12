@@ -110,7 +110,7 @@ const NotificationDrawer = ({ open, onClose, token }) => {
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { token, logout, user, isPremium, isVip, updateUser } = useAuth();
+  const { token, logout, user, isPremium, isVip, updateUser, isAdmin } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -134,6 +134,7 @@ const Dashboard = () => {
       const response = await axios.get(`${API}/events`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      // Backend already returns all events for admin, own events for users
       setEvents(response.data);
     } catch {
       toast.error('Failed to load events');
@@ -224,7 +225,9 @@ const Dashboard = () => {
           {/* Center: Title */}
           <div className="flex items-center gap-1.5 shrink-0">
             <Sparkles className="w-4 h-4 text-[#D4AF37]" />
-            <span className="font-heading text-white text-sm sm:text-lg">My Celebrations</span>
+            <span className="font-heading text-white text-sm sm:text-lg">
+              {isAdmin ? 'All Celebrations' : 'My Celebrations'}
+            </span>
           </div>
 
           {/* Right: icon buttons only */}
@@ -356,6 +359,11 @@ const Dashboard = () => {
                         {event.view_count || 0} views
                       </span>
                     </div>
+                    {isAdmin && event.user_id && (
+                      <p className="text-[#94A3B8] text-xs mb-3 truncate">
+                        👤 User: <span className="text-white/60">{event.user_id}</span>
+                      </p>
+                    )}
 
                     <div className="flex gap-2">
                       <Button
