@@ -46,6 +46,9 @@ from firebase_admin import credentials as fb_credentials, messaging as fb_messag
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
+logger = logging.getLogger(__name__)
+
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 
 # ─── Firebase Admin SDK init ──────────────────────────────────────────────────
@@ -636,6 +639,7 @@ async def update_profile(body: dict, current_user=Depends(get_current_user)):
 async def root():
     return {"message": "Celebration QR Experience API"}
 
+@api_router.get("/ping")
 async def ping():
     """Lightweight keep-alive endpoint — no DB hit, instant response."""
     return {"status": "ok", "ts": datetime.now(timezone.utc).isoformat()}
@@ -1381,9 +1385,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
-
-logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
-logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def startup():
