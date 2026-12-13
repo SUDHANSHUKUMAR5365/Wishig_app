@@ -7,6 +7,8 @@ process.env.DISABLE_ESLINT_PLUGIN='true';
 process.env.GENERATE_SOURCEMAP='false';
 const webpack=require('webpack');
 const config=require('react-scripts/config/webpack.config')('production');
+// The offline player substitutes local-only modules for authenticated APIs.
+config.cache=false;
 const source=path.resolve('src'), isolated=path.join(source,'offline/local.js');
 config.entry=path.join(source,'offline/player.jsx');
 Object.assign(config.resolve.alias,{'@':source,'@/lib/auth$':isolated,'@/components/CelebrationDownload$':isolated});
@@ -19,7 +21,7 @@ config.plugins.push(new webpack.optimize.LimitChunkCountPlugin({maxChunks:1}));
 config.optimization.splitChunks=false;config.optimization.runtimeChunk=false;
 config.output.path=fs.mkdtempSync(path.join(os.tmpdir(),'celebration-player-'));
 config.output.publicPath='./';config.output.filename='player.js';
-config.module.rules.find(r=>r.oneOf).oneOf.unshift({test:/\.woff2?$/,type:'asset/inline'});
+config.module.rules.find(r=>r.oneOf).oneOf.unshift({test:/\.glb\.gz$/,type:'asset/inline'},{test:/\.woff2?$/,type:'asset/inline'});
 const destination=path.resolve(process.argv[2] || process.env.BUILD_PATH || 'build');
 webpack(config,async (err,stats)=>{
   if(err||stats.hasErrors()){console.error(err||stats.toString('errors-only'));process.exitCode=1;return;}
@@ -30,13 +32,15 @@ webpack(config,async (err,stats)=>{
   fs.writeFileSync(path.join(out,'player.css'),css.replace(/@import\s*(?:url\([^)]*\)|"[^"]*"|'[^']*')\s*;/g,''));
   const art=path.resolve('public/scrapbook');
   const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.relative(art,path.join(dir,entry.name)).split(path.sep).join('/')]);
+  const memories=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(source,'lib/memoryThemes.js')).toString('base64'));
+  const palettes=Object.fromEntries(Object.entries(memories.memoryThemes).map(([id,style])=>[id,style.colors[0]]));
   const typographyCode=fs.readFileSync(path.join(source,'lib/typography.js'),'utf8');
   const typography=await import('data:text/javascript;base64,'+Buffer.from(typographyCode).toString('base64'));
   const defaults={};
   for(const id of Object.keys(typography.THEME_FONT_DEFAULTS)){
     defaults[id]=Object.fromEntries(typography.TYPOGRAPHY_SLOTS.map(slot=>[slot.id,typography.resolveTypography(slot.id,{},id).fontFamily]));
   }
-  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art),defaults}));
+  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art),defaults,palettes}));
 
   console.log('Offline player ready at '+out);
 });

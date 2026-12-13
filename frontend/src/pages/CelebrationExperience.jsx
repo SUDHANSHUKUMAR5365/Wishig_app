@@ -1,7 +1,7 @@
 import CelebrationDownload from '@/components/CelebrationDownload';
 import { Entrance, EntranceEnding } from '@/components/entrance/Entrance';
 import { Soundtrack, VideoMemory } from '@/components/scrapbook/Media';
-import { albumVars, materials, art } from '@/components/scrapbook/materials';
+import { albumVars, art } from '@/components/scrapbook/materials';
 import MemoryScene, { MemoryNote } from '@/components/MemoryScene';
 import ScratchCard from '@/components/ScratchCard';
 import { memoryThemes } from '@/lib/memoryThemes';
@@ -13,7 +13,8 @@ import { Play, X, Sparkles, MessageSquare, Award, LogIn, Check, RotateCcw, Undo2
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { getTheme } from '@/lib/themes';
+import {resolveCelebration} from '@/lib/celebrationStyle';
+import CakeCeremony from '@/components/cake/CakeCeremony';
 import { useAuth } from '@/lib/auth';
 import { resolveTypography, typographyToStyle } from '@/lib/typography';
 import { loadFonts } from '@/lib/fonts';
@@ -112,53 +113,6 @@ const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
           <p className="text-sm" style={{ color: theme.colors.text + '99' }}>Cake coming soon...</p>
           <button onClick={finish} className="text-xs underline mt-2" style={{ color: theme.colors.text + '50' }}>Skip</button>
         </div>
-      )}
-    </div>
-  );
-};
-
-// ─── InteractiveCake ──────────────────────────────────────────────────────────
-const InteractiveCake = ({ theme, candlesBlown, onBlowComplete }) => {
-  const [showSmoke, setShowSmoke] = useState(false);
-
-  const blowCandles = () => {
-    if (candlesBlown) return;
-    setShowSmoke(true);
-    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: [theme.colors.primary, theme.colors.secondary, '#FFD700'] });
-    setTimeout(() => { setShowSmoke(false); onBlowComplete(); }, 2000);
-  };
-
-  return (
-    <div className="relative flex flex-col items-center">
-      <svg width="200" height="180" viewBox="0 0 200 180">
-        <ellipse cx="100" cy="160" rx="80" ry="15" fill={theme.colors.secondary} opacity="0.5" />
-        <rect x="30" y="100" width="140" height="60" rx="10" fill="#D2691E" />
-        <rect x="20" y="140" width="160" height="25" rx="8" fill="#8B4513" />
-        <path d="M30 100 Q50 80 100 85 Q150 80 170 100" fill="#FFF8DC" />
-        {[40, 70, 100, 130, 160].map((x, i) => <circle key={i} cx={x} cy="130" r="5" fill={theme.colors.primary} />)}
-        {[60, 100, 140].map((x, i) => (
-          <g key={i}>
-            <rect x={x - 3} y="60" width="6" height="40" fill="#FFE4C4" />
-            {!candlesBlown && !showSmoke && (
-              <g>
-                <ellipse cx={x} cy="55" rx="8" ry="12" fill="#FF6B00" />
-                <ellipse cx={x} cy="52" rx="4" ry="8" fill="#FFD700" />
-              </g>
-            )}
-            {showSmoke && (
-              <g>
-                <circle cx={x} cy="45" r="6" fill="#888" opacity="0.6" />
-                <circle cx={x - 5} cy="35" r="4" fill="#888" opacity="0.4" />
-                <circle cx={x + 5} cy="30" r="3" fill="#888" opacity="0.2" />
-              </g>
-            )}
-          </g>
-        ))}
-      </svg>
-      {!candlesBlown && !showSmoke && (
-        <Button data-testid="blow-candles-btn" onClick={blowCandles} className="mt-6 btn-gold px-8 py-4 rounded-full text-lg">
-          <span className="mr-2">🎂</span> Blow Candles
-        </Button>
       )}
     </div>
   );
@@ -1461,7 +1415,7 @@ const SpecialNote = ({ note, theme }) => {
 
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
 export const CelebrationJourney = ({eventId,offline}) => {
-  const [metadata,setMetadata]=useState(offline ? {locked:false,memory_theme:offline.memory_theme,typography:offline.typography} : null);
+  const [metadata,setMetadata]=useState(offline ? {locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
   const [expired,setExpired]=useState(false);
   const grant=useRef(null);
   const audioRef = useRef(null);
@@ -1475,7 +1429,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
   const alreadyBlown = sessionStorage.getItem(`candles_${eventId}`) === 'true';
   const [phase, setPhase] = useState('entrance');
-  const [candlesBlown, setCandlesBlown] = useState(alreadyBlown);
+
   // Games: gamesComplete gates the wish/gift flow that follows
   const [gamesComplete, setGamesComplete] = useState(false);
 
@@ -1503,20 +1457,19 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
   const [showEasterEgg, setShowEasterEgg] = useState(false);
   const [easterEggDismissed, setEasterEggDismissed] = useState(false);
-  const [tapCount, setTapCount] = useState(0);
+  const [, setTapCount] = useState(0);
   const tapTimeoutRef = useRef(null);
 
   // Cleanup tap timeout on unmount
   useEffect(() => () => { if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current); }, []);
 
-  const palette = getTheme(event?.theme || 'royal_gold');
-  const stock = materials[event?.memory_theme];
-  const theme = useMemo(() => stock ? { ...palette, colors: { ...palette.colors, background: stock[0], text: stock[1], primary: stock[2] } } : palette, [palette,stock]);
+  const theme=useMemo(()=>resolveCelebration(event || metadata),[event,metadata]);
+  const palette=theme;
 
   // ── Typography helpers ────────────────────────────────────────────────────
   const typo = event?.typography;
-  const themeId = event?.theme || 'royal_gold';
-  const ts = useCallback((slot) => typographyToStyle(resolveTypography(slot, typo, themeId)), [typo, themeId]);
+  const themeId = theme.id;
+  const ts = useCallback((slot) => ({color:slot==='heading'||slot==='final'?theme.colors.heading:theme.colors.text,...typographyToStyle(resolveTypography(slot, typo, themeId))}), [typo,themeId,theme.colors]);
 
   // Pre-load all selected fonts when event loads
   useEffect(() => {
@@ -1557,8 +1510,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
   const handleBlowComplete = () => {
     sessionStorage.setItem(`candles_${eventId}`, 'true');
-    setCandlesBlown(true);
-    setTimeout(() => setPhase('scroll'), 1500);
+    setPhase('scroll');
   };
 
   const handleTitleTap = useCallback(() => {
@@ -1638,34 +1590,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
         )}
       </AnimatePresence>
 
-      {/* Cake phase */}
-      {phase === 'cake' && (
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-          className="album-intro fixed inset-0 flex flex-col items-center justify-center z-40"
-          style={{ backgroundColor: theme.colors.background }}>
-          <div className="fixed inset-0 pointer-events-none overflow-hidden">
-            {[...Array(window.innerWidth < 768 ? 6 : 12)].map((_, i) => (
-              <motion.div key={i} className="absolute w-2 h-2 rounded-full"
-                style={{ backgroundColor: theme.colors.primary, willChange: 'transform, opacity' }}
-                initial={{ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, opacity: 0.3 }}
-                animate={{ y: [null, Math.random() * -200], opacity: [0.3, 0.6, 0.3] }}
-                transition={{ duration: 6 + Math.random() * 4, repeat: Infinity, repeatType: 'reverse' }}
-              />
-            ))}
-          </div>
-          <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-            className="font-heading text-4xl mb-2 text-center px-4"
-            style={{ color: theme.colors.primary, ...ts('heading') }} onClick={handleTitleTap}>
-            {getGreeting()}
-          </motion.h1>
-          <motion.h2 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-            className="font-heading text-3xl mb-8 text-center"
-            style={{ color: theme.colors.text || '#fff', ...ts('name') }}>
-            {event?.person_name}!
-          </motion.h2>
-          <InteractiveCake theme={theme} candlesBlown={candlesBlown} onBlowComplete={handleBlowComplete} />
-        </motion.div>
-      )}
+      {phase === 'cake' && <CakeCeremony event={event} colors={theme.colors} greeting={getGreeting()} audioRef={audioRef} onComplete={handleBlowComplete} onTitleTap={handleTitleTap}/>}
 
       {/* Scroll phase — the full journey */}
       {phase === 'scroll' && (
@@ -1676,7 +1601,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* Greeting */}
             <div className="journey-greeting text-center pt-4">
-              <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.primary, ...ts('heading') }}>{getGreeting()}</h1>
+              <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.heading, ...ts('heading') }}>{getGreeting()}</h1>
               <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff', ...ts('name') }}>{event?.person_name}!</h2>
             </div>
 
@@ -1777,7 +1702,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
                   transition={{ delay: event?.video_url ? 2 : 0.5 }}
                   onAnimationComplete={() => setTimeout(() => setJourneyComplete(true), 5000)}
                 >
-                  <EntranceEnding textStyle={ts('final')} styleId={memoryStyle}/>
+                  <EntranceEnding palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
                 </motion.div>
               )}
             </AnimatePresence>

@@ -13,7 +13,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional, Any, Literal
+from typing import Annotated, List, Optional, Any, Literal
 import uuid
 import hmac
 import celebration_storage as storage
@@ -327,7 +327,25 @@ class DownloadPolicy(BaseModel):
     include_audio: bool = False
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+ColorOverrides = dict[Literal["primary","secondary","accent","background","heading","text","decoration","button","border","frosting","candle","particle","lighting"], HexColor]
+
+class CakeSettings(BaseModel):
+    design: Optional[Literal["botanical","rose","berry","ribbon","gilded","celestial","chocolate","gala","noir"]] = None
+    color: Optional[HexColor] = None
+    candles: int = Field(5, ge=1, le=12)
+    stand: Optional[Literal["porcelain","brass","glass"]] = None
+    decoration: Literal["signature","flowers","berries","chocolate","stars","ribbon"] = "signature"
+    cut: Literal["serve","slow"] = "serve"
+    message: str = Field("", max_length=120)
+    font: str = Field("", pattern=r"^[A-Za-z0-9 '\-]{0,80}$")
+    music: bool = True
+    sound: bool = True
+
+
 class EventCreate(BaseModel):
+    color_overrides: ColorOverrides = Field(default_factory=dict)
+    cake: CakeSettings = Field(default_factory=CakeSettings)
     typography: TextSlots = Field(default_factory=dict)
     voice_message_url: Optional[str] = None
     download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
@@ -356,6 +374,8 @@ class EventCreate(BaseModel):
     games_config: Optional[dict] = None
 
 class Event(BaseModel):
+    color_overrides: ColorOverrides = Field(default_factory=dict)
+    cake: CakeSettings = Field(default_factory=CakeSettings)
     typography: TextSlots = Field(default_factory=dict)
     voice_message_url: Optional[str] = None
     download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
@@ -388,6 +408,8 @@ class Event(BaseModel):
     view_count: int = 0
 
 class EventUpdate(BaseModel):
+    color_overrides: Optional[ColorOverrides] = None
+    cake: Optional[CakeSettings] = None
     typography: Optional[TextSlots] = None
     voice_message_url: Optional[str] = None
     download_policy: Optional[DownloadPolicy] = None
@@ -876,7 +898,7 @@ class EntrancePin(BaseModel):
 
 def entrance_metadata(event):
     styles={key:value for key,value in (event.get("typography") or {}).items() if key in ("opening","password")}
-    return {**({"typography":styles} if styles else {}),"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
+    return {**{key:event[key] for key in ("theme","color_overrides") if event.get(key)},**({"typography":styles} if styles else {}),"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
             "locked": bool(event.get("lock_pin")), "hint": event.get("lock_hint") or ""}
 
 

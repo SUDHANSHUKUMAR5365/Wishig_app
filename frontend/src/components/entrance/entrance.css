@@ -1,7 +1,7 @@
-﻿.entrance,.entrance-ending{isolation:isolate;position:relative;color:var(--type);background-color:var(--base);background-image:linear-gradient(color-mix(in srgb,var(--base) 68%,transparent),color-mix(in srgb,var(--base) 65%,transparent)),var(--material);background-size:auto,320px;overflow:hidden}
+.entrance,.entrance-ending{isolation:isolate;position:relative;color:var(--type);background-color:var(--base);background-image:linear-gradient(color-mix(in srgb,var(--base) 68%,transparent),color-mix(in srgb,var(--base) 65%,transparent)),var(--material);background-size:auto,320px;overflow:hidden}
 .entrance{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.5vh,24px);padding:64px 16px 40px}
 .entrance:before,.entrance-ending:before{content:'';position:absolute;z-index:-1;inset:0;background:var(--setting) center/cover;opacity:.64;mask-image:radial-gradient(ellipse at 50% 50%,transparent 22%,#0008 71%,#000 100%);pointer-events:none}
-.entrance header,.entrance-ending h3{text-align:center;position:relative}.entrance h1,.entrance-ending h3{font:600 clamp(34px,6.5vw,78px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;color:var(--type);margin:0;text-wrap:balance;text-shadow:0 1px 8px var(--base)}
+.entrance header,.entrance-ending h3{text-align:center;position:relative}.entrance h1,.entrance-ending h3{font:600 clamp(34px,6.5vw,78px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;color:var(--ink);margin:0;text-wrap:balance;text-shadow:0 1px 8px var(--base)}
 .entrance-caption{font:500 clamp(22px,3.4vw,33px)/1.1 Caveat,cursive;text-align:center;min-height:1.2em;max-width:32ch;color:var(--type);overflow-wrap:anywhere;text-shadow:0 1px 5px var(--base)}
 .entrance-sound{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:44px;height:44px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;background:var(--base);color:var(--type);z-index:4}
 .object-space{width:min(83vw,49svh,420px);min-width:min(230px,79vw);aspect-ratio:1;position:relative;perspective:960px}
@@ -36,3 +36,6 @@
 .entrance-polaroid:not([data-pose=closed]) .entrance-caption{transform:translateY(26px)}
 .entrance-cinematic .physical-prop:before{content:'';position:absolute;top:7%;height:2.2%;left:6%;right:6%;border-radius:45%;background:linear-gradient(#402415,#bba174 28%,#60452f 57%,#24120d);box-shadow:0 2px 2px #29110f}
 .entrance-film[data-pose=open] .physical-prop:after{content:'';position:absolute;left:91%;top:25%;width:95%;height:47%;background:linear-gradient(90deg,#ffeaafad,#fff3c300);clip-path:polygon(0 43%,100% 0,100% 100%,0 58%);pointer-events:none}
+
+.entrance .pin-line button{color:var(--button)}.entrance .pin-line input{border-color:var(--border)}
+.entrance .prop-insert form{color:var(--type);background:color-mix(in srgb,var(--base) 92%,transparent);padding:4px 7px}
