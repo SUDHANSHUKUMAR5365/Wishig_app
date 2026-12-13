@@ -5,7 +5,7 @@
 .album-heading{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:110px;padding:10px 4% 16px;isolation:isolate}
 .album-heading h3,.scrap-note h3,.album-video h3{font:600 clamp(42px,7vw,76px)/.98 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;margin:.12em 0}
 .album-kicker,.folio{font:600 10px/1.4 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.17em}
-.album-kicker{display:flex;align-items:center;gap:.8em}.album-kicker i{width:30px;height:2px;background:var(--ink);box-shadow:10px 3px var(--accent)}
+.album-kicker{display:flex;align-items:center;gap:.8em}.album-kicker i{width:30px;height:2px;background:var(--decoration);box-shadow:10px 3px var(--accent)}
 .heading-keepsake{width:clamp(75px,18%,145px);max-height:115px;object-fit:contain;filter:drop-shadow(2px 5px 3px #24172039);transform:rotate(8deg);pointer-events:none}
 .hand,.journal-print figcaption{font:500 clamp(20px,3vw,30px)/1.12 Caveat,cursive}
 .journal-desk{padding:8% 6% 10%;background:var(--setting) center/100% 128%;filter:drop-shadow(0 9px 8px #391f391f);clip-path:polygon(.2% 2%,98.8% 0,100% 98.9%,1.2% 100%)}
@@ -17,7 +17,7 @@
 .journal-print:before,.mounted-print:before{content:'';position:absolute;z-index:1;top:-9px;left:35%;width:31%;height:19px;background:var(--tape) center/100% 100%;rotate:-5deg}
 .journal-print img{width:100%;height:clamp(140px,24vw,285px);object-fit:contain;background:#f4efdf}
 .journal-print figcaption{padding:6px 3px 0;text-align:center;overflow-wrap:anywhere}.leaf-no{position:absolute;bottom:3%;right:8%}.still-leaf>.journal-leaf{height:100%}
-.album-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 3%;border-bottom:1px solid color-mix(in srgb,var(--type) 30%,transparent)}
+.album-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 3%;border-bottom:1px solid var(--border)}
 .album-tools button,.album-link{display:inline-flex;align-items:center;gap:5px;font:600 14px/1.2 system-ui,sans-serif;min-height:44px}.album-tools svg{width:16px}.album-tools button:disabled{opacity:.4}
 .themed-celebration,.themed-celebration .journey-ground,.themed-celebration .album-intro{background-color:var(--base)!important;background-image:linear-gradient(color-mix(in srgb,var(--base) 80%,transparent),color-mix(in srgb,var(--base) 80%,transparent)),var(--material);background-size:auto,180px}
 .themed-celebration .journey-column{max-width:850px;margin:auto}.themed-celebration .journey-column>div:not(.album-zone){max-width:640px;margin-left:auto;margin-right:auto}
@@ -88,3 +88,6 @@
 .album-diary .photo-composition.count-3{--print-height:clamp(54px,8vw,86px);gap:5px}
 .album-diary .count-3.mixed .photo-sticker:first-child{--print-height:clamp(70px,12vw,125px)}.album-diary .count-3.mixed .photo-sticker:not(:first-child){--print-height:clamp(48px,7vw,77px)}
 @media(max-width:575px){.album-polaroid .count-3{gap:14px}.album-polaroid .photo-sticker{rotate:0deg}.album-polaroid .print-table{padding-inline:9%}}
+
+.album-tools button,.album-link{color:var(--button)}.album-heading h3,.album-video h3{color:var(--ink)}
+.scrap-note .note-sheet{background-color:var(--base);color:var(--type);background-blend-mode:soft-light}.scrap-note .note-sheet h3{color:var(--ink)}

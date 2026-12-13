@@ -37,6 +37,9 @@ let webpackConfig = {
       '@': path.resolve(__dirname, 'src'),
     },
     configure: (webpackConfig) => {
+      if (webpackConfig.cache && webpackConfig.cache.type === 'filesystem') {
+        webpackConfig.cache.name = 'celebration-web-' + webpackConfig.mode;
+      }
 
       // Add ignored patterns to reduce watched directories
         webpackConfig.watchOptions = {

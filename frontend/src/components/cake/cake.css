@@ -1,0 +1,17 @@
+.cake-ceremony{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:auto;text-align:center;color:var(--copy);background:radial-gradient(ellipse at 46% 52%,color-mix(in srgb,var(--light) 24%,transparent),transparent 66%),var(--paper)}
+.cake-ceremony header{padding:clamp(28px,7vh,78px) 20px 0}.cake-ceremony header small{font:600 12px/2 system-ui;letter-spacing:.22em;text-transform:uppercase;color:var(--copy)}
+.cake-ceremony h1,.palette-proof strong{font:500 clamp(37px,7vw,85px)/1.03 'Cormorant Garamond',Georgia,serif;letter-spacing:-.045em;color:var(--ink);text-wrap:balance;overflow-wrap:anywhere}.cake-ceremony h1{margin:.13em auto 0;max-width:24ch}
+.cake-set{min-height:200px;position:relative;touch-action:pan-y;cursor:pointer}.cake-set canvas{touch-action:pan-y}
+.cake-ceremony footer{min-height:145px;padding:0 16px max(18px,env(safe-area-inset-bottom));position:relative}.cake-ceremony footer p{font:italic 18px/1.4 Georgia,serif;margin:0 0 15px}
+.cake-ceremony button{border-radius:30px;padding:10px 20px;margin:3px;background:var(--action);color:var(--paper);font:600 14px/1.3 system-ui;border:1px solid var(--edge)}.cake-ceremony button.quiet,.cake-ceremony .cake-skip{background:transparent;color:var(--copy)}.cake-ceremony .cake-skip{display:block;margin:5px auto;border:0;text-decoration:underline;text-underline-offset:4px;font-size:12px}.pastry-proof{width:100%;height:100%;max-height:520px}.proof-flame{animation:flame 1.2s ease-in-out infinite alternate}@keyframes flame{to{opacity:.6}}
+.cake-studio{color:#f5f1e9}.cake-studio h3{font-size:1.2rem}.palette-proof{padding:22px;border:1px solid;display:grid;gap:5px;margin:12px 0}.palette-proof strong{font-size:2.2rem}.palette-proof i{width:42px;height:4px}.color-fields,.cake-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.color-fields label,.cake-fields label{display:flex;gap:7px;align-items:center;font-size:13px}.color-fields input{width:30px}.cake-studio button,.cake-studio summary{cursor:pointer;margin:10px 0}.cake-fields select,.cake-fields input:not([type=color]):not([type=checkbox]){color:#222;min-width:0;width:100%;padding:4px}.cake-fields label{flex-wrap:wrap}.cake-studio details{border-block:1px solid #ffffff35;padding:5px 0}
+@media(prefers-reduced-motion:reduce){.proof-flame{animation:none}}
+
+.cake-ceremony{isolation:isolate}.cake-ceremony:before{content:'';position:absolute;z-index:-1;inset:0;background:var(--setting) center/cover;opacity:.18;mask-image:linear-gradient(100deg,#000,transparent 45%,transparent 68%,#000)}
+.cake-ceremony header small:before,.cake-ceremony header small:after{content:'';display:inline-block;vertical-align:middle;width:26px;height:1px;background:var(--metal);margin:0 12px}
+
+.cake-set{width:min(100%,1000px);margin-inline:auto}
+
+.cake-preview{height:290px;position:relative;overflow:hidden}.cake-preview span{position:absolute;inset:auto 8px 8px;text-align:center;font-size:18px;pointer-events:none}
+
+.cake-standby{position:absolute;inset:0;pointer-events:none}.proof-slice{animation:serve-proof .8s ease-out both}@keyframes serve-proof{from{transform:translate(-42px,-12px)}to{transform:translate(0,0)}}@media(prefers-reduced-motion:reduce){.proof-slice{animation:none}}

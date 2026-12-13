@@ -1,3 +1,4 @@
+import CelebrationStudio from '@/components/cake/CelebrationStudio';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -585,7 +586,8 @@ const CreateEvent = () => {
     occasion_type: 'birthday',
     custom_occasion: '',
     event_date: new Date(),
-    theme: 'royal_gold',
+    theme: 'auto',
+    color_overrides: {}, cake: {},
     memory_theme: 'polaroid',
     photos: [],
     video_url: '',
@@ -1104,13 +1106,13 @@ const CreateEvent = () => {
           ['Recommended for ' + design.name, design.colors.map(getTheme)],
           ...['boys','girls','anniversary'].map(category => [category[0].toUpperCase()+category.slice(1), getThemesByCategory(category)])
         ];
-        return <div className="space-y-6">{groups.map(([label, palettes]) => <section key={label}>
+        return <div className="space-y-6"><CelebrationStudio event={formData} update={setFormData}/>{groups.map(([label, palettes]) => <section key={label}>
           <h3 className="text-white mb-3">{label}</h3><div className="grid grid-cols-2 gap-2">{palettes.map(palette =>
-            <button key={palette.id} type="button" aria-pressed={formData.theme === palette.id}
+            <button key={palette.id} type="button" aria-pressed={(formData.theme === 'auto' ? design.colors[0] : formData.theme) === palette.id}
               onClick={() => setFormData(prev => ({ ...prev, theme: palette.id }))}
               className="flex gap-2 items-center text-left rounded-lg p-3 border border-white/15 aria-pressed:border-yellow-400 text-white">
               <span className="flex shrink-0">{[palette.colors.primary,palette.colors.secondary].map((c,i) => <i key={i} className="rounded-full w-4 h-4" style={{background:c}}/>)}</span>
-              {palette.name}{formData.theme === palette.id && <Check size={14}/>}
+              {palette.name}{(formData.theme === 'auto' ? design.colors[0] : formData.theme) === palette.id && <Check size={14}/>}
             </button>)}</div></section>)}</div>;
       }
       case 10:
@@ -1131,7 +1133,7 @@ const CreateEvent = () => {
             <p className="text-[#94A3B8] text-sm">Customise fonts and text styles for every part of your celebration. Changes apply instantly.</p>
             <TypographyPanel
               typography={formData.typography}
-              themeId={formData.theme}
+              themeId={formData.theme === 'auto' ? memoryThemes[formData.memory_theme].colors[0] : formData.theme}
               previewText={formData.person_name || formData.special_note || undefined}
               onChange={typo => setFormData(prev => ({ ...prev, typography: typo }))}
             />

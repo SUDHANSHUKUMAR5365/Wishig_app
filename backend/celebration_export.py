@@ -18,7 +18,7 @@ from celebration_storage import asset, media_slots
 THEMES={"cinematic","diary","letters","polaroid","movie","gift","universe","museum","film"}
 CONTENT={"person_name","occasion_type","custom_occasion","event_date","theme","memory_theme","photos",
          "special_note","easter_egg_message","scratch_cards","flip_cards","games_config","typography",
-         "timeline","song_url","video_url","voice_message_url","custom_background_url","custom_font"}
+         "cake","color_overrides","timeline","song_url","video_url","voice_message_url","custom_background_url","custom_font"}
 TMP=Path(tempfile.gettempdir())/"celebration-exports"
 INDEX="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: blob: data:; media-src 'self' file: blob: data:; font-src 'self' file: data:; connect-src data: blob:; worker-src blob:;">
@@ -85,9 +85,11 @@ def make_package(event,wishes,confirm_media=False):
                 else:archive.write(path,"scrapbook/"+name)
             links=[]
             used={"Outfit","Playfair Display","Dancing Script"}
+            if (data.get("cake") or {}).get("font"):used.add(data["cake"]["font"])
             defaults=manifest["defaults"]
             for slot in ("opening","password","heading","name","caption","message","final"):
                 design=theme if slot in ("opening","password") else data.get("theme")
+                if design=="auto":design=manifest.get("palettes",{}).get(theme,"royal_gold")
                 selected=(data.get("typography") or {}).get(slot) or {}
                 used.add(selected.get("fontFamily") or defaults.get(design,defaults["royal_gold"])[slot])
             for family in sorted(used):

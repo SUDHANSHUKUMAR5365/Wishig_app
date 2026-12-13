@@ -17,7 +17,8 @@ import { toast } from 'sonner';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import axios from 'axios';
 import { QRCodeSVG } from 'qrcode.react';
-import { getTheme } from '@/lib/themes';
+import { resolveCelebration } from '@/lib/celebrationStyle';
+import CelebrationStudio from '@/components/cake/CelebrationStudio';
 import CelebrationDownload from '@/components/CelebrationDownload';
 import { useAuth } from '@/lib/auth';
 
@@ -140,6 +141,18 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [savingPolicy,setSavingPolicy]=useState(false);
+  const [appearance,setAppearance]=useState(null);
+  const [savingAppearance,setSavingAppearance]=useState(false);
+  async function saveAppearance(){
+    if(savingAppearance || !appearance)return;
+    setSavingAppearance(true);
+    try {
+      const {id,theme,cake,color_overrides}=appearance;
+      const {data}=await axios.put(API+'/events/'+id,{theme,cake,color_overrides},{headers:{Authorization:'Bearer '+token}});
+      setEvents(rows=>rows.map(row=>row.id===id?data:row));setAppearance(null);
+    } catch {toast.error('Could not save appearance. Your edits are still here.');}
+    finally {setSavingAppearance(false);}
+  }
   async function changeDownloadPolicy(key,checked){
     if(savingPolicy)return;
     setSavingPolicy(true);
@@ -367,7 +380,7 @@ const Dashboard = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {events.map((event, index) => {
-              const theme = getTheme(event.theme);
+              const theme = resolveCelebration(event);
               return (
                 <motion.div
                   key={event.id} id={'event-'+event.id}
@@ -432,6 +445,7 @@ const Dashboard = () => {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
+                      <Button size="sm" className="bg-white/10 text-white" onClick={()=>setAppearance(event)}>Appearance</Button>
                       <Button
                         onClick={() => navigate(`/celebrate/${event.id}`)}
                         className="flex-1 bg-white/5 hover:bg-white/10 text-white"
@@ -521,6 +535,10 @@ const Dashboard = () => {
         </Dialog>
 
         {/* Delete Confirmation Modal */}
+        {appearance && <Dialog open onOpenChange={open=>{if(!open&&!savingAppearance)setAppearance(null)}}><DialogContent className="bg-[#131B2F] text-white max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Celebration appearance</DialogTitle><DialogDescription>Update the colors and cake for {appearance.person_name}.</DialogDescription></DialogHeader>
+          <CelebrationStudio event={appearance} update={setAppearance}/><Button disabled={savingAppearance} onClick={saveAppearance}>Save appearance</Button>
+        </DialogContent></Dialog>}
         <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
           <DialogContent className="bg-[#131B2F] border-white/10 text-white max-w-sm">
             <DialogHeader>

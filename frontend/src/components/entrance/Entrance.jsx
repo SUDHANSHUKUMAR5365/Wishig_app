@@ -1,3 +1,4 @@
+import {resolveCelebration} from '@/lib/celebrationStyle';
 import {resolveTypography,typographyToStyle} from '@/lib/typography';
 import {loadFonts} from '@/lib/fonts';
 import {useEffect,useRef,useState} from 'react';
@@ -89,7 +90,7 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
     if(metadata.locked){audio.play('touch');setPose('peek');}else unlock();
   }
   const asking=pose==='peek'||pose==='reject';
-  return <main className={'entrance entrance-'+theme+' exit-'+spec.exit} data-pose={pose} style={albumVars(theme,{colors:{primary:'#b89965'}})}>
+  return <main className={'entrance entrance-'+theme+' exit-'+spec.exit} data-pose={pose} style={albumVars(theme,resolveCelebration(metadata))}>
     <button className="entrance-sound" onClick={audio.toggle} aria-label={audio.muted?'Enable entrance sounds':'Mute entrance sounds'}>{audio.muted?<VolumeX/>:<Volume2/>}</button>
     <header><h1 style={typographyToStyle(openText)}>{spec.title}</h1></header>
     <div className="object-space">
@@ -106,10 +107,10 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
   </main>;
 }
 
-export function EntranceEnding({styleId,textStyle}) {
+export function EntranceEnding({styleId,textStyle,palette}) {
   const theme=entrances[styleId]?styleId:'polaroid',spec=entrances[theme];
   const [closed,close]=useState(false),audio=useFoley(theme);
-  return <section className={'entrance-ending entrance-'+theme} data-pose={closed?'end':'ready'} style={albumVars(theme,{colors:{primary:'#b89965'}})}>
+  return <section className={'entrance-ending entrance-'+theme} data-pose={closed?'end':'ready'} style={albumVars(theme,palette)}>
     <h3 style={textStyle}>{closed?spec.closed:spec.ending}</h3>
     <div className="object-space"><Scene theme={theme} pose={closed?'end':'ready'}/>
       {!closed && <button className="object-hit" aria-label={spec.ending} onClick={()=>{audio.play('close');close(true);}}/>}</div>
