@@ -15,6 +15,8 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Any, Literal
 import uuid
+import hmac
+import celebration_storage as storage
 import re
 from datetime import datetime, timezone, timedelta
 
@@ -114,6 +116,7 @@ def _cleanup_otp_store():
         del otp_store[k]
 
 # ─── Free tier limits ────────────────────────────────────────────────────────
+STANDARD_MEMORY_THEMES = {"polaroid", "diary"}
 FREE_PHOTO_LIMIT = 4
 PREMIUM_PHOTO_LIMIT = 25
 FREE_GAMES = ["balloon_pop"]
@@ -140,10 +143,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://www.gstatic.com; "
+            "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://www.gstatic.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data: https://res.cloudinary.com https://lh3.googleusercontent.com; "
+            "media-src 'self' https://res.cloudinary.com; "
             "connect-src 'self' https:; "
             "frame-ancestors 'none';"
         )
@@ -264,6 +268,10 @@ THEMES = {
 
 # --- Event Models ---
 class PhotoItem(BaseModel):
+    width: Optional[int] = Field(None, gt=0)
+    height: Optional[int] = Field(None, gt=0)
+    sticker_url: Optional[str] = None
+    keep_original: bool = False
     url: str
     caption: Optional[str] = None
 
@@ -296,7 +304,17 @@ class ScratchCard(BaseModel):
     back: str = Field(min_length=1, max_length=1000)
 
 
+class DownloadPolicy(BaseModel):
+    recipients: bool = False
+    media_rights: bool = False
+    include_audio: bool = False
+
+
 class EventCreate(BaseModel):
+    voice_message_url: Optional[str] = None
+    download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
+    upload_scope: Optional[uuid.UUID] = None
+    publication_quote: Optional[str] = None
     person_name: str
     occasion_type: str
     custom_occasion: Optional[str] = None
@@ -320,6 +338,10 @@ class EventCreate(BaseModel):
     games_config: Optional[dict] = None
 
 class Event(BaseModel):
+    voice_message_url: Optional[str] = None
+    download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
+    upload_scope: Optional[uuid.UUID] = None
+    expires_at: Optional[datetime] = None
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     person_name: str
@@ -347,6 +369,8 @@ class Event(BaseModel):
     view_count: int = 0
 
 class EventUpdate(BaseModel):
+    voice_message_url: Optional[str] = None
+    download_policy: Optional[DownloadPolicy] = None
     person_name: Optional[str] = None
     occasion_type: Optional[str] = None
     custom_occasion: Optional[str] = None
@@ -671,13 +695,15 @@ async def set_maintenance(body: dict, current_user=Depends(require_admin)):
 
 # --- Upload Signature (for direct browser upload) ---
 @api_router.get("/upload/signature")
-async def upload_signature(folder: str = "uploads", current_user=Depends(get_current_user)):
+async def upload_signature(folder: str = "uploads", scope: Optional[uuid.UUID] = None, current_user=Depends(get_current_user)):
     import hashlib, time
     ALLOWED = ['photos', 'videos', 'voice', 'songs', 'avatars', 'game_assets']
     if folder not in ALLOWED:
         raise HTTPException(status_code=400, detail="Invalid folder")
     timestamp = int(time.time())
     cloud_folder = f"celebration-qr/{folder}"
+    if folder != "avatars":
+        cloud_folder += "/" + current_user["id"] + ("/" + str(scope) if scope else "")
     params = f"folder={cloud_folder}&timestamp={timestamp}"
     signature = hashlib.sha256(f"{params}{os.environ.get('CLOUDINARY_API_SECRET')}".encode()).hexdigest()
     return {
@@ -703,13 +729,60 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
         if len(data) > MAX_SIZE:
             raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
-        result = cloudinary.uploader.upload(data, folder=f"celebration-qr/{folder}", resource_type=resource_type)
+        result = cloudinary.uploader.upload(data, folder=f"celebration-qr/{folder}/{current_user['id']}", resource_type=resource_type)
         return FileUploadResponse(url=result["secure_url"], path=result["public_id"], size=result.get("bytes", len(data)))
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Upload error: {e}")
         raise HTTPException(status_code=500, detail="Upload failed")
+
+def check_album(premium, photos, theme):
+    limit = PREMIUM_PHOTO_LIMIT if premium else FREE_PHOTO_LIMIT
+    if photos is not None and len(photos) > limit:
+        raise HTTPException(status_code=403, detail=f"Your plan allows up to {limit} photographs.")
+    if theme and not premium and theme not in STANDARD_MEMORY_THEMES:
+        raise HTTPException(status_code=403, detail="Choose Cinematic Diary or Polaroid Memories, or upgrade for this theme.")
+
+
+sticker_workers = asyncio.Semaphore(2)
+
+
+@api_router.post("/photos/sticker")
+async def photo_sticker(scope: Optional[uuid.UUID] = None, file: UploadFile = File(...), current_user=Depends(get_current_user)):
+    from hashlib import sha256
+    from photo_stickers import prepare_sticker
+    data = await file.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Sticker processing supports files up to 10 MB.")
+    cache_id = current_user["id"] + ("/"+str(scope) if scope else "") + "/v1/" + sha256(data).hexdigest()
+    async with sticker_workers:
+        cached = await db.photo_stickers.find_one({"_id": cache_id})
+        if cached:
+            return cached["result"]
+        result, derivative = await asyncio.to_thread(prepare_sticker, data)
+        if derivative:
+            upload = await asyncio.to_thread(cloudinary.uploader.upload, derivative,
+                public_id="celebration-qr/stickers/" + cache_id, resource_type="image", overwrite=False)
+            result["sticker_url"] = upload["secure_url"]
+        await db.photo_stickers.update_one({"_id": cache_id}, {"$set": {"user_id": current_user["id"], "result": result}}, upsert=True)
+        return result
+
+
+def check_media_owner(doc, owner, existing=None):
+    known=storage.resources(existing or {})
+    for key,item in storage.resources(doc).items():
+        if key not in known and item["public_id"].split("/")[2] != owner:
+            raise HTTPException(403,"This upload does not belong to the creator.")
+
+
+@api_router.get("/publication-window")
+async def publication_window(current_user=Depends(get_current_user)):
+    stamp=storage.now()
+    quote=jwt.encode({"sub":current_user["id"],"aud":"publication","created":stamp.isoformat(),
+        "exp":stamp+timedelta(minutes=10)},JWT_SECRET,algorithm=JWT_ALGORITHM)
+    return {"quote":quote,"expires_at":(stamp+storage.LIFETIME).isoformat()}
+
 
 # --- Event CRUD ---
 @api_router.post("/events", response_model=Event)
@@ -722,10 +795,8 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
 
     user_premium = current_user["role"] == "admin" or await is_premium(current_user["id"])
 
+    check_album(user_premium, input.photos, input.memory_theme)
     if not user_premium:
-        # Photo limit
-        if len(input.photos) > FREE_PHOTO_LIMIT:
-            raise HTTPException(status_code=403, detail=f"Free plan allows up to {FREE_PHOTO_LIMIT} photos. Upgrade to Premium for {PREMIUM_PHOTO_LIMIT} photos.")
         # Video restriction
         if input.video_url:
             raise HTTPException(status_code=403, detail="Video uploads are available for Premium members.")
@@ -734,12 +805,19 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
             for game_id, cfg in input.games_config.items():
                 if cfg.get("enabled") and game_id not in FREE_GAMES:
                     raise HTTPException(status_code=403, detail="This game is available for Premium members.")
-    else:
-        if len(input.photos) > PREMIUM_PHOTO_LIMIT:
-            raise HTTPException(status_code=403, detail=f"Premium plan allows up to {PREMIUM_PHOTO_LIMIT} photos.")
-
-    event = Event(**input.model_dump(), user_id=current_user["id"])
+    stamp=storage.now()
+    if input.publication_quote:
+        try:
+            quote=jwt.decode(input.publication_quote,JWT_SECRET,audience="publication",algorithms=[JWT_ALGORITHM])
+            if quote["sub"]!=current_user["id"]:raise JWTError()
+            stamp=storage.utc(quote["created"])
+        except JWTError:
+            raise HTTPException(409,"Refresh the publication date before creating this celebration.")
+    check_media_owner(input.model_dump(),current_user["id"])
+    event = Event(**input.model_dump(exclude={"publication_quote"}),user_id=current_user["id"],created_at=stamp,expires_at=stamp+storage.LIFETIME)
     doc = event.model_dump()
+    doc['upload_scope'] = str(event.upload_scope) if event.upload_scope else None
+    doc['expires_at'] = event.expires_at.isoformat()
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
     await db.events.insert_one(doc)
@@ -750,25 +828,65 @@ async def get_events(current_user=Depends(get_current_user)):
     query = {} if current_user["role"] == "admin" else {"user_id": current_user["id"]}
     projection = {"_id": 0}
     events = await db.events.find(query, projection).to_list(1000)
+    events=[event for event in events if not storage.expired(event)]
     for event in events:
+        event["expires_at"]=storage.deadline(event)
         if isinstance(event.get('created_at'), str):
             event['created_at'] = datetime.fromisoformat(event['created_at'])
         if isinstance(event.get('updated_at'), str):
             event['updated_at'] = datetime.fromisoformat(event['updated_at'])
     return events
 
-@api_router.get("/events/{event_id}", response_model=Event)
-async def get_event(event_id: str):
-    event_id = safe_event_id(event_id)
-    event = await db.events.find_one({"id": event_id}, {"_id": 0})
-    if not event:
-        raise HTTPException(status_code=404, detail="Event not found")
-    if isinstance(event.get('created_at'), str):
-        event['created_at'] = datetime.fromisoformat(event['created_at'])
-    if isinstance(event.get('updated_at'), str):
-        event['updated_at'] = datetime.fromisoformat(event['updated_at'])
+class EntrancePin(BaseModel):
+    pin: str = Field(default="", max_length=64)
+
+
+def entrance_metadata(event):
+    return {"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
+            "locked": bool(event.get("lock_pin")), "hint": event.get("lock_hint") or ""}
+
+
+def guest_content(event):
+    return {k: v for k, v in event.items() if k not in {"_id", "lock_pin", "lock_hint", "user_id"}}
+
+
+def guest_signing_key(event):
+    # A PIN change invalidates response grants. Guest grants cannot sign account credentials.
+    return hmac.digest(JWT_SECRET.encode(), ("guest/" + event["id"] + "/" + (event.get("lock_pin") or "")).encode(), "sha256")
+
+
+@api_router.get("/events/{event_id}/entrance")
+async def guest_entrance(event_id: str, response: Response):
+    event = await storage.active(db,safe_event_id(event_id))
+    response.headers["Cache-Control"] = "no-store"
+    return entrance_metadata(event)
+
+
+@api_router.post("/events/{event_id}/open")
+@limiter.limit("12/minute", key_func=lambda request: get_remote_address(request) + "/" + request.path_params["event_id"])
+async def open_celebration(event_id: str, body: EntrancePin, request: Request, response: Response):
+    event = await storage.active(db,safe_event_id(event_id))
+    grant = None
+    if event.get("lock_pin"):
+        if not hmac.compare_digest(str(event["lock_pin"]).encode(), body.pin.encode()):
+            raise HTTPException(status_code=403, detail="Incorrect PIN")
+    if event.get("lock_pin") or (event.get("download_policy") or {}).get("recipients"):
+        grant = jwt.encode({"aud": "guest-response", "sub": event_id,
+                            "exp": datetime.now(timezone.utc) + timedelta(hours=24)},
+                           guest_signing_key(event), algorithm=JWT_ALGORITHM)
+    response.headers["Cache-Control"] = "no-store"
     await db.events.update_one({"id": event_id}, {"$inc": {"view_count": 1}})
-    return event
+    return {"event": guest_content(event), "grant": grant}
+
+
+@api_router.get("/events/{event_id}")
+async def get_event(event_id: str, response: Response):
+    event = await storage.active(db,safe_event_id(event_id))
+    response.headers["Cache-Control"] = "no-store"
+    if event.get("lock_pin"):
+        return entrance_metadata(event)
+    await db.events.update_one({"id": event_id}, {"$inc": {"view_count": 1}})
+    return guest_content(event)
 
 @api_router.put("/events/{event_id}", response_model=Event)
 async def update_event(event_id: str, input: EventUpdate, current_user=Depends(get_current_user)):
@@ -778,8 +896,15 @@ async def update_event(event_id: str, input: EventUpdate, current_user=Depends(g
     if not existing:
         raise HTTPException(status_code=404, detail="Event not found")
     update_data = {k: v for k, v in input.model_dump().items() if v is not None}
+    if input.photos is not None or input.memory_theme is not None:
+        premium = current_user["role"] == "admin" or await is_premium(existing["user_id"])
+        check_album(premium, input.photos, input.memory_theme if input.memory_theme != existing.get("memory_theme") else None)
+    check_media_owner(update_data,existing['user_id'],existing)
+    if storage.resources(existing).keys()-storage.resources({**existing,**update_data}).keys():
+        await storage.enqueue(db,existing)
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
-    await db.events.update_one({"id": event_id}, {"$set": update_data})
+    result=await db.events.update_one({**query,"deleting":{"$ne":True}}, {"$set": update_data})
+    if not result.matched_count:raise HTTPException(410,"Celebration expired")
     updated = await db.events.find_one({"id": event_id}, {"_id": 0})
     if isinstance(updated.get('created_at'), str):
         updated['created_at'] = datetime.fromisoformat(updated['created_at'])
@@ -791,10 +916,9 @@ async def update_event(event_id: str, input: EventUpdate, current_user=Depends(g
 async def delete_event(event_id: str, current_user=Depends(get_current_user)):
     event_id = safe_event_id(event_id)
     query = {"id": event_id} if current_user["role"] == "admin" else {"id": event_id, "user_id": current_user["id"]}
-    result = await db.events.delete_one(query)
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Event not found")
-    await db.event_responses.delete_many({"event_id": event_id})
+    event=await db.events.find_one(query)
+    if not event:raise HTTPException(404,"Event not found")
+    await storage.retire(db,event,"removed")
     return {"message": "Event deleted successfully"}
 
 class AccountDeletion(BaseModel):
@@ -802,10 +926,12 @@ class AccountDeletion(BaseModel):
 
 
 async def remove_account(user_id: str):
+    async for owned in db.events.find({"user_id":user_id}):
+        await storage.retire(db,owned,"removed")
     event_ids = await db.events.distinct("id", {"user_id": user_id})
     await db.feedback.delete_many({"event_id": {"$in": event_ids}})
     await db.event_responses.delete_many({"owner_id": user_id})
-    for collection in (db.events, db.notifications, db.support_tickets, db.payment_requests):
+    for collection in (db.events, db.notifications, db.support_tickets, db.payment_requests, db.photo_stickers):
         await collection.delete_many({"user_id": user_id})
     result = await db.users.delete_one({"id": user_id})
     if not result.deleted_count:
@@ -832,9 +958,15 @@ class GuestResponse(BaseModel):
 @api_router.post("/events/{event_id}/responses")
 @limiter.limit("90/minute")
 async def save_guest_response(event_id: str, body: GuestResponse, request: Request):
-    event = await db.events.find_one({"id": safe_event_id(event_id)}, {"user_id": 1, "games_config": 1})
-    if not event:
-        raise HTTPException(status_code=404, detail="Celebration not found")
+    event = await storage.active(db,safe_event_id(event_id))
+    if event.get("lock_pin"):
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        try:
+            claims = jwt.decode(token, guest_signing_key(event), audience="guest-response", algorithms=[JWT_ALGORITHM])
+            if claims.get("sub") != event_id:
+                raise JWTError("Wrong celebration")
+        except JWTError:
+            raise HTTPException(status_code=403, detail="Open the celebration first")
     if body.wish is not None and body.wish.strip() and body.question_index is None and body.option_index is None:
         fields = {"wish": body.wish.strip()}
     elif body.wish is None and body.question_index is not None and body.option_index is not None:
@@ -866,6 +998,7 @@ async def read_guest_responses(event_id: str, current_user=Depends(get_current_u
         query["user_id"] = current_user["id"]
     if not await db.events.find_one(query, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Celebration not found")
+    await storage.active(db,event_id,query)
     cursor = db.event_responses.find({"event_id": event_id}, {"_id": 0, "created_at": 1, "wish": 1, "answers": 1})
     return await cursor.sort("created_at", -1).to_list(length=None)
 
@@ -1236,6 +1369,71 @@ async def test_notification(body: TestNotificationRequest, current_user=Depends(
         raise HTTPException(status_code=500, detail=f"Failed to send notification: {str(e)}")
 
 # Admin stats
+# ─── Celebration Download ────────────────────────────────────────────────────
+class DownloadToken(BaseModel):
+    event_id: str
+    grant: Optional[str] = None  # guest grant for PIN-protected celebrations
+
+@api_router.post("/events/{event_id}/download-token")
+@limiter.limit("10/minute")
+async def issue_download_token(event_id: str, body: DownloadToken, request: Request, current_user=Depends(get_optional_user)):
+    """Issue a short-lived signed token that authorises one HTML export.
+    Ownership check: creator (authenticated) OR guest with a valid grant.
+    """
+    event_id = safe_event_id(event_id)
+    event = await storage.active(db, event_id)
+
+    policy = event.get("download_policy") or {}
+    creator_id = event.get("user_id")
+
+    # Determine if caller is the creator
+    is_creator = current_user and (current_user.get("role") == "admin" or current_user.get("id") == creator_id)
+
+    # Determine if caller is an authorised recipient
+    is_recipient = False
+    if policy.get("recipients") and body.grant:
+        try:
+            claims = jwt.decode(body.grant, guest_signing_key(event), audience="guest-response", algorithms=[JWT_ALGORITHM])
+            if claims.get("sub") == event_id:
+                is_recipient = True
+        except JWTError:
+            pass
+
+    if not is_creator and not is_recipient:
+        raise HTTPException(status_code=403, detail="Download not permitted")
+
+    token = jwt.encode(
+        {"aud": "download", "sub": event_id,
+         "exp": datetime.now(timezone.utc) + timedelta(minutes=30)},
+        JWT_SECRET, algorithm=JWT_ALGORITHM
+    )
+    return {"token": token, "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()}
+
+
+@api_router.get("/events/{event_id}/download")
+async def download_celebration(event_id: str, token: str, response: Response):
+    """Verify the download token and return the celebration data for client-side HTML generation."""
+    event_id = safe_event_id(event_id)
+    try:
+        claims = jwt.decode(token, JWT_SECRET, audience="download", algorithms=[JWT_ALGORITHM])
+        if claims.get("sub") != event_id:
+            raise JWTError("Wrong celebration")
+    except JWTError:
+        raise HTTPException(status_code=403, detail="Invalid or expired download token")
+
+    event = await storage.active(db, event_id)
+    response.headers["Cache-Control"] = "no-store"
+    # Strip server-only fields before sending to client
+    safe = {k: v for k, v in event.items() if k not in {"_id", "lock_pin", "user_id", "deleting"}}
+    return safe
+
+
+@api_router.get("/admin/celebration-storage")
+async def storage_log(current_user=Depends(require_admin)):
+    items=await db.expiration_assets.find({},{"_id":0,"public_id":0,"extension":0,"lease":0}).sort("finished_at",-1).to_list(200)
+    return {"operations":items,"expired":await db.expired_celebrations.count_documents({})}
+
+
 @api_router.get("/admin/stats")
 async def admin_stats(current_user=Depends(require_admin)):
     total_events = await db.events.count_documents({})
@@ -1399,6 +1597,7 @@ async def submit_feedback(body: dict):
     if not event_id or not stars or not isinstance(stars, int) or stars < 1 or stars > 5:
         raise HTTPException(status_code=400, detail="event_id and stars (1-5) are required")
     event_id = safe_uuid(event_id, "event ID")
+    await storage.active(db,event_id)
     feedback = {
         "id": str(uuid.uuid4()),
         "event_id": event_id,
@@ -1464,8 +1663,18 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup():
+    async def sweep():
+        while True:
+            try: await storage.maintenance(db)
+            except Exception: logger.exception("Celebration maintenance failed")
+            await asyncio.sleep(600)
+    app.state.retention_worker=asyncio.create_task(sweep())
     logger.info("Celebration QR API started")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    worker=getattr(app.state,"retention_worker",None)
+    if worker:
+        worker.cancel()
+        await asyncio.gather(worker,return_exceptions=True)
     client.close()

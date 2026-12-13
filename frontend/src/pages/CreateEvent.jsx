@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { art } from '@/components/scrapbook/materials';
 import { memoryThemes } from '@/lib/memoryThemes';
 import { getTheme, getThemesByCategory, FREE_GAMES } from '@/lib/themes';
 import { QRCodeSVG } from 'qrcode.react';
@@ -582,6 +583,7 @@ const CreateEvent = () => {
     lock_pin: '',
     lock_hint: '',
     games_config: defaultGamesConfig(),
+    download_policy: { recipients: false, media_rights: false, include_audio: false },
   });
 
   const generatePin = () => {
@@ -632,7 +634,7 @@ const CreateEvent = () => {
 
   const ALLOWED_FOLDERS = ['photos', 'videos', 'voice', 'songs', 'game_assets'];
 
-  const uploadFile = useCallback(async (file, folder) => {
+  const uploadFile = useCallback(async (file, folder, includeDimensions = false) => {
     if (!ALLOWED_FOLDERS.includes(folder)) throw new Error('Invalid upload folder');
     const { data: sig } = await axios.get(`${API}/upload/signature`, {
       params: { folder },
@@ -644,33 +646,50 @@ const CreateEvent = () => {
     fd.append('timestamp', sig.timestamp);
     fd.append('signature', sig.signature);
     fd.append('folder', sig.folder);
-    const resourceType = file.type.startsWith('video') || file.type.startsWith('audio') ? 'video' : 'image';
+    const resourceType = ['videos', 'songs', 'voice'].includes(folder) ? 'video' : 'image';
     const { data } = await axios.post(
       `https://api.cloudinary.com/v1_1/${sig.cloud_name}/${resourceType}/upload`,
       fd,
       { headers: { 'Content-Type': 'multipart/form-data' } }
     );
-    return data.secure_url;
+    return includeDimensions ? {url:data.secure_url, width:data.width, height:data.height} : data.secure_url;
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePhotoUpload = async (e) => {
+  const photoBatch = useRef(false);
+  const photoLimit = isPremium ? PREMIUM_PHOTO_LIMIT : FREE_PHOTO_LIMIT;
+  const canChooseTheme = id => isPremium || id === 'diary' || id === 'polaroid';
+  const handlePhotoUpload = async e => {
     const files = Array.from(e.target.files);
-    if (!files.length) return;
-    const photoLimit = isPremium ? PREMIUM_PHOTO_LIMIT : FREE_PHOTO_LIMIT;
+    e.target.value = '';
+    if (!files.length || photoBatch.current) return;
     const remaining = photoLimit - formData.photos.length;
-    if (remaining <= 0) {
-      toast.error(isPremium ? `Maximum ${photoLimit} photos allowed` : `Free plan allows up to ${FREE_PHOTO_LIMIT} photos. Upgrade to Premium for ${PREMIUM_PHOTO_LIMIT} photos.`);
+    if (files.length > remaining) {
+      toast.error(`Choose up to ${remaining} more photos. This selection has ${files.length}.`);
       return;
     }
-    const toUpload = files.slice(0, remaining);
-    if (files.length > remaining) toast.warning(`Only ${remaining} more photo(s) allowed.`);
+    photoBatch.current = true;
     setUploadProgress(prev => ({ ...prev, photos: 'uploading' }));
+    const failed = [];
     try {
-      const uploaded = await Promise.all(toUpload.map(async f => ({ url: await uploadFile(f, 'photos'), caption: '' })));
-      setFormData(prev => ({ ...prev, photos: [...prev.photos, ...uploaded] }));
-      toast.success(`${toUpload.length} photo(s) uploaded!`);
-    } catch { toast.error('Failed to upload photos'); }
-    finally { setUploadProgress(prev => ({ ...prev, photos: null })); }
+      for (const file of files) {
+        try {
+          const original = await uploadFile(file, 'photos', true);
+          const data = new FormData();
+          data.append('file', file);
+          let metadata = {};
+          try {
+            const response = await axios.post(`${API}/photos/sticker`, data, { headers: { Authorization: `Bearer ${token}` } });
+            metadata = response.data;
+          } catch { /* The uploaded original remains available as a framed photograph. */ }
+          setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
+        } catch { failed.push(file.name); }
+      }
+      if (failed.length) toast.error('Could not upload: ' + failed.join(', '));
+      if (failed.length < files.length) toast.success(`${files.length - failed.length} photo(s) uploaded!`);
+    } finally {
+      photoBatch.current = false;
+      setUploadProgress(prev => ({ ...prev, photos: null }));
+    }
   };
 
   const handleVideoUpload = async (e) => {
@@ -712,6 +731,10 @@ const CreateEvent = () => {
   const removePhoto = (index) => setFormData(prev => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }));
 
   const handleSubmit = async () => {
+    if (photoBatch.current) { toast.info('Wait for your photos to finish uploading.'); return; }
+    if (formData.photos.length > photoLimit || !canChooseTheme(formData.memory_theme)) {
+      toast.error('Check the photo count and memory theme for your plan.'); return;
+    }
     if (!formData.person_name) { toast.error("Please enter the person's name"); setCurrentStep(1); return; }
     const cards = formData.scratch_cards.map((c, i) => ({ front: c.front.trim() || 'Memory ' + (i+1), back: c.back.trim() }));
     if (formData.scratch_cards.some(c => c.front.trim() && !c.back.trim())) {
@@ -848,7 +871,7 @@ const CreateEvent = () => {
                 <span className={`text-sm font-medium ${formData.photos.length >= photoLimit ? 'text-red-400' : 'text-[#94A3B8]'}`}>{formData.photos.length}/{photoLimit}</span>
               </div>
               <div
-                onClick={() => formData.photos.length < photoLimit && photoInputRef.current?.click()}
+                onClick={() => !photoBatch.current && formData.photos.length < photoLimit && photoInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${formData.photos.length >= photoLimit ? 'border-red-500/30 cursor-not-allowed opacity-50' : 'border-white/20 cursor-pointer hover:border-[#D4AF37]/50'}`}
               >
                 {uploadProgress.photos === 'uploading' ? (
@@ -866,11 +889,16 @@ const CreateEvent = () => {
             {formData.photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
                 {formData.photos.map((photo, index) => (
-                  <div key={index} className="relative aspect-square rounded-lg overflow-hidden">
-                    <img src={photo.url} alt="" className="w-full h-full object-cover" />
-                    <button onClick={() => removePhoto(index)} className="absolute top-2 right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                  <div key={index} className="min-w-0">
+                    <div className="relative aspect-square bg-white/5"><img src={photo.keep_original ? photo.url : photo.sticker_url || photo.url} alt={'Photo ' + (index+1)} className="w-full h-full object-contain" />
+                    <button aria-label={'Remove photo '+(index+1)} onClick={() => removePhoto(index)} className="absolute top-2 right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
                       <X className="w-4 h-4 text-white" />
-                    </button>
+                    </button></div>
+                    {photo.sticker_url && <label className="flex gap-1 items-center text-xs text-white mt-1">
+                      <input type="checkbox" checked={!!photo.keep_original} onChange={e=>{
+                        const keep_original=e.target.checked;
+                        setFormData(prev=>({...prev,photos:prev.photos.map((p,i)=>i===index?{...p,keep_original}:p)}));
+                      }}/> Use full photo</label>}
                   </div>
                 ))}
               </div>
@@ -940,6 +968,24 @@ const CreateEvent = () => {
                 placeholder="Hidden message revealed on 3 taps..."
                 className="bg-white/5 border-white/10 text-white h-12"
               />
+            </div>
+            <div className="border border-white/10 rounded-xl p-4 space-y-4">
+              <Label className="text-white block">📥 Download Permissions</Label>
+              <p className="text-[#94A3B8] text-xs">Control who can download an offline copy of this celebration.</p>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <div
+                  onClick={() => setFormData(prev => ({ ...prev, download_policy: { ...prev.download_policy, recipients: !prev.download_policy.recipients } }))}
+                  className={`w-10 h-6 rounded-full transition-colors relative ${formData.download_policy.recipients ? 'bg-[#D4AF37]' : 'bg-white/20'}`}
+                >
+                  <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${formData.download_policy.recipients ? 'translate-x-5' : 'translate-x-1'}`} />
+                </div>
+                <span className="text-white text-sm">Allow recipients to download</span>
+              </label>
+              {formData.download_policy.recipients && (
+                <p className="text-[#94A3B8] text-xs">
+                  Recipients will see a "Download Celebration" button at the end. The offline HTML file is not password-protected.
+                </p>
+              )}
             </div>
             <div className="border border-white/10 rounded-xl p-4 space-y-4">
               <Label className="text-white block">🔒 Lock Screen (Optional)</Label>
@@ -1025,10 +1071,10 @@ const CreateEvent = () => {
 
       case 8:
         return <div className="grid sm:grid-cols-2 gap-3">
-          {Object.entries(memoryThemes).map(([id, design]) => <button type="button" key={id} aria-pressed={formData.memory_theme === id}
+          {Object.entries(memoryThemes).map(([id, design]) => <button type="button" key={id} disabled={!canChooseTheme(id)} aria-pressed={formData.memory_theme === id}
             onClick={() => setFormData(prev => ({ ...prev, memory_theme: id }))}
             className="text-left rounded-xl p-4 border bg-white/5 aria-pressed:border-yellow-400 border-white/15">
-            <span className="text-2xl">{design.icon}</span><strong className="block text-white mt-2">{design.name}</strong>
+            <img loading="lazy" className="h-24 w-full object-cover mb-2" src={art(id,'preview.webp')} alt=""/><strong className="block text-white mt-2">{design.name}{!canChooseTheme(id) && " · Premium"}</strong>
             <span className="text-sm text-slate-300">{design.description}</span>
           </button>)}
         </div>;
@@ -1084,6 +1130,7 @@ const CreateEvent = () => {
         <Sparkles className="w-12 h-12 text-[#D4AF37] mx-auto mb-4" />
         <h2 className="font-heading text-2xl text-white mb-2">Celebration Ready! 🎉</h2>
         <p className="text-[#94A3B8] mb-6 text-sm">Share this QR code or link</p>
+        <p className="text-xs text-orange-400 mb-4">⏳ This celebration expires in 30 days. Download it before then to keep it permanently.</p>
         <div className="bg-white p-4 rounded-xl inline-block mb-6">
           <QRCodeSVG value={celebrationUrl} size={200} level="H" includeMargin />
         </div>
@@ -1139,7 +1186,7 @@ const CreateEvent = () => {
             <ChevronLeft className="w-5 h-5 mr-2" /> Previous
           </Button>
           {currentStep === steps.length ? (
-            <Button onClick={handleSubmit} disabled={isSubmitting} className="btn-gold px-8" data-testid="create-event-btn">
+            <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos} className="btn-gold px-8" data-testid="create-event-btn">
               {isSubmitting ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Creating...</> : <>Create Celebration <Sparkles className="w-5 h-5 ml-2" /></>}
             </Button>
           ) : (

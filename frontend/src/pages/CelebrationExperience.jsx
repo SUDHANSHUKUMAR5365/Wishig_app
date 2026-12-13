@@ -1,13 +1,16 @@
+import CelebrationDownload from '@/components/CelebrationDownload';
+import { Entrance, EntranceEnding } from '@/components/entrance/Entrance';
+import { Soundtrack, VideoMemory } from '@/components/scrapbook/Media';
+import { albumVars, materials, art } from '@/components/scrapbook/materials';
 import MemoryScene, { MemoryNote } from '@/components/MemoryScene';
 import ScratchCard from '@/components/ScratchCard';
 import { memoryThemes } from '@/lib/memoryThemes';
 import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Volume2, VolumeX, X, Sparkles, MessageSquare, Award, Lock, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { Play, X, Sparkles, MessageSquare, Award, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { getTheme } from '@/lib/themes';
@@ -40,79 +43,6 @@ const VIPBadge = () => (
     👑 VIP Friend
   </span>
 );
-
-// ─── LockScreen ──────────────────────────────────────────────────────────────
-const LockScreen = ({ hint, correctPin, onUnlock, theme }) => {
-  const [pin, setPin] = useState('');
-  const [shake, setShake] = useState(false);
-  const [attempts, setAttempts] = useState(0);
-
-  const handleKey = (digit) => {
-    if (pin.length >= 4) return;
-    const newPin = pin + digit;
-    setPin(newPin);
-    if (newPin.length === 4) {
-      setTimeout(() => {
-        if (newPin === correctPin) {
-          onUnlock();
-        } else {
-          setShake(true);
-          setAttempts(a => a + 1);
-          setTimeout(() => { setShake(false); setPin(''); }, 600);
-        }
-      }, 200);
-    }
-  };
-
-  const handleDelete = () => setPin(p => p.slice(0, -1));
-
-  return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center z-50 px-6" style={{ backgroundColor: theme.colors.background }}>
-      <motion.div
-        animate={shake ? { x: [-10, 10, -10, 10, 0] } : {}}
-        transition={{ duration: 0.4 }}
-        className="flex flex-col items-center w-full max-w-xs"
-      >
-        <Lock className="w-12 h-12 mb-4" style={{ color: theme.colors.primary }} />
-        <h2 className="font-heading text-2xl mb-2" style={{ color: theme.colors.text }}>This is locked 🔒</h2>
-        {hint && (
-          <p className="text-center mb-6 text-sm" style={{ color: theme.colors.text + '99' }}>{hint}</p>
-        )}
-        <div className="flex gap-4 mb-8">
-          {[0,1,2,3].map(i => (
-            <div key={i} className="w-4 h-4 rounded-full border-2 transition-all" style={{
-              backgroundColor: pin.length > i ? theme.colors.primary : 'transparent',
-              borderColor: pin.length > i ? theme.colors.primary : theme.colors.text + '40',
-            }} />
-          ))}
-        </div>
-        <div className="grid grid-cols-3 gap-3 w-full">
-          {[1,2,3,4,5,6,7,8,9].map(n => (
-            <button key={n} onClick={() => handleKey(n.toString())}
-              className="h-14 rounded-xl text-xl font-bold active:scale-95 transition-all"
-              style={{ backgroundColor: theme.colors.text + '15', color: theme.colors.text }}>
-              {n}
-            </button>
-          ))}
-          <div />
-          <button onClick={() => handleKey('0')}
-            className="h-14 rounded-xl text-xl font-bold active:scale-95 transition-all"
-            style={{ backgroundColor: theme.colors.text + '15', color: theme.colors.text }}>
-            0
-          </button>
-          <button onClick={handleDelete}
-            className="h-14 rounded-xl text-xl font-bold active:scale-95 transition-all"
-            style={{ backgroundColor: theme.colors.text + '15', color: theme.colors.text }}>
-            ⌫
-          </button>
-        </div>
-        {attempts > 0 && (
-          <p className="text-red-400 text-sm mt-4">Wrong PIN. Try again.</p>
-        )}
-      </motion.div>
-    </div>
-  );
-};
 
 // ─── VoiceTimer ───────────────────────────────────────────────────────────────
 const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
@@ -162,7 +92,7 @@ const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
   );
 
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center z-50 px-6" style={{ backgroundColor: theme.colors.background }}>
+    <div className="album-intro fixed inset-0 flex flex-col items-center justify-center z-50 px-6" style={{ backgroundColor: theme.colors.background }}>
       <audio ref={audioRef} src={voiceUrl} onLoadedMetadata={handleLoaded} onEnded={finish} onError={finish} />
       <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
         <Sparkles className="w-16 h-16 mb-6" style={{ color: theme.colors.primary }} />
@@ -1253,7 +1183,7 @@ const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
 };
 
 // ─── GiftReveal ───────────────────────────────────────────────────────────────
-const GiftReveal = ({ theme, onComplete }) => {
+const GiftReveal = ({ theme, onComplete, styleId }) => {
   const [stage, setStage] = useState('idle'); // idle | shaking | opening | done
 
   useEffect(() => {
@@ -1267,9 +1197,14 @@ const GiftReveal = ({ theme, onComplete }) => {
     return () => [t1, t2, t3, t4].forEach(clearTimeout);
   }, [onComplete, theme.colors.primary, theme.colors.secondary]);
 
+  if (styleId) return <div className="album-intro album-curtain fixed inset-0 z-50 grid place-content-center text-center">
+    <motion.img src={art(styleId,'keepsake.webp')} alt="" initial={{y:30,rotate:-9}} animate={{y:0,rotate:2}} transition={{duration:.9}}/>
+    <h2>{memoryThemes[styleId].name}</h2>
+  </div>;
+
   return (
     <motion.div
-      className="fixed inset-0 flex flex-col items-center justify-center z-50"
+      className="album-intro fixed inset-0 flex flex-col items-center justify-center z-50"
       style={{ backgroundColor: theme.colors.background }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -1333,138 +1268,6 @@ const GiftReveal = ({ theme, onComplete }) => {
         Your gifts are here! 🎁
       </motion.p>
     </motion.div>
-  );
-};
-
-// ─── PolaroidGallery ──────────────────────────────────────────────────────────
-const PolaroidGallery = ({ photos, theme, onComplete }) => {
-  const [modalPhoto, setModalPhoto] = useState(null);
-  const [modalIndex, setModalIndex] = useState(null);
-  const [revealed, setRevealed] = useState([]);
-
-  useEffect(() => {
-    if (photos.length === 0) onComplete();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const total = photos.length;
-
-  const reveal = (i) => {
-    const newRevealed = revealed.includes(i) ? revealed : [...revealed, i];
-    setRevealed(newRevealed);
-    setModalPhoto(photos[i].url);
-    setModalIndex(i);
-    if (!revealed.includes(i) && newRevealed.length === total) {
-      confetti({ particleCount: 150, spread: 120, origin: { y: 0.5 } });
-      setTimeout(onComplete, 1500);
-    }
-  };
-
-  const showPrev = () => {
-    const idx = (modalIndex - 1 + total) % total;
-    setModalIndex(idx);
-    setModalPhoto(photos[idx].url);
-  };
-  const showNext = () => {
-    const idx = (modalIndex + 1) % total;
-    setModalIndex(idx);
-    setModalPhoto(photos[idx].url);
-  };
-
-  const rotations = [-3, 4, -2, 3, -4, 2, -1, 3];
-
-  if (photos.length === 0) return null;
-
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-6 p-4">
-        {photos.map((photo, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.08 }}
-            onClick={() => reveal(i)}
-            className="cursor-pointer"
-            style={{ transform: `rotate(${rotations[i % rotations.length]}deg)` }}
-            whileHover={{ scale: 1.08, rotate: 0, zIndex: 10 }}
-          >
-            <div className="bg-white p-2 pb-8 shadow-xl">
-              {revealed.includes(i) ? (
-                <img
-                  src={photo.url}
-                  alt=""
-                  className="w-full aspect-square object-cover"
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-full aspect-square flex items-center justify-center"
-                  style={{ backgroundColor: theme.colors.primary + '20' }}>
-                  <span className="text-4xl">💝</span>
-                </div>
-              )}
-              <p className="text-center text-gray-400 text-xs mt-2">❤️</p>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <AnimatePresence>
-        {modalPhoto && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center"
-            style={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
-            onClick={() => setModalPhoto(null)}
-          >
-            {total > 1 && (
-              <div className="w-full flex justify-end px-4 pt-4 shrink-0" onClick={e => e.stopPropagation()}>
-                <span className="text-white/60 text-sm bg-black/40 px-3 py-1 rounded-full">{modalIndex + 1} / {total}</span>
-              </div>
-            )}
-            <div className="flex-1 flex items-center justify-center w-full px-4 relative" onClick={e => e.stopPropagation()}>
-              {total > 1 && (
-                <button onClick={showPrev} className="absolute left-2 z-10 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-xl" aria-label="Previous photo">‹</button>
-              )}
-              <motion.img
-                key={modalPhoto}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                src={modalPhoto}
-                alt=""
-                className="max-w-full max-h-[75vh] rounded-lg shadow-2xl object-contain"
-                loading="lazy"
-              />
-              {total > 1 && (
-                <button onClick={showNext} className="absolute right-2 z-10 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-xl" aria-label="Next photo">›</button>
-              )}
-            </div>
-            <div className="w-full flex justify-center gap-3 px-4 py-5 shrink-0" onClick={e => e.stopPropagation()}>
-              <a
-                href={modalPhoto}
-                download
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm"
-                style={{ backgroundColor: theme.colors.primary + '25', color: theme.colors.primary, border: `1px solid ${theme.colors.primary}50` }}
-                aria-label="Download photo"
-              >
-                <Download className="w-4 h-4" /> Download
-              </a>
-              <button
-                onClick={() => setModalPhoto(null)}
-                className="flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm"
-                style={{ backgroundColor: theme.colors.primary, color: theme.colors.background }}
-                aria-label="Close photo viewer"
-              >
-                <X className="w-4 h-4" /> Close
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
   );
 };
 
@@ -1543,121 +1346,6 @@ const LoveLetter = ({ note, theme }) => {
   );
 };
 
-// ─── CompletionScreen ─────────────────────────────────────────────────────────
-const milestones = [
-  { icon: '🎂', label: 'Candles Blown' },
-  { icon: '🔒', label: 'PIN Unlocked' },
-  { icon: '💝', label: 'Cards Opened' },
-  { icon: '🎈', label: 'Balloon Challenge Completed' },
-  { icon: '🎁', label: 'Gift Opened' },
-  { icon: '💌', label: 'Secret Message Revealed' },
-  { icon: '🎬', label: 'Video Watched' },
-  { icon: '🌟', label: 'Birthday Journey Completed' },
-];
-
-const CompletionScreen = ({ theme, hasPin, hasVideo }) => {
-  const [visibleCount, setVisibleCount] = useState(0);
-  const [showMessage, setShowMessage] = useState(false);
-
-  useEffect(() => {
-    confetti({ particleCount: 300, spread: 200, origin: { y: 0.4 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff', '#FFD700'] });
-
-    // Reveal milestones one by one
-    let count = 0;
-    const relevant = milestones.filter(m => {
-      if (m.label === 'PIN Unlocked' && !hasPin) return false;
-      if (m.label === 'Video Watched' && !hasVideo) return false;
-      return true;
-    });
-
-    const interval = setInterval(() => {
-      count++;
-      setVisibleCount(count);
-      if (count >= relevant.length) {
-        clearInterval(interval);
-        setTimeout(() => setShowMessage(true), 500);
-      }
-    }, 350);
-
-    return () => clearInterval(interval);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const relevant = milestones.filter(m => {
-    if (m.label === 'PIN Unlocked' && !hasPin) return false;
-    if (m.label === 'Video Watched' && !hasVideo) return false;
-    return true;
-  });
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="rounded-2xl p-8 relative overflow-hidden"
-      style={{ background: `linear-gradient(135deg, ${theme.colors.primary}15, ${theme.colors.secondary}10)`, border: `1.5px solid ${theme.colors.primary}40` }}
-    >
-      {/* Floating balloons */}
-      {['🎈', '🎉', '🎊', '✨'].map((emoji, i) => (
-        <motion.div
-          key={i}
-          className="absolute text-2xl pointer-events-none"
-          style={{ left: `${15 + i * 22}%`, top: -10 }}
-          animate={{ y: [0, -20, 0], rotate: [-5, 5, -5] }}
-          transition={{ duration: 2 + i * 0.4, repeat: Infinity, delay: i * 0.3 }}
-        >{emoji}</motion.div>
-      ))}
-
-      <div className="text-center mb-6">
-        <motion.div
-          className="text-6xl mb-3"
-          animate={{ scale: [1, 1.15, 1], rotate: [-5, 5, -5] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-        >🎉</motion.div>
-        <h3 className="font-heading text-2xl" style={{ color: theme.colors.primary }}>Journey Complete!</h3>
-      </div>
-
-      {/* Progress milestones */}
-      <div className="space-y-3 mb-6">
-        {relevant.map((m, i) => (
-          <AnimatePresence key={m.label}>
-            {i < visibleCount && (
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="flex items-center gap-3 py-2 px-4 rounded-xl"
-                style={{ backgroundColor: theme.colors.primary + '15' }}
-              >
-                <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: theme.colors.primary }}
-                >
-                  <Check className="w-4 h-4" style={{ color: theme.colors.background }} />
-                </div>
-                <span className="text-sm font-medium" style={{ color: theme.colors.text }}>{m.icon} {m.label}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        ))}
-      </div>
-
-      {/* Final message */}
-      <AnimatePresence>
-        {showMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center rounded-xl p-4"
-            style={{ backgroundColor: theme.colors.primary + '20', border: `1px solid ${theme.colors.primary}30` }}
-          >
-            <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>
-              Thank you for being part of this special birthday journey 🎉
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-};
-
 // ─── HeartsCanvas ─────────────────────────────────────────────────────────────
 const HeartsCanvas = ({ color }) => {
   const canvasRef = useRef(null);
@@ -1695,75 +1383,6 @@ const HeartsCanvas = ({ color }) => {
 };
 
 // ─── MusicPlayer ──────────────────────────────────────────────────────────────
-const MusicPlayer = ({ songUrl, theme }) => {
-  const audioRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const startedRef = useRef(false);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    startedRef.current = false;
-    audio.volume = 1;
-    setIsPlaying(false);
-  }, [songUrl]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const onMeta = () => setDuration(audio.duration || 0);
-    const onTime = () => { if (startedRef.current && duration > 0) setProgress((audio.currentTime / duration) * 100 || 0); };
-    const onEnd = () => { setIsPlaying(false); setProgress(0); };
-    audio.addEventListener('loadedmetadata', onMeta);
-    audio.addEventListener('timeupdate', onTime);
-    audio.addEventListener('ended', onEnd);
-    return () => {
-      audio.removeEventListener('loadedmetadata', onMeta);
-      audio.removeEventListener('timeupdate', onTime);
-      audio.removeEventListener('ended', onEnd);
-    };
-  }, [duration]);
-
-  const togglePlay = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (isPlaying) { audio.pause(); setIsPlaying(false); }
-    else { audio.play().catch(() => {}); setIsPlaying(true); startedRef.current = true; }
-  };
-
-  const toggleMute = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = !isMuted;
-    setIsMuted(!isMuted);
-  };
-
-  const handleSeek = (value) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = (value[0] / 100) * duration;
-    setProgress(value[0]);
-  };
-
-  if (!songUrl) return null;
-
-  return (
-    <div className="rounded-xl p-3 flex items-center gap-3" style={{ backgroundColor: theme.colors.primary + '18', border: `1px solid ${theme.colors.primary}30` }}>
-      <audio ref={audioRef} src={songUrl} preload="auto" />
-      <button onClick={togglePlay} className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: theme.colors.primary, color: theme.colors.background }} data-testid="music-play-btn" aria-label={isPlaying ? 'Pause music' : 'Play music'}>
-        {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-      </button>
-      <Slider value={[Math.min(100, Math.max(0, progress))]} onValueChange={handleSeek} max={100} step={0.1} className="flex-1 cursor-pointer" />
-      <button onClick={toggleMute} className="shrink-0" style={{ color: theme.colors.text }} data-testid="music-mute-btn" aria-label={isMuted ? 'Unmute' : 'Mute'}>
-        {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-      </button>
-    </div>
-  );
-};
-
 // ─── FeedbackCard ─────────────────────────────────────────────────────────────
 const FeedbackCard = ({ eventId, theme }) => {
   const [stars, setStars] = useState(0);
@@ -1838,21 +1457,21 @@ const SpecialNote = ({ note, theme }) => {
 };
 
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
-const CelebrationExperience = () => {
-  const { eventId } = useParams();
+export const CelebrationJourney = ({eventId,offline}) => {
+  const [metadata,setMetadata]=useState(offline ? {locked:false,memory_theme:offline.memory_theme} : null);
+  const [expired,setExpired]=useState(false);
+  const grant=useRef(null);
+  const audioRef = useRef(null);
+  const videoRef = useRef(null);
   const visitId = useMemo(makeVisitId, [eventId]);
-  const saveResponse = payload => axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload });
+  const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, grant.current ? {headers:{Authorization:"Bearer "+grant.current}} : undefined);
   const navigate = useNavigate();
   const { token, user, isPremium, isVip } = useAuth();
   const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!offline);
 
   const alreadyBlown = sessionStorage.getItem(`candles_${eventId}`) === 'true';
-  const alreadyUnlocked = sessionStorage.getItem(`unlocked_${eventId}`) === 'true';
-
-  const [unlocked, setUnlocked] = useState(alreadyUnlocked);
-  const [songEnabled, setSongEnabled] = useState(alreadyUnlocked);
-  const [phase, setPhase] = useState(alreadyBlown ? 'scroll' : 'envelope');
+  const [phase, setPhase] = useState('entrance');
   const [candlesBlown, setCandlesBlown] = useState(alreadyBlown);
   // Games: gamesComplete gates the wish/gift flow that follows
   const [gamesComplete, setGamesComplete] = useState(false);
@@ -1887,7 +1506,9 @@ const CelebrationExperience = () => {
   // Cleanup tap timeout on unmount
   useEffect(() => () => { if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current); }, []);
 
-  const theme = event ? getTheme(event.theme) : getTheme('royal_gold');
+  const palette = getTheme(event?.theme || 'royal_gold');
+  const stock = materials[event?.memory_theme];
+  const theme = useMemo(() => stock ? { ...palette, colors: { ...palette.colors, background: stock[0], text: stock[1], primary: stock[2] } } : palette, [palette,stock]);
 
   // Auto-advance wish recall when no wish was made
   useEffect(() => {
@@ -1908,14 +1529,18 @@ const CelebrationExperience = () => {
   }, [rewardsComplete, event, easterEggDismissed]);
 
   useEffect(() => {
-    axios.get(`${API}/events/${eventId}`)
-      .then(r => {
-        setEvent(r.data);
-        if (!r.data.lock_pin || sessionStorage.getItem(`unlocked_${eventId}`) === 'true') setSongEnabled(true);
-      })
-      .catch(() => { toast.error('Event not found'); navigate('/'); })
-      .finally(() => setLoading(false));
-  }, [eventId, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
+    if(offline)return;
+    const controller=new AbortController();
+    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal})
+      .then(r=>setMetadata(r.data))
+      .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e)){toast.error('Celebration unavailable');navigate('/');}})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  }, [eventId,navigate,offline]);
+
+  useEffect(()=>{
+    if(event?.song_url && !event.voice_message_url)audioRef.current?.play().catch(()=>{});
+  },[event]);
 
   const handleBlowComplete = () => {
     sessionStorage.setItem(`candles_${eventId}`, 'true');
@@ -1944,6 +1569,10 @@ const CelebrationExperience = () => {
     return event.custom_occasion || 'Congratulations';
   };
 
+  if(expired)return <main className="min-h-screen grid place-content-center text-center p-8 bg-[#f2e8d8] text-[#47362f]">
+    <img src={art('letters','keepsake.webp')} alt="" className="w-24 mx-auto mb-6"/>
+    <h1 className="font-heading text-3xl max-w-xl">This beautiful moment has completed its journey.</h1>
+    <p className="my-4">The celebration is no longer available online.</p><p>Previously downloaded celebrations still work offline.</p></main>;
   if (loading) return (
     <div className="fixed inset-0 flex items-center justify-center" style={{ backgroundColor: theme.colors.background }}>
       <Sparkles className="w-12 h-12 animate-pulse" style={{ color: theme.colors.primary }} />
@@ -1951,22 +1580,25 @@ const CelebrationExperience = () => {
   );
 
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
+  if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
+    grant.current=verifiedGrant;
+    setEvent(content);
+    setPhase(alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake');
+  }}/> : null;
   const giftsComplete = rewardsComplete;
   const memoryStyle = memoryThemes[event?.memory_theme] ? event.memory_theme : null;
   const cards = event?.scratch_cards?.length ? event.scratch_cards : (event?.flip_cards || []).map((back,i) => ({ front: 'Memory ' + (i+1), back }));
 
   return (
-    <div className="min-h-screen relative" style={{ backgroundColor: theme.colors.background }}>
+    <MotionConfig reducedMotion="user"><div className={memoryStyle ? "min-h-screen relative themed-celebration" : "min-h-screen relative"} style={memoryStyle ? albumVars(memoryStyle,palette) : { backgroundColor: theme.colors.background }}>
 
       {/* Music */}
-      {event?.song_url && songEnabled && (
-        <div className="fixed top-0 left-0 right-0 z-40 p-3 backdrop-blur" style={{ backgroundColor: theme.colors.background + 'CC' }}>
-          <MusicPlayer songUrl={event.song_url} theme={theme} />
-        </div>
+      {event?.song_url && (
+        <Soundtrack key={event.song_url} src={event.song_url} audioRef={audioRef} videoRef={videoRef}/>
       )}
 
       {/* Auth bar */}
-      <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
+      {!offline && <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
         {token && (isPremium || isVip) && (
           <div className="flex gap-1">
             {isPremium && <PremiumBadge />}
@@ -1982,41 +1614,7 @@ const CelebrationExperience = () => {
             <LogIn className="w-3 h-3 mr-1" /> Sign In
           </Button>
         )}
-      </div>
-
-      {/* Lock Screen */}
-      {event?.lock_pin && !unlocked && (
-        <LockScreen
-          hint={event.lock_hint}
-          correctPin={event.lock_pin}
-          theme={theme}
-          onUnlock={() => {
-            sessionStorage.setItem(`unlocked_${eventId}`, 'true');
-            setUnlocked(true);
-            setSongEnabled(true);
-          }}
-        />
-      )}
-
-      {/* Envelope phase */}
-      <AnimatePresence>
-        {phase === 'envelope' && (
-          <motion.div key="envelope" exit={{ opacity: 0, scale: 0.9 }}
-            className="fixed inset-0 flex flex-col items-center justify-center z-50 px-6"
-            style={{ backgroundColor: theme.colors.background }}>
-            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center">
-              <motion.div className="text-8xl mb-8 cursor-pointer select-none"
-                animate={{ y: [0, -10, 0] }} transition={{ duration: 2, repeat: Infinity }}
-                onClick={() => setPhase('voiceTimer')}>💌</motion.div>
-              <h2 className="font-heading text-2xl mb-3" style={{ color: theme.colors.text }}>You have a special message</h2>
-              <p className="text-sm mb-8" style={{ color: theme.colors.text + '80' }}>Tap the envelope to open</p>
-              <Button onClick={() => setPhase('voiceTimer')} className="btn-gold px-8 py-4 rounded-full text-lg">
-                Open ✨
-              </Button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </div>}
 
       {/* VoiceTimer phase */}
       <AnimatePresence>
@@ -2030,7 +1628,7 @@ const CelebrationExperience = () => {
       {/* Cake phase */}
       {phase === 'cake' && (
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-          className="fixed inset-0 flex flex-col items-center justify-center z-40"
+          className="album-intro fixed inset-0 flex flex-col items-center justify-center z-40"
           style={{ backgroundColor: theme.colors.background }}>
           <div className="fixed inset-0 pointer-events-none overflow-hidden">
             {[...Array(window.innerWidth < 768 ? 6 : 12)].map((_, i) => (
@@ -2058,13 +1656,13 @@ const CelebrationExperience = () => {
 
       {/* Scroll phase — the full journey */}
       {phase === 'scroll' && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen" style={{ backgroundColor: theme.colors.background }}>
-          <HeartsCanvas color={theme.colors.primary} />
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen journey-ground" style={{ backgroundColor: theme.colors.background }}>
+          {!memoryStyle && <HeartsCanvas color={theme.colors.primary} />}
 
-          <div className={`max-w-2xl mx-auto px-4 pb-24 space-y-12 relative z-10 ${event?.song_url && songEnabled ? 'pt-20' : 'pt-8'}`}>
+          <div className="journey-column max-w-2xl mx-auto px-4 pb-24 pt-12 space-y-12 relative z-10">
 
             {/* Greeting */}
-            <div className="text-center pt-4">
+            <div className="journey-greeting text-center pt-4">
               <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.primary }}>{getGreeting()}</h1>
               <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff' }}>{event?.person_name}!</h2>
             </div>
@@ -2107,7 +1705,7 @@ const CelebrationExperience = () => {
             {/* ── NEW: Gift Reveal (after wish, before reward gallery) ── */}
             <AnimatePresence>
               {wishComplete && !giftRevealed && (
-                <GiftReveal
+                <GiftReveal styleId={memoryStyle}
                   theme={theme}
                   onComplete={() => setGiftRevealed(true)}
                 />
@@ -2117,17 +1715,13 @@ const CelebrationExperience = () => {
             {/* Rewards / Photo Gallery (unlocked after gift reveal) */}
             <AnimatePresence>
               {giftRevealed && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <div className="rounded-xl p-4 mb-4 text-center" style={{ backgroundColor: theme.colors.primary + '15', border: `1px solid ${theme.colors.primary}40` }}>
+                <motion.div className="album-zone" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
+                  {!memoryStyle && <div className="rounded-xl p-4 mb-4 text-center" style={{ backgroundColor: theme.colors.primary + '15', border: `1px solid ${theme.colors.primary}40` }}>
                     <Award className="w-8 h-8 mx-auto mb-2" style={{ color: theme.colors.primary }} />
                     <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>Reward Unlocked! Open your gifts 🎁</p>
-                  </div>
-                  {memoryStyle ? <MemoryScene styleId={memoryStyle} theme={theme} photos={event.photos} video={event.video_url}
-                    name={event.person_name} onComplete={() => setRewardsComplete(true)}/> : <PolaroidGallery
-                    theme={theme}
-                    photos={event?.photos || []}
-                    onComplete={() => setRewardsComplete(true)}
-                  />}
+                  </div>}
+                  <MemoryScene styleId={memoryStyle || 'polaroid'} theme={palette} photos={event.photos}
+                    name={event.person_name} onComplete={() => setRewardsComplete(true)}/>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -2151,33 +1745,14 @@ const CelebrationExperience = () => {
             <AnimatePresence>
               {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={theme}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} />}
+                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} />}
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Video */}
             <AnimatePresence>
-              {giftsComplete && !memoryStyle && event?.video_url && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <div className="glass rounded-xl overflow-hidden">
-                    <p className="text-center text-xs py-2" style={{ color: theme.colors.primary + '99' }}>🎵 Background music continues while video plays</p>
-                    <video src={event.video_url} controls muted className="w-full rounded-xl" style={{ maxHeight: '400px' }} />
-                    <div className="flex justify-center py-3">
-                      <a
-                        href={event.video_url}
-                        download
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium"
-                        style={{ backgroundColor: theme.colors.primary + '20', color: theme.colors.primary, border: `1px solid ${theme.colors.primary}40` }}
-                      >
-                        <Download className="w-4 h-4" /> Download Video
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+              {giftsComplete && event?.video_url && <VideoMemory src={event.video_url} styleId={memoryStyle} theme={palette} audioRef={audioRef} videoRef={videoRef}/>}
             </AnimatePresence>
 
             {/* ── NEW: Completion Screen (after video / after final content) ── */}
@@ -2189,11 +1764,7 @@ const CelebrationExperience = () => {
                   transition={{ delay: event?.video_url ? 2 : 0.5 }}
                   onAnimationComplete={() => setTimeout(() => setJourneyComplete(true), 5000)}
                 >
-                  <CompletionScreen
-                    theme={theme}
-                    hasPin={!!event?.lock_pin}
-                    hasVideo={!!event?.video_url}
-                  />
+                  <EntranceEnding styleId={memoryStyle}/>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -2203,19 +1774,9 @@ const CelebrationExperience = () => {
               {journeyComplete && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
                   className="text-center py-10">
-                  <div className="rounded-2xl p-8" style={{ background: `linear-gradient(135deg, ${theme.colors.primary}15, ${theme.colors.secondary}10)`, border: `1px solid ${theme.colors.primary}30` }}>
-                    <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-5xl mb-4">✨</motion.div>
-                    <h3 className="font-heading text-2xl mb-2" style={{ color: theme.colors.primary }}>Loved this experience?</h3>
-                    <p className="text-sm mb-6" style={{ color: theme.colors.text + '99' }}>Create your own magical celebration for someone special</p>
-                    <button onClick={() => navigate('/create')}
-                      className="px-8 py-3 rounded-full font-bold text-sm mb-4 block w-full"
-                      style={{ backgroundColor: theme.colors.primary, color: theme.colors.background }}>
-                      🎉 Create Yours Free
-                    </button>
-                    <p className="text-xs" style={{ color: theme.colors.text + '50' }}>
-                      Made with ❤️ by <span style={{ color: theme.colors.primary }}>Sudhanshu Kumar</span>
-                    </p>
-                  </div>
+                  {event.download_policy?.recipients && !offline && <CelebrationDownload event={event} token={grant.current} wish={birthdayWish}/>}
+                  {!offline && <button onClick={()=>navigate('/create')} className="mt-6 underline">Create your own celebration</button>}
+                  {offline?.saved_wishes?.length>0 && <details><summary>Saved wishes</summary>{offline.saved_wishes.map((wish,i)=><p key={i}>{wish}</p>)}</details>}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -2224,7 +1785,7 @@ const CelebrationExperience = () => {
             <AnimatePresence>
               {journeyComplete && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 }}>
-                  <FeedbackCard eventId={eventId} theme={theme} />
+                  {!offline && <FeedbackCard eventId={eventId} theme={theme} />}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -2256,8 +1817,11 @@ const CelebrationExperience = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </div></MotionConfig>
   );
 };
 
-export default CelebrationExperience;
+export default function CelebrationExperience() {
+  const {eventId}=useParams();
+  return <CelebrationJourney key={eventId} eventId={eventId}/>;
+}
