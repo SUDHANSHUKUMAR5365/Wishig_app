@@ -1,0 +1,35 @@
+﻿/* Compile the same React journey as a single file://-compatible release. */
+const fs=require('fs'),path=require('path'),os=require('os');
+process.chdir(path.resolve(__dirname,'..'));
+process.env.NODE_ENV='production';
+process.env.BABEL_ENV='production';
+process.env.DISABLE_ESLINT_PLUGIN='true';
+process.env.GENERATE_SOURCEMAP='false';
+const webpack=require('webpack');
+const config=require('react-scripts/config/webpack.config')('production');
+const source=path.resolve('src'), isolated=path.join(source,'offline/local.js');
+config.entry=path.join(source,'offline/player.jsx');
+Object.assign(config.resolve.alias,{'@':source,'@/lib/auth$':isolated,'@/components/CelebrationDownload$':isolated});
+config.resolve.alias={'@/lib/auth$':isolated,'@/components/CelebrationDownload$':isolated,...config.resolve.alias};
+config.plugins=config.plugins.filter(p=>!['HtmlWebpackPlugin','InterpolateHtmlPlugin','WebpackManifestPlugin','InlineChunkHtmlPlugin'].includes(p.constructor.name));
+for(const plugin of config.plugins){
+  if(plugin.constructor.name==='DefinePlugin') plugin.definitions['process.env']={NODE_ENV:'"production"',PUBLIC_URL:'""',REACT_APP_BACKEND_URL:'""'};
+}
+config.plugins.push(new webpack.optimize.LimitChunkCountPlugin({maxChunks:1}));
+config.optimization.splitChunks=false;config.optimization.runtimeChunk=false;
+config.output.path=fs.mkdtempSync(path.join(os.tmpdir(),'celebration-player-'));
+config.output.publicPath='./';config.output.filename='player.js';
+config.module.rules.find(r=>r.oneOf).oneOf.unshift({test:/\.woff2?$/,type:'asset/inline'});
+const destination=path.resolve(process.argv[2] || process.env.BUILD_PATH || 'build');
+webpack(config,(err,stats)=>{
+  if(err||stats.hasErrors()){console.error(err||stats.toString('errors-only'));process.exitCode=1;return;}
+  const out=path.join(destination,'offline');fs.mkdirSync(out,{recursive:true});
+  fs.copyFileSync(path.join(config.output.path,'player.js'),path.join(out,'player.js'));
+  const cssDir=path.join(config.output.path,'static/css');
+  const css=fs.readFileSync(path.join(cssDir,fs.readdirSync(cssDir).find(n=>n.endsWith('.css'))),'utf8');
+  fs.writeFileSync(path.join(out,'player.css'),css.replace(/@import\s+(?:url\([^;]+\)|[^;]+);/g,''));
+  const art=path.resolve('public/scrapbook');
+  const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.relative(art,path.join(dir,entry.name)).split(path.sep).join('/')]);
+  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art)}));
+  console.log('Offline player ready at '+out);
+});

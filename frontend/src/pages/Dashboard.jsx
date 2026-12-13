@@ -14,10 +14,11 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow, differenceInDays, parseISO } from 'date-fns';
 import axios from 'axios';
 import { QRCodeSVG } from 'qrcode.react';
 import { getTheme } from '@/lib/themes';
+import CelebrationDownload from '@/components/CelebrationDownload';
 import { useAuth } from '@/lib/auth';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -224,6 +225,20 @@ const Dashboard = () => {
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
   };
 
+  const getExpiryInfo = (event) => {
+    const raw = event.expires_at || event.created_at;
+    if (!raw) return null;
+    try {
+      const expiresAt = typeof raw === 'string' ? parseISO(raw) : new Date(raw);
+      // If expires_at is the creation time (backend returns created_at+30d), compute it
+      const deadline = event.expires_at
+        ? expiresAt
+        : new Date(expiresAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const daysLeft = differenceInDays(deadline, new Date());
+      return { deadline, daysLeft };
+    } catch { return null; }
+  };
+
   const getOccasionLabel = (type, custom) => {
     switch (type) {
       case 'birthday': return 'Birthday';
@@ -363,10 +378,34 @@ const Dashboard = () => {
                   </div>
 
                   <div className="p-4">
-                    <div className="flex items-center gap-2 text-[#94A3B8] text-sm mb-3">
+                    <div className="flex items-center gap-2 text-[#94A3B8] text-sm mb-2">
                       <Calendar className="w-4 h-4" />
                       <span>{format(new Date(event.event_date), 'PPP')}</span>
                     </div>
+                    {(() => {
+                      const info = getExpiryInfo(event);
+                      if (!info) return null;
+                      const { deadline, daysLeft } = info;
+                      const urgent = daysLeft <= 3;
+                      const warning = daysLeft <= 7;
+                      return (
+                        <div className={`flex items-center gap-1.5 text-xs mb-3 px-2 py-1 rounded-lg ${
+                          urgent ? 'bg-red-500/15 text-red-400' :
+                          warning ? 'bg-orange-500/15 text-orange-400' :
+                          'bg-white/5 text-[#94A3B8]'
+                        }`}>
+                          <span>{urgent ? '⚠️' : warning ? '⏳' : '📅'}</span>
+                          <span>
+                            {daysLeft <= 0
+                              ? 'Expires today'
+                              : daysLeft === 1
+                              ? 'Expires tomorrow'
+                              : `${daysLeft} days left`}
+                            {' · '}{format(deadline, 'MMM d')}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <div className="flex items-center justify-between mb-4">
                       <span className="px-3 py-1 rounded-full text-xs bg-[#D4AF37]/20 text-[#D4AF37]">
@@ -454,6 +493,9 @@ const Dashboard = () => {
                   <Button onClick={downloadQR} className="flex-1 btn-gold" data-testid="download-qr-btn">
                     <Download className="w-4 h-4 mr-2" /> Download QR
                   </Button>
+                </div>
+                <div className="w-full pt-2 border-t border-white/10">
+                  <CelebrationDownload event={selectedEvent} token={token} wish={null} />
                 </div>
               </div>
             )}
