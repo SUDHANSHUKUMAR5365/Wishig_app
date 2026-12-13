@@ -15,6 +15,8 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { getTheme } from '@/lib/themes';
 import { useAuth } from '@/lib/auth';
+import { resolveTypography, typographyToStyle } from '@/lib/typography';
+import { loadFonts } from '@/lib/fonts';
 import confetti from 'canvas-confetti';
 import ReactConfetti from 'react-confetti';
 import {
@@ -1321,7 +1323,7 @@ const WishRecall = ({ wish, theme, onComplete }) => {
 };
 
 // ─── LoveLetter ───────────────────────────────────────────────────────────────
-const LoveLetter = ({ note, theme }) => {
+const LoveLetter = ({ note, theme, msgStyle }) => {
   const [displayed, setDisplayed] = useState('');
   const isDark = theme.colors.text === '#FFFFFF';
   useEffect(() => {
@@ -1333,13 +1335,14 @@ const LoveLetter = ({ note, theme }) => {
   if (!note) return null;
   const cardBg = isDark ? theme.colors.primary + '12' : '#fffdf0';
   const textColor = isDark ? theme.colors.text : '#3a2a1a';
+  const baseStyle = { fontFamily: 'Dancing Script, cursive', fontSize: '1.1rem', color: textColor };
   return (
     <div className="relative rounded-xl p-8 shadow-2xl" style={{ transform: 'rotate(-1deg)', backgroundColor: cardBg, border: `1px solid ${theme.colors.primary}30` }}>
       <div className="absolute inset-5 rounded-xl pointer-events-none" style={{ border: `1px solid ${theme.colors.primary}20` }} />
       <p className="font-heading text-2xl mb-4" style={{ color: theme.colors.primary, fontFamily: 'Dancing Script, cursive' }}>
         💝 A message for you...
       </p>
-      <p className="leading-relaxed" style={{ fontFamily: 'Dancing Script, cursive', fontSize: '1.1rem', color: textColor }}>
+      <p className="leading-relaxed" style={{ ...baseStyle, ...msgStyle }}>
         {displayed}<span className="animate-pulse" style={{ color: theme.colors.primary }}>|</span>
       </p>
     </div>
@@ -1510,6 +1513,19 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const stock = materials[event?.memory_theme];
   const theme = useMemo(() => stock ? { ...palette, colors: { ...palette.colors, background: stock[0], text: stock[1], primary: stock[2] } } : palette, [palette,stock]);
 
+  // ── Typography helpers ────────────────────────────────────────────────────
+  const typo = event?.typography || {};
+  const themeId = event?.theme || 'royal_gold';
+  const ts = useCallback((slot) => typographyToStyle(resolveTypography(slot, typo, themeId)), [typo, themeId]);
+
+  // Pre-load all selected fonts when event loads
+  useEffect(() => {
+    if (!event?.typography) return;
+    const families = Object.values(event.typography)
+      .map(t => t?.fontFamily).filter(Boolean);
+    if (families.length) loadFonts(families);
+  }, [event?.typography]);
+
   // Auto-advance wish recall when no wish was made
   useEffect(() => {
     if (rewardsComplete && !birthdayWish && !wishRecallComplete) {
@@ -1642,12 +1658,12 @@ export const CelebrationJourney = ({eventId,offline}) => {
           </div>
           <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
             className="font-heading text-4xl mb-2 text-center px-4"
-            style={{ color: theme.colors.primary }} onClick={handleTitleTap}>
+            style={{ color: theme.colors.primary, ...ts('heading') }} onClick={handleTitleTap}>
             {getGreeting()}
           </motion.h1>
           <motion.h2 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
             className="font-heading text-3xl mb-8 text-center"
-            style={{ color: theme.colors.text || '#fff' }}>
+            style={{ color: theme.colors.text || '#fff', ...ts('name') }}>
             {event?.person_name}!
           </motion.h2>
           <InteractiveCake theme={theme} candlesBlown={candlesBlown} onBlowComplete={handleBlowComplete} />
@@ -1663,8 +1679,8 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* Greeting */}
             <div className="journey-greeting text-center pt-4">
-              <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.primary }}>{getGreeting()}</h1>
-              <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff' }}>{event?.person_name}!</h2>
+              <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.primary, ...ts('heading') }}>{getGreeting()}</h1>
+              <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff', ...ts('name') }}>{event?.person_name}!</h2>
             </div>
 
             {/* Scratch cards */}
@@ -1745,7 +1761,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
             <AnimatePresence>
               {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} />}
+                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} />}
                 </motion.div>
               )}
             </AnimatePresence>
