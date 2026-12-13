@@ -1,0 +1,131 @@
+"""Build portable ZIPs in a private temporary directory, one asset at a time."""
+import base64
+import copy
+import json
+import os
+import re
+import tempfile
+import time
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+
+import requests
+from fastapi import HTTPException
+from PIL import Image, ImageOps
+
+from celebration_storage import asset, media_slots
+
+THEMES={"cinematic","diary","letters","polaroid","movie","gift","universe","museum","film"}
+CONTENT={"person_name","occasion_type","custom_occasion","event_date","theme","memory_theme","photos",
+         "special_note","easter_egg_message","scratch_cards","flip_cards","games_config","typography",
+         "timeline","song_url","video_url","voice_message_url","custom_background_url","custom_font"}
+TMP=Path(tempfile.gettempdir())/"celebration-exports"
+INDEX="""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: blob: data:; media-src 'self' file: blob: data:; font-src 'self' file: data:; connect-src data: blob:; worker-src blob:;">
+<title>Your celebration</title><link rel="stylesheet" href="./offline/player.css">FONTS</head><body><div id="root"></div>
+<script src="./keepsake.js"></script><script src="./offline/player.js"></script></body></html>"""
+
+
+def sweep_temporary():
+    TMP.mkdir(exist_ok=True,mode=0o700)
+    for path in TMP.glob("celebration-*.zip"):
+        if path.is_file() and path.stat().st_mtime < time.time()-86400:
+            path.unlink(missing_ok=True)
+
+
+def receive(url, destination, limit):
+    with requests.get(url,stream=True,allow_redirects=False,timeout=(8,45)) as response:
+        if response.status_code!=200:raise ValueError("Asset unavailable")
+        size=0
+        with destination.open("wb") as out:
+            for chunk in response.iter_content(131072):
+                size+=len(chunk)
+                if size>limit:raise ValueError("Asset exceeds export size limit")
+                out.write(chunk)
+
+
+def static_file(name,work):
+    root=Path(os.getenv("OFFLINE_BUILD_DIR") or Path(__file__).resolve().parents[1]/"frontend/build")
+    path=root/name
+    if path.is_file():return path
+    origin=os.getenv("OFFLINE_ASSET_ORIGIN","").rstrip("/")
+    if not origin.startswith("https://"):raise ValueError("Offline player assets unavailable")
+    target=work/"release-asset"
+    receive(origin+"/"+name,target,32*1024*1024)
+    return target
+
+
+def make_package(event,wishes,confirm_media=False):
+    sweep_temporary()
+    policy=event.get("download_policy") or {}
+    data=copy.deepcopy({k:v for k,v in event.items() if k in CONTENT})
+    theme=data.get("memory_theme") or "polaroid"
+    if theme not in THEMES:raise ValueError("Unknown theme")
+    data.update(id="keepsake",memory_theme=theme,saved_wishes=wishes)
+    if not policy.get("include_audio"):
+        data["song_url"]=data["voice_message_url"]=None
+    slots=list(media_slots(data))
+    if slots and not (policy.get("media_rights") or confirm_media):
+        raise HTTPException(403,"The creator must confirm redistribution rights for the uploaded media.")
+    fd,filename=tempfile.mkstemp(dir=TMP,prefix="celebration-",suffix=".zip");os.close(fd)
+    target=Path(filename)
+    try:
+        with tempfile.TemporaryDirectory() as directory, ZipFile(target,"w",allowZip64=True) as archive:
+            work=Path(directory)
+            manifest=json.loads(static_file("offline/manifest.json",work).read_text(encoding="utf8"))
+            for name in ("offline/player.js","offline/player.css"):
+                archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
+            mapped={}
+            for name in manifest["art"]:
+                if not (name.startswith(theme+"/") or name in ("diary/pressed-flower.png","diary/paper.webp","diary/tape.svg")):continue
+                if not re.fullmatch(r"[a-zA-Z0-9_./-]+",name) or ".." in name.split("/"):raise ValueError("Invalid release asset")
+                path=static_file("scrapbook/"+name,work)
+                mime={".wav":"audio/wav",".wasm":"application/wasm",".lottie":"application/octet-stream"}.get(Path(name).suffix)
+                if mime:mapped[name]="data:"+mime+";base64,"+base64.b64encode(path.read_bytes()).decode()
+                else:archive.write(path,"scrapbook/"+name)
+            links=[]
+            used={"Outfit","Playfair Display","Dancing Script"}
+            defaults=manifest["defaults"]
+            for slot in ("opening","password","heading","name","caption","message","final"):
+                design=theme if slot in ("opening","password") else data.get("theme")
+                selected=(data.get("typography") or {}).get(slot) or {}
+                used.add(selected.get("fontFamily") or defaults.get(design,defaults["royal_gold"])[slot])
+            for family in sorted(used):
+                slug=family.lower().replace("'","").replace(" ","-")
+                if not re.fullmatch(r"[a-z0-9-]{1,80}",slug):raise ValueError("Unknown font")
+                for file in ("font.css","LICENSE.txt"):
+                    name=f"fonts/{slug}/{file}"
+                    archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
+                links.append(f'<link rel="stylesheet" href="./fonts/{slug}/font.css">')
+            stored={}
+            for parent,key in slots:
+                url=parent[key]
+                if url not in stored:
+                    item=asset(url)
+                    if not item:raise ValueError("One uploaded asset is outside the managed media library")
+                    ext=item["extension"]
+                    if ext not in {"jpg","jpeg","png","webp","avif","gif","mp4","webm","mov","mp3","m4a","aac","wav","ogg","flac"}:
+                        raise ValueError("Unsupported media format")
+                    src=work/"original"
+                    receive(url,src,128*1024*1024)
+                    local=f"media/{len(stored)+1}.{ext}"
+                    archive.write(src,local,compress_type=ZIP_STORED)
+                    display=None
+                    if item["type"]=="image" and ext in ("png","jpg","jpeg"):
+                        with Image.open(src) as image:
+                            if image.width*image.height<=32_000_000 and not getattr(image,"is_animated",False):
+                                scaled=ImageOps.exif_transpose(image);scaled.thumbnail((1440,1440))
+                                scaled.save(work/"display.webp","WEBP",quality=90)
+                                display=local+".webp";archive.write(work/"display.webp",display)
+                    stored[url]=(local,display)
+                original,display=stored[url]
+                parent[key]=original
+                if key=="url" and display:parent["display_url"]=display
+            script="window.CELEBRATION="+json.dumps(data,ensure_ascii=True,default=str)+";\nwindow.CELEBRATION_ASSETS="+json.dumps(mapped)+";"
+            archive.writestr("keepsake.js",script,compress_type=ZIP_DEFLATED)
+            archive.writestr("index.html",INDEX.replace("FONTS","".join(links)))
+            archive.writestr("READ ME.txt","Extract the whole ZIP into one folder, then open index.html in your browser. This offline copy contains private memories and can be opened by anyone who has it.")
+        return target
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise

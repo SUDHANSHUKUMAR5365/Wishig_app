@@ -143,14 +143,14 @@ export function resolveTypography(slot, customTypography, themeId) {
   return {
     ...DEFAULT_TYPOGRAPHY,
     fontFamily: defaultFamily,
-    ...slotCustom,
+    ...Object.fromEntries(Object.entries(slotCustom).filter(([,value])=>value!=='')),
   };
 }
 
 // ─── Build CSS style object from a typography config ─────────────────────────
 export function typographyToStyle(typo) {
   const style = {};
-  if (typo.fontFamily) style.fontFamily = `'${typo.fontFamily}', sans-serif`;
+  if (typo.fontFamily) style.fontFamily = JSON.stringify(typo.fontFamily)+', sans-serif';
   if (typo.fontSize)   style.fontSize   = typo.fontSize;
   if (typo.fontWeight) style.fontWeight = typo.fontWeight;
   if (typo.color)      style.color      = typo.color;

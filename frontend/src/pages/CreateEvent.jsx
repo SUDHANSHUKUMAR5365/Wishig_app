@@ -548,6 +548,18 @@ const CreateEvent = () => {
   const navigate = useNavigate();
   const { token, user, isPremium, isVip, updateUser } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
+  const [publication,setPublication]=useState(null);
+  const [refreshDate,setRefreshDate]=useState(0);
+  const [scope]=useState(()=>crypto.randomUUID());
+  useEffect(()=>{
+    if(currentStep!==steps.length)return;
+    let mounted=true;
+    const load=()=>axios.get(API+'/publication-window',{headers:{Authorization:'Bearer '+token}})
+      .then(({data})=>{if(mounted)setPublication(data);}).catch(()=>{if(mounted)setPublication(null);});
+    load();const interval=setInterval(load,5*60*1000);
+    return ()=>{mounted=false;clearInterval(interval);};
+  },[currentStep,token,refreshDate]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({});
   const [createdEventId, setCreatedEventId] = useState(null);
@@ -641,7 +653,7 @@ const CreateEvent = () => {
   const uploadFile = useCallback(async (file, folder, includeDimensions = false) => {
     if (!ALLOWED_FOLDERS.includes(folder)) throw new Error('Invalid upload folder');
     const { data: sig } = await axios.get(`${API}/upload/signature`, {
-      params: { folder },
+      params: { folder,scope },
       headers: { Authorization: `Bearer ${token}` },
     });
     const fd = new FormData();
@@ -682,7 +694,7 @@ const CreateEvent = () => {
           data.append('file', file);
           let metadata = {};
           try {
-            const response = await axios.post(`${API}/photos/sticker`, data, { headers: { Authorization: `Bearer ${token}` } });
+            const response = await axios.post(`${API}/photos/sticker?scope=${scope}`, data, { headers: { Authorization: `Bearer ${token}` } });
             metadata = response.data;
           } catch { /* The uploaded original remains available as a framed photograph. */ }
           setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
@@ -735,6 +747,7 @@ const CreateEvent = () => {
   const removePhoto = (index) => setFormData(prev => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }));
 
   const handleSubmit = async () => {
+    if(!publication){toast.error("Check the expiration date before publishing.");return;}
     if (photoBatch.current) { toast.info('Wait for your photos to finish uploading.'); return; }
     if (formData.photos.length > photoLimit || !canChooseTheme(formData.memory_theme)) {
       toast.error('Check the photo count and memory theme for your plan.'); return;
@@ -748,7 +761,7 @@ const CreateEvent = () => {
     setIsSubmitting(true);
     try {
       const eventData = {
-        ...formData,
+        ...formData,upload_scope:scope,publication_quote:publication?.quote,
         event_date: formData.event_date.toISOString(),
         lock_pin: formData.lock_pin || null,
         lock_hint: formData.lock_hint || null,
@@ -986,9 +999,11 @@ const CreateEvent = () => {
                 </div>
                 <span className="text-white text-sm">Allow recipients to download</span>
               </label>
+              {[['media_rights','I can redistribute the uploaded images and video.'],['include_audio','Include my uploaded audio. I have permission to redistribute it.']].map(([key,label])=><label key={key} className="flex gap-2">
+                <input type="checkbox" checked={formData.download_policy[key]} onChange={e=>{const checked=e.target.checked;setFormData(p=>({...p,download_policy:{...p.download_policy,[key]:checked}}));}}/>{label}</label>)}
               {formData.download_policy.recipients && (
                 <p className="text-[#94A3B8] text-xs">
-                  Recipients will see a "Download Celebration" button at the end. The offline HTML file is not password-protected.
+                  Recipients will see a "Download Celebration" button at the end. Anyone with the offline ZIP can open it.
                 </p>
               )}
             </div>
@@ -1199,12 +1214,13 @@ const CreateEvent = () => {
           </AnimatePresence>
         </div>
 
+        {isLastStep && <p className="mb-4 text-sm" role="status">{publication ? 'Online storage ends '+new Date(publication.expires_at).toLocaleString()+'. Download before this date to keep a permanent copy.' : <button onClick={()=>setRefreshDate(n=>n+1)}>Check expiration date</button>}</p>}
         <div className="flex justify-between">
           <Button onClick={prevStep} disabled={currentStep === 1} variant="outline" className="border-white/10 text-white hover:bg-white/5 disabled:opacity-50" data-testid="prev-step-btn">
             <ChevronLeft className="w-5 h-5 mr-2" /> Previous
           </Button>
           {isLastStep ? (
-            <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos} className="btn-gold px-8" data-testid="create-event-btn">
+            <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos || !publication} className="btn-gold px-8" data-testid="create-event-btn">
               {isSubmitting ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Creating...</> : <>Create Celebration <Sparkles className="w-5 h-5 ml-2" /></>}
             </Button>
           ) : (

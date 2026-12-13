@@ -1461,7 +1461,7 @@ const SpecialNote = ({ note, theme }) => {
 
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
 export const CelebrationJourney = ({eventId,offline}) => {
-  const [metadata,setMetadata]=useState(offline ? {locked:false,memory_theme:offline.memory_theme} : null);
+  const [metadata,setMetadata]=useState(offline ? {locked:false,memory_theme:offline.memory_theme,typography:offline.typography} : null);
   const [expired,setExpired]=useState(false);
   const grant=useRef(null);
   const audioRef = useRef(null);
@@ -1514,17 +1514,14 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const theme = useMemo(() => stock ? { ...palette, colors: { ...palette.colors, background: stock[0], text: stock[1], primary: stock[2] } } : palette, [palette,stock]);
 
   // ── Typography helpers ────────────────────────────────────────────────────
-  const typo = event?.typography || {};
+  const typo = event?.typography;
   const themeId = event?.theme || 'royal_gold';
   const ts = useCallback((slot) => typographyToStyle(resolveTypography(slot, typo, themeId)), [typo, themeId]);
 
   // Pre-load all selected fonts when event loads
   useEffect(() => {
-    if (!event?.typography) return;
-    const families = Object.values(event.typography)
-      .map(t => t?.fontFamily).filter(Boolean);
-    if (families.length) loadFonts(families);
-  }, [event?.typography]);
+    if(event)loadFonts(['heading','name','message','caption','final'].map(slot=>resolveTypography(slot,event.typography,themeId).fontFamily));
+  }, [event,themeId]);
 
   // Auto-advance wish recall when no wish was made
   useEffect(() => {
@@ -1737,7 +1734,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
                     <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>Reward Unlocked! Open your gifts 🎁</p>
                   </div>}
                   <MemoryScene styleId={memoryStyle || 'polaroid'} theme={palette} photos={event.photos}
-                    name={event.person_name} onComplete={() => setRewardsComplete(true)}/>
+                    name={event.person_name} captionStyle={ts('caption')} onComplete={() => setRewardsComplete(true)}/>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1761,7 +1758,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
             <AnimatePresence>
               {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  {memoryStyle ? <MemoryNote styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} />}
+                  {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} />}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1780,7 +1777,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
                   transition={{ delay: event?.video_url ? 2 : 0.5 }}
                   onAnimationComplete={() => setTimeout(() => setJourneyComplete(true), 5000)}
                 >
-                  <EntranceEnding styleId={memoryStyle}/>
+                  <EntranceEnding textStyle={ts('final')} styleId={memoryStyle}/>
                 </motion.div>
               )}
             </AnimatePresence>

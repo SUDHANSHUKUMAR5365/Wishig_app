@@ -2,7 +2,7 @@
 // Provides font family, size, weight, color, alignment, spacing,
 // italic, underline, shadow, outline, and reset-to-default.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import FontPicker from '@/components/FontPicker';
 import { TYPOGRAPHY_SLOTS, DEFAULT_TYPOGRAPHY, resolveTypography, typographyToStyle } from '@/lib/typography';
@@ -50,7 +50,7 @@ const SlotEditor = ({ slot, typo, themeId, previewText, onChange }) => {
   };
 
   // Load font for live preview
-  if (resolved.fontFamily) loadFont(resolved.fontFamily);
+  useEffect(()=>{loadFont(resolved.fontFamily);},[resolved.fontFamily]);
 
   return (
     <div className="space-y-3">

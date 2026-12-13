@@ -1,4 +1,4 @@
-﻿/* Compile the same React journey as a single file://-compatible release. */
+/* Compile the same React journey as a single file://-compatible release. */
 const fs=require('fs'),path=require('path'),os=require('os');
 process.chdir(path.resolve(__dirname,'..'));
 process.env.NODE_ENV='production';
@@ -21,15 +21,22 @@ config.output.path=fs.mkdtempSync(path.join(os.tmpdir(),'celebration-player-'));
 config.output.publicPath='./';config.output.filename='player.js';
 config.module.rules.find(r=>r.oneOf).oneOf.unshift({test:/\.woff2?$/,type:'asset/inline'});
 const destination=path.resolve(process.argv[2] || process.env.BUILD_PATH || 'build');
-webpack(config,(err,stats)=>{
+webpack(config,async (err,stats)=>{
   if(err||stats.hasErrors()){console.error(err||stats.toString('errors-only'));process.exitCode=1;return;}
   const out=path.join(destination,'offline');fs.mkdirSync(out,{recursive:true});
   fs.copyFileSync(path.join(config.output.path,'player.js'),path.join(out,'player.js'));
   const cssDir=path.join(config.output.path,'static/css');
   const css=fs.readFileSync(path.join(cssDir,fs.readdirSync(cssDir).find(n=>n.endsWith('.css'))),'utf8');
-  fs.writeFileSync(path.join(out,'player.css'),css.replace(/@import\s+(?:url\([^;]+\)|[^;]+);/g,''));
+  fs.writeFileSync(path.join(out,'player.css'),css.replace(/@import\s*(?:url\([^)]*\)|"[^"]*"|'[^']*')\s*;/g,''));
   const art=path.resolve('public/scrapbook');
   const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.relative(art,path.join(dir,entry.name)).split(path.sep).join('/')]);
-  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art)}));
+  const typographyCode=fs.readFileSync(path.join(source,'lib/typography.js'),'utf8');
+  const typography=await import('data:text/javascript;base64,'+Buffer.from(typographyCode).toString('base64'));
+  const defaults={};
+  for(const id of Object.keys(typography.THEME_FONT_DEFAULTS)){
+    defaults[id]=Object.fromEntries(typography.TYPOGRAPHY_SLOTS.map(slot=>[slot.id,typography.resolveTypography(slot.id,{},id).fontFamily]));
+  }
+  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art),defaults}));
+
   console.log('Offline player ready at '+out);
 });

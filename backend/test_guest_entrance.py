@@ -1,4 +1,4 @@
-﻿"""Guest entrance contract. These tests use an in-memory mock of event reads."""
+"""Guest entrance contract. These tests use an in-memory mock of event reads."""
 import os
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -15,7 +15,7 @@ import server
 
 class GuestEntranceTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.event = {
+        self.event = {"created_at":server.storage.now().isoformat(),
             "id": str(uuid4()), "user_id": str(uuid4()), "memory_theme": "diary",
             "person_name": "Private recipient", "photos": [{"url": "private-photo"}],
             "song_url": "private-song", "lock_pin": "0034", "lock_hint": "Four digits",

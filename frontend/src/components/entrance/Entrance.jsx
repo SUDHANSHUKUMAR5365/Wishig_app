@@ -1,3 +1,5 @@
+import {resolveTypography,typographyToStyle} from '@/lib/typography';
+import {loadFonts} from '@/lib/fonts';
 import {useEffect,useRef,useState} from 'react';
 import {useReducedMotion} from 'framer-motion';
 import {Volume2,VolumeX,ArrowRight} from 'lucide-react';
@@ -54,6 +56,9 @@ function Scene({theme,pose,children}) {
 
 export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
   const theme=entrances[metadata.memory_theme]?metadata.memory_theme:'polaroid';
+  const openText=resolveTypography('opening',metadata.typography,theme);
+  const pinText=resolveTypography('password',metadata.typography,theme);
+  useEffect(()=>loadFonts([openText.fontFamily,pinText.fontFamily]),[openText.fontFamily,pinText.fontFamily]);
   const spec=entrances[theme], reduced=useReducedMotion(), audio=useFoley(theme);
   const [pose,setPose]=useState('closed'),[pin,setPin]=useState(''),[error,setError]=useState('');
   const [waiting,setWaiting]=useState(false);
@@ -86,11 +91,11 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
   const asking=pose==='peek'||pose==='reject';
   return <main className={'entrance entrance-'+theme+' exit-'+spec.exit} data-pose={pose} style={albumVars(theme,{colors:{primary:'#b89965'}})}>
     <button className="entrance-sound" onClick={audio.toggle} aria-label={audio.muted?'Enable entrance sounds':'Mute entrance sounds'}>{audio.muted?<VolumeX/>:<Volume2/>}</button>
-    <header><h1>{spec.title}</h1></header>
+    <header><h1 style={typographyToStyle(openText)}>{spec.title}</h1></header>
     <div className="object-space">
       <Scene theme={theme} pose={pose}>
         {asking && <form onSubmit={e=>{e.preventDefault();unlock();}} aria-label={spec.label}>
-          <label htmlFor="entrance-pin">{spec.label}<span>Celebration PIN</span></label>
+          <label style={typographyToStyle(pinText)} htmlFor="entrance-pin">{spec.label}<span>Celebration PIN</span></label>
           <div className="pin-line"><input id="entrance-pin" ref={field} type="password" inputMode="numeric" maxLength={4} placeholder="· · · ·" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))} autoComplete="off" aria-invalid={pose==="reject"} aria-describedby="entrance-message"/>
           <button type="submit" disabled={!pin||waiting||pose==='reject'} aria-label="Unlock celebration"><ArrowRight size={19}/></button></div>
         </form>}
@@ -101,11 +106,11 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
   </main>;
 }
 
-export function EntranceEnding({styleId}) {
+export function EntranceEnding({styleId,textStyle}) {
   const theme=entrances[styleId]?styleId:'polaroid',spec=entrances[theme];
   const [closed,close]=useState(false),audio=useFoley(theme);
   return <section className={'entrance-ending entrance-'+theme} data-pose={closed?'end':'ready'} style={albumVars(theme,{colors:{primary:'#b89965'}})}>
-    <h3>{closed?spec.closed:spec.ending}</h3>
+    <h3 style={textStyle}>{closed?spec.closed:spec.ending}</h3>
     <div className="object-space"><Scene theme={theme} pose={closed?'end':'ready'}/>
       {!closed && <button className="object-hit" aria-label={spec.ending} onClick={()=>{audio.play('close');close(true);}}/>}</div>
   </section>;
