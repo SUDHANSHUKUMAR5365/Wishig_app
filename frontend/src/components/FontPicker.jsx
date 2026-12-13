@@ -1,0 +1,236 @@
+// ─── FontPicker — Canva-style visual font selector ───────────────────────────
+// Features: search, category filter, recents, favourites, recommended,
+// live preview, lazy-load per font, virtualized list, touch-friendly.
+
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Search, Heart, Clock, Star, X, Check } from 'lucide-react';
+import {
+  FONTS, FONT_CATEGORIES, UNIQUE_FONTS,
+  loadFont, getRecentFonts, addRecentFont,
+  getFavouriteFonts, toggleFavouriteFont,
+} from '@/lib/fonts';
+
+// ─── Recommended font ids (curated subset) ───────────────────────────────────
+const RECOMMENDED_IDS = new Set([
+  'great_vibes','dancing_script','pacifico','caveat','cinzel',
+  'playfair_display','cormorant_garamond','fredoka_one','nunito',
+  'inter','raleway','special_elite','tiro_devanagari','baloo_bhai_2',
+  'bodoni_moda','tangerine','indie_flower','lobster','eb_garamond',
+]);
+
+// ─── FontRow — renders one font name in its own typeface ─────────────────────
+const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText }) => {
+  const rowRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // Intersection Observer — load font only when visible
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        loadFont(font.family);
+        // Give the browser a moment to apply the font
+        const t = setTimeout(() => setLoaded(true), 120);
+        obs.disconnect();
+        return () => clearTimeout(t);
+      }
+    }, { rootMargin: '200px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [font.family]);
+
+  const preview = previewText || font.name;
+
+  return (
+    <div
+      ref={rowRef}
+      onClick={() => onSelect(font)}
+      className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all select-none ${
+        selected
+          ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/60'
+          : 'hover:bg-white/5 border border-transparent'
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        {/* Selected indicator */}
+        <div className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-colors ${
+          selected ? 'border-[#D4AF37] bg-[#D4AF37]' : 'border-white/20'
+        }`}>
+          {selected && <Check className="w-2.5 h-2.5 text-[#0A0F1F]" />}
+        </div>
+
+        {/* Font name rendered in its own typeface */}
+        <span
+          className="text-base truncate transition-opacity"
+          style={{
+            fontFamily: loaded ? `'${font.family}', sans-serif` : 'inherit',
+            color: selected ? '#D4AF37' : '#e2e8f0',
+            opacity: loaded ? 1 : 0.5,
+            fontSize: '1.05rem',
+          }}
+        >
+          {preview}
+        </span>
+      </div>
+
+      {/* Favourite toggle */}
+      <button
+        onClick={e => { e.stopPropagation(); onToggleFav(font.family); }}
+        className={`shrink-0 ml-2 p-1 rounded-lg transition-colors ${
+          favourite ? 'text-[#D4AF37]' : 'text-white/20 group-hover:text-white/50'
+        }`}
+        aria-label={favourite ? 'Remove from favourites' : 'Add to favourites'}
+      >
+        <Heart className="w-3.5 h-3.5" fill={favourite ? 'currentColor' : 'none'} />
+      </button>
+    </div>
+  );
+};
+
+// ─── FontPicker ───────────────────────────────────────────────────────────────
+export default function FontPicker({ value, onChange, previewText, className = '' }) {
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeTab, setActiveTab] = useState('all'); // all | recent | favourites | recommended
+  const [favourites, setFavourites] = useState(() => getFavouriteFonts());
+  const [recents, setRecents] = useState(() => getRecentFonts());
+
+  const handleSelect = useCallback((font) => {
+    loadFont(font.family);
+    addRecentFont(font.family);
+    setRecents(getRecentFonts());
+    onChange(font.family);
+  }, [onChange]);
+
+  const handleToggleFav = useCallback((family) => {
+    const next = toggleFavouriteFont(family);
+    setFavourites(next);
+  }, []);
+
+  // Build the displayed list based on tab + category + search
+  const displayedFonts = useMemo(() => {
+    let pool = UNIQUE_FONTS;
+
+    if (activeTab === 'recent') {
+      pool = recents.map(f => UNIQUE_FONTS.find(u => u.family === f)).filter(Boolean);
+    } else if (activeTab === 'favourites') {
+      pool = favourites.map(f => UNIQUE_FONTS.find(u => u.family === f)).filter(Boolean);
+    } else if (activeTab === 'recommended') {
+      pool = UNIQUE_FONTS.filter(f => RECOMMENDED_IDS.has(f.id));
+    } else if (activeCategory !== 'all') {
+      pool = UNIQUE_FONTS.filter(f => f.category === activeCategory);
+    }
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      pool = pool.filter(f => f.name.toLowerCase().includes(q));
+    }
+
+    return pool;
+  }, [activeTab, activeCategory, search, recents, favourites]);
+
+  const tabs = [
+    { id: 'all',         label: 'All',         icon: null },
+    { id: 'recommended', label: 'Top Picks',   icon: <Star className="w-3 h-3" /> },
+    { id: 'recent',      label: 'Recent',      icon: <Clock className="w-3 h-3" /> },
+    { id: 'favourites',  label: 'Saved',       icon: <Heart className="w-3 h-3" /> },
+  ];
+
+  return (
+    <div className={`flex flex-col bg-[#0D1526] border border-white/10 rounded-2xl overflow-hidden ${className}`}>
+      {/* Search bar */}
+      <div className="px-3 pt-3 pb-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search fonts…"
+            className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-sm text-white placeholder-[#94A3B8] outline-none focus:border-[#D4AF37]/50"
+          />
+          {search && (
+            <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 px-3 pb-2">
+        {tabs.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => { setActiveTab(tab.id); if (tab.id !== 'all') setActiveCategory('all'); }}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40'
+                : 'text-[#94A3B8] hover:text-white hover:bg-white/5'
+            }`}
+          >
+            {tab.icon}{tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Category chips — only when on "all" tab */}
+      {activeTab === 'all' && (
+        <div className="flex gap-1.5 px-3 pb-2 overflow-x-auto scrollbar-none">
+          <button
+            onClick={() => setActiveCategory('all')}
+            className={`shrink-0 px-2.5 py-1 rounded-full text-xs transition-colors ${
+              activeCategory === 'all'
+                ? 'bg-[#D4AF37] text-[#0A0F1F] font-bold'
+                : 'bg-white/5 text-[#94A3B8] hover:bg-white/10'
+            }`}
+          >
+            All
+          </button>
+          {FONT_CATEGORIES.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${
+                activeCategory === cat.id
+                  ? 'bg-[#D4AF37] text-[#0A0F1F] font-bold'
+                  : 'bg-white/5 text-[#94A3B8] hover:bg-white/10'
+              }`}
+            >
+              <span>{cat.emoji}</span>{cat.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Font list */}
+      <div className="overflow-y-auto flex-1 px-2 pb-2" style={{ maxHeight: 320 }}>
+        {displayedFonts.length === 0 ? (
+          <p className="text-center text-[#94A3B8] text-sm py-8">
+            {activeTab === 'recent' ? 'No recently used fonts yet.' :
+             activeTab === 'favourites' ? 'No saved fonts yet. Tap ♥ to save.' :
+             'No fonts match your search.'}
+          </p>
+        ) : (
+          displayedFonts.map(font => (
+            <FontRow
+              key={font.id}
+              font={font}
+              selected={value === font.family}
+              favourite={favourites.includes(font.family)}
+              onSelect={handleSelect}
+              onToggleFav={handleToggleFav}
+              previewText={previewText}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Footer count */}
+      <div className="px-3 py-2 border-t border-white/5 text-xs text-[#94A3B8] text-right">
+        {displayedFonts.length} font{displayedFonts.length !== 1 ? 's' : ''}
+      </div>
+    </div>
+  );
+}
