@@ -1,4 +1,6 @@
-import {useEffect, useState} from 'react';
+import {createContext,useContext,useEffect, useState} from 'react';
+
+export const CaptionStyle=createContext(undefined);
 
 function responsiveSources(url) {
   const cloud = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/.+)$/.exec(url);
@@ -24,6 +26,7 @@ export function useUpcomingScene(scene) {
 }
 
 function Sticker({photo,index,priority}) {
+  const captionStyle=useContext(CaptionStyle);
   const [failed,setFailed] = useState(false);
   const cutout = !!photo.sticker_url && !photo.keep_original && !failed;
   const url = cutout ? photo.sticker_url : photo.display_url || photo.url;
@@ -32,7 +35,7 @@ function Sticker({photo,index,priority}) {
     <img src={url} srcSet={srcSet || undefined} sizes="(max-width:600px) 75vw, 570px" alt={photo.caption || 'Memory '+(index+1)}
       width={photo.width || undefined} height={photo.height || undefined} draggable={false}
       loading={priority?'eager':'lazy'} decoding="async" onError={cutout?()=>setFailed(true):undefined}/>
-    {photo.caption && <span className="sticker-caption">{photo.caption}</span>}
+    {photo.caption && <span className="sticker-caption" style={captionStyle}>{photo.caption}</span>}
   </span>;
 }
 

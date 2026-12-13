@@ -304,6 +304,23 @@ class ScratchCard(BaseModel):
     back: str = Field(min_length=1, max_length=1000)
 
 
+class TextStyle(BaseModel):
+    fontFamily: str = Field("", pattern=r"^[A-Za-z0-9 '\-]{0,80}$")
+    fontSize: str = Field("", pattern=r"^(?:[0-9.]+(?:px|rem|em|%)|)$")
+    fontWeight: str = Field("", pattern=r"^(?:[1-9]00|normal|bold|)$")
+    color: str = Field("",pattern=r"^(?:#[a-fA-F0-9]{3,8}|)$")
+    textAlign: str = Field("",pattern=r"^(?:left|right|center|justify|)$")
+    letterSpacing: str = Field("",pattern=r"^(?:-?[0-9.]+(?:px|em|rem)|normal|)$")
+    lineHeight: str = Field("",pattern=r"^(?:[0-9.]+|normal|)$")
+    italic: bool = False
+    underline: bool = False
+    textShadow: bool = False
+    textOutline: bool = False
+
+
+TextSlots = dict[Literal["heading","name","message","caption","opening","password","final"], TextStyle]
+
+
 class DownloadPolicy(BaseModel):
     recipients: bool = False
     media_rights: bool = False
@@ -311,6 +328,7 @@ class DownloadPolicy(BaseModel):
 
 
 class EventCreate(BaseModel):
+    typography: TextSlots = Field(default_factory=dict)
     voice_message_url: Optional[str] = None
     download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
     upload_scope: Optional[uuid.UUID] = None
@@ -338,6 +356,7 @@ class EventCreate(BaseModel):
     games_config: Optional[dict] = None
 
 class Event(BaseModel):
+    typography: TextSlots = Field(default_factory=dict)
     voice_message_url: Optional[str] = None
     download_policy: DownloadPolicy = Field(default_factory=DownloadPolicy)
     upload_scope: Optional[uuid.UUID] = None
@@ -369,6 +388,7 @@ class Event(BaseModel):
     view_count: int = 0
 
 class EventUpdate(BaseModel):
+    typography: Optional[TextSlots] = None
     voice_message_url: Optional[str] = None
     download_policy: Optional[DownloadPolicy] = None
     person_name: Optional[str] = None
@@ -700,6 +720,7 @@ async def upload_signature(folder: str = "uploads", scope: Optional[uuid.UUID] =
     ALLOWED = ['photos', 'videos', 'voice', 'songs', 'avatars', 'game_assets']
     if folder not in ALLOWED:
         raise HTTPException(status_code=400, detail="Invalid folder")
+    await storage.register_folder(db,current_user["id"],scope,folder)
     timestamp = int(time.time())
     cloud_folder = f"celebration-qr/{folder}"
     if folder != "avatars":
@@ -755,6 +776,7 @@ async def photo_sticker(scope: Optional[uuid.UUID] = None, file: UploadFile = Fi
     data = await file.read(10 * 1024 * 1024 + 1)
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Sticker processing supports files up to 10 MB.")
+    await storage.register_folder(db,current_user["id"],scope,"stickers")
     cache_id = current_user["id"] + ("/"+str(scope) if scope else "") + "/v1/" + sha256(data).hexdigest()
     async with sticker_workers:
         cached = await db.photo_stickers.find_one({"_id": cache_id})
@@ -820,7 +842,18 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
     doc['expires_at'] = event.expires_at.isoformat()
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
-    await db.events.insert_one(doc)
+    if event.upload_scope:
+        try:
+            await db.upload_scopes.update_one({"_id":current_user["id"]+"/"+str(event.upload_scope),"event_id":{"$exists":False},"retired":{"$ne":True}},
+                {"$set":{"event_id":event.id},"$setOnInsert":{"owner":current_user["id"],"scope":str(event.upload_scope),"created_at":stamp.isoformat()}},upsert=True)
+        except storage.DuplicateKeyError:
+            raise HTTPException(409,"This upload session has already been used.")
+    try:
+        await db.events.insert_one(doc)
+    except Exception:
+        if event.upload_scope and not await db.events.find_one({"id":event.id},{"_id":1}):
+            await db.upload_scopes.update_one({"event_id":event.id},{"$unset":{"event_id":""}})
+        raise
     return event
 
 @api_router.get("/events", response_model=List[Event])
@@ -842,7 +875,8 @@ class EntrancePin(BaseModel):
 
 
 def entrance_metadata(event):
-    return {"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
+    styles={key:value for key,value in (event.get("typography") or {}).items() if key in ("opening","password")}
+    return {**({"typography":styles} if styles else {}),"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
             "locked": bool(event.get("lock_pin")), "hint": event.get("lock_hint") or ""}
 
 
@@ -892,9 +926,7 @@ async def get_event(event_id: str, response: Response):
 async def update_event(event_id: str, input: EventUpdate, current_user=Depends(get_current_user)):
     event_id = safe_event_id(event_id)
     query = {"id": event_id} if current_user["role"] == "admin" else {"id": event_id, "user_id": current_user["id"]}
-    existing = await db.events.find_one(query, {"_id": 0})
-    if not existing:
-        raise HTTPException(status_code=404, detail="Event not found")
+    existing=await storage.active(db,event_id,query)
     update_data = {k: v for k, v in input.model_dump().items() if v is not None}
     if input.photos is not None or input.memory_theme is not None:
         premium = current_user["role"] == "admin" or await is_premium(existing["user_id"])
@@ -1016,7 +1048,8 @@ async def admin_users(current_user=Depends(require_admin)):
     users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(1000)
     result = []
     for u in users:
-        events = await db.events.find({"user_id": u["id"]}, {"_id": 0, "id": 1, "person_name": 1, "occasion_type": 1, "lock_pin": 1, "view_count": 1}).to_list(100)
+        events = await db.events.find({"user_id": u["id"]}, {"created_at":1,"deleting":1,"_id": 0, "id": 1, "person_name": 1, "occasion_type": 1, "lock_pin": 1, "view_count": 1}).to_list(100)
+        events=[event for event in events if not storage.expired(event)]
         premium = await is_premium(u["id"])
         result.append({
             "id": u["id"],
@@ -1370,62 +1403,53 @@ async def test_notification(body: TestNotificationRequest, current_user=Depends(
 
 # Admin stats
 # ─── Celebration Download ────────────────────────────────────────────────────
-class DownloadToken(BaseModel):
-    event_id: str
-    grant: Optional[str] = None  # guest grant for PIN-protected celebrations
+class ExportOptions(BaseModel):
+    wish: str = Field("",max_length=200)
+    confirm_media: bool = False
 
-@api_router.post("/events/{event_id}/download-token")
-@limiter.limit("10/minute")
-async def issue_download_token(event_id: str, body: DownloadToken, request: Request, current_user=Depends(get_optional_user)):
-    """Issue a short-lived signed token that authorises one HTML export.
-    Ownership check: creator (authenticated) OR guest with a valid grant.
-    """
-    event_id = safe_event_id(event_id)
-    event = await storage.active(db, event_id)
 
-    policy = event.get("download_policy") or {}
-    creator_id = event.get("user_id")
+export_workers=asyncio.Semaphore(2)
 
-    # Determine if caller is the creator
-    is_creator = current_user and (current_user.get("role") == "admin" or current_user.get("id") == creator_id)
 
-    # Determine if caller is an authorised recipient
-    is_recipient = False
-    if policy.get("recipients") and body.grant:
+@api_router.post("/events/{event_id}/download")
+@limiter.limit("20/minute")
+async def download_celebration(event_id:str, body:ExportOptions, request:Request, current_user=Depends(get_optional_user)):
+    from celebration_export import make_package
+    from fastapi.responses import FileResponse
+    from starlette.background import BackgroundTask
+    event=await storage.active(db,safe_event_id(event_id))
+    owner=bool(current_user and (current_user["id"]==event["user_id"] or current_user["role"]=="admin"))
+    def authorize(doc):
+        if owner:return
         try:
-            claims = jwt.decode(body.grant, guest_signing_key(event), audience="guest-response", algorithms=[JWT_ALGORITHM])
-            if claims.get("sub") == event_id:
-                is_recipient = True
+            if not (doc.get("download_policy") or {}).get("recipients"):raise JWTError()
+            token=request.headers.get("Authorization","").removeprefix("Bearer ")
+            claims=jwt.decode(token,guest_signing_key(doc),audience="guest-response",algorithms=[JWT_ALGORITHM])
+            if claims.get("sub")!=event_id:raise JWTError()
         except JWTError:
-            pass
-
-    if not is_creator and not is_recipient:
-        raise HTTPException(status_code=403, detail="Download not permitted")
-
-    token = jwt.encode(
-        {"aud": "download", "sub": event_id,
-         "exp": datetime.now(timezone.utc) + timedelta(minutes=30)},
-        JWT_SECRET, algorithm=JWT_ALGORITHM
-    )
-    return {"token": token, "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()}
-
-
-@api_router.get("/events/{event_id}/download")
-async def download_celebration(event_id: str, token: str, response: Response):
-    """Verify the download token and return the celebration data for client-side HTML generation."""
-    event_id = safe_event_id(event_id)
+            raise HTTPException(403,"The creator has not granted this download.")
+    authorize(event)
+    wishes=[]
+    if owner:
+        async for row in db.event_responses.find({"event_id":event_id},{"wish":1}):
+            if row.get("wish"):wishes.append(row["wish"])
+    elif body.wish:wishes.append(body.wish)
+    async with export_workers:
+        try:
+            path=await asyncio.to_thread(make_package,event,wishes,owner and body.confirm_media)
+        except HTTPException:raise
+        except Exception as exc:
+            logger.warning("Offline export unavailable: %s",type(exc).__name__)
+            raise HTTPException(503,"An asset could not be packaged. Check the uploaded media and try again.")
     try:
-        claims = jwt.decode(token, JWT_SECRET, audience="download", algorithms=[JWT_ALGORITHM])
-        if claims.get("sub") != event_id:
-            raise JWTError("Wrong celebration")
-    except JWTError:
-        raise HTTPException(status_code=403, detail="Invalid or expired download token")
-
-    event = await storage.active(db, event_id)
-    response.headers["Cache-Control"] = "no-store"
-    # Strip server-only fields before sending to client
-    safe = {k: v for k, v in event.items() if k not in {"_id", "lock_pin", "user_id", "deleting"}}
-    return safe
+        current=await storage.active(db,event_id)
+        authorize(current)
+        if current.get("updated_at")!=event.get("updated_at"):raise HTTPException(409,"Celebration changed. Download again.")
+        return FileResponse(path,filename="Celebration.zip",media_type="application/zip",
+            headers={"Cache-Control":"no-store"},background=BackgroundTask(path.unlink,missing_ok=True))
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
 
 
 @api_router.get("/admin/celebration-storage")
@@ -1665,7 +1689,10 @@ app.add_middleware(
 async def startup():
     async def sweep():
         while True:
-            try: await storage.maintenance(db)
+            try:
+                from celebration_export import sweep_temporary
+                await asyncio.to_thread(sweep_temporary)
+                await storage.maintenance(db)
             except Exception: logger.exception("Celebration maintenance failed")
             await asyncio.sleep(600)
     app.state.retention_worker=asyncio.create_task(sweep())

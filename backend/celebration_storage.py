@@ -1,4 +1,4 @@
-﻿"""Retention, media identity and durable cleanup for celebration-owned assets."""
+"""Retention, media identity and durable cleanup for celebration-owned assets."""
 import asyncio
 import hashlib
 import os
@@ -62,7 +62,9 @@ def media_slots(event):
             yield item, "image_url"
     for game in (event.get("games_config") or {}).values():
         if isinstance(game, dict):
-            images = (game.get("settings") or {}).get("photos") or []
+            settings=game.get("settings") or {}
+            if settings.get("reward_image"):yield settings,"reward_image"
+            images = settings.get("photos") or []
             for i, url in enumerate(images):
                 if isinstance(url,str) and url:
                     yield images, i
@@ -100,12 +102,51 @@ async def enqueue(db, event):
             **item, "event_id":event["id"], "state":"pending", "bytes":0, "attempts":0}}, upsert=True)
 
 
+async def register_folder(db,owner,scope,folder):
+    if not scope or folder not in FOLDERS:return
+    key=owner+"/"+str(scope)
+    try:
+        await db.upload_scopes.update_one({"_id":key,"retired":{"$ne":True}},
+            {"$setOnInsert":{"created_at":now().isoformat(),"owner":owner,"scope":str(scope)},
+             "$addToSet":{"folders":folder}},upsert=True)
+    except DuplicateKeyError:
+        raise HTTPException(410,"This upload folder has expired.")
+
+
+async def inventory(db):
+    # Signed direct uploads may have been removed in the wizard before publishing.
+    cutoff=(now()-LIFETIME).isoformat()
+    async for record in db.upload_scopes.find({"$or":[{"retired":True},{"event_id":{"$exists":False},"created_at":{"$lt":cutoff}}]}):
+        if record.get("inventoried"):continue
+        try:
+            for folder in record.get("folders",[]):
+                kind="video" if folder in ("videos","songs","voice") else "image"
+                prefix=f'celebration-qr/{folder}/{record["owner"]}/{record["scope"]}/'
+                cursor=None
+                while True:
+                    opts={"type":"upload","resource_type":kind,"prefix":prefix,"max_results":100}
+                    if cursor:opts["next_cursor"]=cursor
+                    page=await asyncio.to_thread(cloudinary.api.resources,**opts)
+                    for obj in page["resources"]:
+                        public_id=obj["public_id"]
+                        if public_id.startswith(prefix):
+                            await db.expiration_assets.update_one({"_id":kind+":"+public_id},{"$setOnInsert":{
+                                "public_id":public_id,"type":kind,"event_id":record.get("event_id"),"bytes":obj.get("bytes",0),
+                                "state":"pending","attempts":0}},upsert=True)
+                    cursor=page.get("next_cursor")
+                    if not cursor:break
+            await db.upload_scopes.update_one({"_id":record["_id"]},{"$set":{"retired":True,"inventoried":True},"$unset":{"error":""}})
+        except Exception as exc:
+            await db.upload_scopes.update_one({"_id":record["_id"]},{"$set":{"error":type(exc).__name__},"$inc":{"failures":1}})
+
+
 async def retire(db,event, reason="expired"):
     # Persist the manifest before removing the only copy of a legacy URL.
     await db.events.update_one({"id":event["id"]},{"$set":{"deleting":True}})
     current = await db.events.find_one({"id":event["id"]})
     if current:
         await enqueue(db,current)
+    await db.upload_scopes.update_many({"event_id":event["id"]},{"$set":{"retired":True}})
     if reason=="expired":
         await db.expired_celebrations.update_one({"_id":event["id"]},{"$setOnInsert":{
             "expired_at":deadline(event).isoformat()}},upsert=True)
@@ -119,7 +160,7 @@ async def referenced(db,item):
     # Match the canonical public ID across URL versions and file extensions.
     pattern = "/" + re.escape(item["public_id"]) + r"\.[A-Za-z0-9]+$"
     ref = {"$regex":pattern}
-    fields = (*ROOT_MEDIA, "photos.url", "photos.sticker_url", "timeline.image_url", "games_config.memory_match.settings.photos")
+    fields = (*ROOT_MEDIA, "photos.url", "photos.sticker_url", "timeline.image_url", "games_config.memory_match.settings.photos","games_config.lucky_gift.settings.reward_image")
     if await db.events.find_one({"$or":[{k:ref} for k in fields]},{"_id":1}):
         return True
     return bool(await db.users.find_one({"avatar_url":ref},{"_id":1}))
@@ -174,6 +215,7 @@ async def maintenance(db):
                 "title":"Celebration expires within "+("24 hours" if threshold==1 else f"{threshold} days"),
                 "message":"Your beautiful memories deserve to stay forever. Download your celebration to keep it permanently.",
                 "link":"/dashboard#event-"+event["id"],"type":"expiration","is_read":False,"created_at":clock.isoformat()}},upsert=True)
+    await inventory(db)
     async for item in db.expiration_assets.find({"state":{"$ne":"deleted"},"$or":[{"retry_at":{"$exists":False}},{"retry_at":{"$lte":clock.isoformat()}}]}):
         lease=uuid.uuid4().hex
         claimed=await db.expiration_assets.find_one_and_update({"_id":item["_id"],"state":{"$ne":"deleted"},

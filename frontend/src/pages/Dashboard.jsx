@@ -14,7 +14,7 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { format, formatDistanceToNow, differenceInDays, parseISO } from 'date-fns';
+import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import axios from 'axios';
 import { QRCodeSVG } from 'qrcode.react';
 import { getTheme } from '@/lib/themes';
@@ -94,6 +94,7 @@ const NotificationDrawer = ({ open, onClose, token }) => {
                 <div>
                   <p className={`text-sm font-medium ${n.is_read ? 'text-[#94A3B8]' : 'text-white'}`}>{n.title}</p>
                   <p className="text-xs text-[#94A3B8] mt-0.5">{n.message}</p>
+                  {n.type==="expiration" && <a className="underline" href={n.link} onClick={onClose}>View celebration</a>}
                   <p className="text-xs text-[#94A3B8]/60 mt-1">
                     {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
                   </p>
@@ -138,6 +139,18 @@ const Dashboard = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [savingPolicy,setSavingPolicy]=useState(false);
+  async function changeDownloadPolicy(key,checked){
+    if(savingPolicy)return;
+    setSavingPolicy(true);
+    try{
+      const {data}=await axios.put(API+'/events/'+selectedEvent.id,{download_policy:{...selectedEvent.download_policy,[key]:checked}},
+        {headers:{Authorization:'Bearer '+token}});
+      setSelectedEvent(data);setEvents(rows=>rows.map(e=>e.id===data.id?data:e));
+    }catch{toast.error('Could not save download permissions.');}
+    finally{setSavingPolicy(false);}
+  }
+
   const [showQRModal, setShowQRModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [eventToDelete, setEventToDelete] = useState(null);
@@ -234,7 +247,7 @@ const Dashboard = () => {
       const deadline = event.expires_at
         ? expiresAt
         : new Date(expiresAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-      const daysLeft = differenceInDays(deadline, new Date());
+      const daysLeft = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
       return { deadline, daysLeft };
     } catch { return null; }
   };
@@ -357,7 +370,7 @@ const Dashboard = () => {
               const theme = getTheme(event.theme);
               return (
                 <motion.div
-                  key={event.id}
+                  key={event.id} id={'event-'+event.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
@@ -378,6 +391,7 @@ const Dashboard = () => {
                   </div>
 
                   <div className="p-4">
+                    <CelebrationDownload event={event} token={token} owner/>
                     <div className="flex items-center gap-2 text-[#94A3B8] text-sm mb-2">
                       <Calendar className="w-4 h-4" />
                       <span>{format(new Date(event.event_date), 'PPP')}</span>
@@ -495,7 +509,11 @@ const Dashboard = () => {
                   </Button>
                 </div>
                 <div className="w-full pt-2 border-t border-white/10">
-                  <CelebrationDownload event={selectedEvent} token={token} wish={null} />
+                  <details><summary>Download permissions</summary>
+                    {[['recipients','Allow recipient downloads'],['media_rights','I can redistribute the uploaded photos and video'],['include_audio','Include audio I can redistribute']].map(([key,label])=><label key={key} className="flex gap-2 my-2 text-sm">
+                      <input type="checkbox" disabled={savingPolicy} checked={!!selectedEvent.download_policy?.[key]} onChange={e=>changeDownloadPolicy(key,e.target.checked)}/>{label}</label>)}
+                  </details>
+                  <CelebrationDownload event={selectedEvent} token={token} owner />
                 </div>
               </div>
             )}

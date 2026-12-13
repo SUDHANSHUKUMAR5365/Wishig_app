@@ -167,29 +167,19 @@ export function buildGoogleFontsUrl(families) {
 
 // ─── Lazy-load a single font family via a <link> tag ─────────────────────────
 const _loaded = new Set();
+export function fontSlug(family) {
+  return family.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
+}
 export function loadFont(family) {
-  if (!family || _loaded.has(family)) return;
+  if (!getFontByFamily(family) || _loaded.has(family)) return;
   _loaded.add(family);
-  const url = buildGoogleFontsUrl([family]);
-  if (!url) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = url;
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href=(window.CELEBRATION?'./':(process.env.PUBLIC_URL || '')+'/')+'fonts/'+fontSlug(family)+'/font.css';
+  link.onerror=()=>{_loaded.delete(family);link.remove();};
   document.head.appendChild(link);
 }
-
-// ─── Load multiple fonts at once (batched into one request) ──────────────────
-export function loadFonts(families) {
-  const toLoad = [...new Set(families)].filter(f => f && !_loaded.has(f));
-  if (toLoad.length === 0) return;
-  toLoad.forEach(f => _loaded.add(f));
-  const url = buildGoogleFontsUrl(toLoad);
-  if (!url) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = url;
-  document.head.appendChild(link);
-}
+export function loadFonts(families){families.forEach(loadFont);}
 
 // ─── Get font object by family name ──────────────────────────────────────────
 export function getFontByFamily(family) {

@@ -1,3 +1,4 @@
+import {CaptionStyle} from './scrapbook/PhotoComposition';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { AlbumHeading } from './scrapbook/Album';
@@ -10,7 +11,7 @@ const galleries = {diary:lazy(()=>import('./scrapbook/Diary')), cinematic:galler
   letters:gallery('Letters'), polaroid:gallery('PrintStack'), gift:gallery('Parcel'), movie:gallery('Premiere'),
   universe:gallery('Constellation'), museum:gallery('Museum')};
 
-export default function MemoryScene({styleId,theme,photos=[],name,onComplete}) {
+export default function MemoryScene({styleId,theme,photos=[],name,captionStyle,onComplete}) {
   const [finished,finish]=useState(false);
   const scenes=useMemo(()=>composeAlbum(styleId,photos),[styleId,photos]);
   const complete=useRef(onComplete);
@@ -21,16 +22,16 @@ export default function MemoryScene({styleId,theme,photos=[],name,onComplete}) {
   const done=()=>{if(!finished){finish(true);complete.current();}};
   return <section className={'scrapbook album-'+styleId} style={albumVars(styleId,theme)}>
     <AlbumHeading id={styleId} name={name}/>
-    <Suspense fallback={<p role="status">Opening album…</p>}><Gallery photos={scenes} name={name} finish={done} onComplete={done}/></Suspense>
+    <CaptionStyle.Provider value={captionStyle}><Suspense fallback={<p role="status">Opening album…</p>}><Gallery photos={scenes} name={name} finish={done} onComplete={done}/></Suspense></CaptionStyle.Provider>
     <div className="album-end">{finished && <span><Check size={15}/> Album complete</span>}
       <details><summary><Download size={14}/> Download photos</summary>
         {photos.map((p,i)=><a href={p.url} target="_blank" rel="noreferrer" download key={i}>{p.caption || 'Photo '+(i+1)}</a>)}</details></div>
   </section>;
 }
 
-export function MemoryNote({styleId,theme,children}) {
+export function MemoryNote({styleId,theme,textStyle,children}) {
   return <article className={'scrap-note note-'+styleId} style={albumVars(styleId,theme)}>
     <div className="note-sheet"><img className="note-keepsake" src={art(styleId,'keepsake.webp')} alt=""/>
-      <h3>{memoryThemes[styleId].note}</h3><p>{children}</p></div>
+      <h3>{memoryThemes[styleId].note}</h3><p style={textStyle}>{children}</p></div>
   </article>;
 }
