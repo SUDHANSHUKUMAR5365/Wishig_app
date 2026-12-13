@@ -2,8 +2,43 @@ import { useState, useCallback } from 'react';
 import { Download, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { buildGoogleFontsUrl } from '@/lib/fonts';
+import { resolveTypography, TYPOGRAPHY_SLOTS } from '@/lib/typography';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+// ─── Collect only the font families actually used in this event ─────────────────
+function collectUsedFonts(event) {
+  const typo = event?.typography || {};
+  const themeId = event?.theme || 'royal_gold';
+  const families = new Set();
+  TYPOGRAPHY_SLOTS.forEach(slot => {
+    const r = resolveTypography(slot.id, typo, themeId);
+    if (r.fontFamily) families.add(r.fontFamily);
+  });
+  return [...families];
+}
+
+// ─── Build per-slot CSS from event typography ───────────────────────────────────
+function buildSlotCss(event) {
+  const typo = event?.typography || {};
+  const themeId = event?.theme || 'royal_gold';
+  return TYPOGRAPHY_SLOTS.map(slot => {
+    const r = resolveTypography(slot.id, typo, themeId);
+    const rules = [
+      r.fontFamily && `font-family:'${r.fontFamily}',sans-serif`,
+      r.fontSize   && `font-size:${r.fontSize}`,
+      r.fontWeight && `font-weight:${r.fontWeight}`,
+      r.color      && `color:${r.color}`,
+      r.textAlign  && `text-align:${r.textAlign}`,
+      r.letterSpacing && `letter-spacing:${r.letterSpacing}`,
+      r.lineHeight    && `line-height:${r.lineHeight}`,
+      r.italic     && 'font-style:italic',
+      r.underline  && 'text-decoration:underline',
+    ].filter(Boolean).join(';');
+    return `.typo-${slot.id}{${rules}}`;
+  }).join('\n  ');
+}
 
 // ─── Fetch a URL and return a base64 data-URI ─────────────────────────────────
 async function toDataUri(url, onProgress) {
@@ -91,7 +126,7 @@ function buildOfflineHtml(event, mediaMap, wish) {
   const noteHtml = note ? `
     <section class="section">
       <h2 class="section-title">💝 A Message For You</h2>
-      <div class="love-letter">${note.replace(/\n/g, '<br/>')}</div>
+      <div class="love-letter typo-message">${note.replace(/\n/g, '<br/>')}</div>
     </section>` : '';
 
   // Wish HTML
@@ -117,23 +152,29 @@ function buildOfflineHtml(event, mediaMap, wish) {
 
   const exportDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
+  // Font link — only the fonts actually used in this event
+  const fontUrl = buildGoogleFontsUrl(collectUsedFonts(event));
+  const fontLink = fontUrl ? `<link rel="stylesheet" href="${fontUrl}"/>` : '';
+  const slotCss = buildSlotCss(event);
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>${occasion}, ${personName}! — Celebration QR</title>
+${fontLink}
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Segoe UI',system-ui,sans-serif;background:#0A0F1F;color:#fff;min-height:100vh;padding:0 0 60px}
   .hero{text-align:center;padding:60px 20px 40px;background:linear-gradient(135deg,#0A0F1F,#131B2F)}
-  .hero h1{font-size:clamp(2rem,6vw,3.5rem);color:#D4AF37;margin-bottom:8px;font-family:Georgia,serif}
+  .hero h1{font-size:clamp(2rem,6vw,3.5rem);color:#D4AF37;margin-bottom:8px;}
   .hero h2{font-size:clamp(1.4rem,4vw,2.2rem);color:#fff;opacity:.9}
   .hero .meta{margin-top:16px;color:#94A3B8;font-size:.85rem}
   .offline-badge{display:inline-block;margin-top:12px;padding:4px 14px;border-radius:20px;background:#D4AF37;color:#0A0F1F;font-size:.75rem;font-weight:700;letter-spacing:.05em}
   .music-bar{position:sticky;top:0;z-index:100;background:#131B2F;border-bottom:1px solid #D4AF37;padding:10px 20px;font-size:.85rem;color:#D4AF37;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .section{max-width:900px;margin:40px auto;padding:0 20px}
-  .section-title{font-size:1.3rem;color:#D4AF37;margin-bottom:20px;font-family:Georgia,serif}
+  .section-title{font-size:1.3rem;color:#D4AF37;margin-bottom:20px;}
   .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
   .photo-card{background:#131B2F;border-radius:12px;overflow:hidden;border:1px solid rgba(212,175,55,.2)}
   .photo-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
@@ -142,18 +183,20 @@ function buildOfflineHtml(event, mediaMap, wish) {
   .scratch-card{background:linear-gradient(135deg,#D4AF37,#B8860B);border-radius:12px;padding:20px;text-align:center}
   .card-front{font-size:.8rem;color:rgba(0,0,0,.6);margin-bottom:8px;font-style:italic}
   .card-back{font-size:1rem;color:#0A0F1F;font-weight:600;line-height:1.4}
-  .love-letter{background:#131B2F;border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:28px;font-size:1.05rem;line-height:1.8;color:#e2e8f0;font-family:Georgia,serif;transform:rotate(-.5deg)}
-  .wish-box{background:linear-gradient(135deg,rgba(212,175,55,.15),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:24px;font-size:1.2rem;font-family:Georgia,serif;color:#D4AF37;text-align:center;font-style:italic}
+  .love-letter{background:#131B2F;border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:28px;font-size:1.05rem;line-height:1.8;color:#e2e8f0;transform:rotate(-.5deg)}
+  .wish-box{background:linear-gradient(135deg,rgba(212,175,55,.15),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:24px;font-size:1.2rem;color:#D4AF37;text-align:center;font-style:italic}
   .video-player{width:100%;border-radius:12px;max-height:480px;background:#000}
   .footer{text-align:center;padding:40px 20px 20px;color:#475569;font-size:.8rem}
   .footer a{color:#D4AF37;text-decoration:none}
   @media(max-width:480px){.photo-grid{grid-template-columns:repeat(2,1fr)}.cards-grid{grid-template-columns:1fr}}
+  /* Per-slot typography from creator's settings */
+  ${slotCss}
 </style>
 </head>
 <body>
 <div class="hero">
-  <h1>${occasion}</h1>
-  <h2>${personName}!</h2>
+  <h1 class="typo-heading">${occasion}</h1>
+  <h2 class="typo-name">${personName}!</h2>
   <p class="meta">Memory Theme: ${memoryTheme} · Theme: ${theme}</p>
   <span class="offline-badge">📥 Offline Copy — Downloaded ${exportDate}</span>
 </div>

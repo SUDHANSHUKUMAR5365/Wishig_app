@@ -20,6 +20,8 @@ import { getTheme, getThemesByCategory, FREE_GAMES } from '@/lib/themes';
 import { QRCodeSVG } from 'qrcode.react';
 import axios from 'axios';
 import { useAuth } from '@/lib/auth';
+import TypographyPanel from '@/components/TypographyPanel';
+import { Type } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const APP_URL = process.env.REACT_APP_FRONTEND_URL || window.location.origin;
@@ -532,6 +534,7 @@ const steps = [
   { id: 8, title: 'Memory Theme', icon: Image },
   { id: 9, title: 'Colors', icon: Palette },
   { id: 10, title: 'Games', icon: Gamepad2 },
+  { id: 11, title: 'Typography', icon: Type },
 ];
 
 const occasionTypes = [
@@ -584,6 +587,7 @@ const CreateEvent = () => {
     lock_hint: '',
     games_config: defaultGamesConfig(),
     download_policy: { recipients: false, media_rights: false, include_audio: false },
+    typography: {},
   });
 
   const generatePin = () => {
@@ -770,6 +774,7 @@ const CreateEvent = () => {
 
   const nextStep = () => { if (currentStep < steps.length) setCurrentStep(s => s + 1); };
   const prevStep = () => { if (currentStep > 1) setCurrentStep(s => s - 1); };
+  const isLastStep = currentStep === steps.length;
 
   const renderStepContent = () => {
     switch (currentStep) {
@@ -1105,6 +1110,19 @@ const CreateEvent = () => {
           />
         );
 
+      case 11:
+        return (
+          <div className="space-y-4">
+            <p className="text-[#94A3B8] text-sm">Customise fonts and text styles for every part of your celebration. Changes apply instantly.</p>
+            <TypographyPanel
+              typography={formData.typography}
+              themeId={formData.theme}
+              previewText={formData.person_name || formData.special_note || undefined}
+              onChange={typo => setFormData(prev => ({ ...prev, typography: typo }))}
+            />
+          </div>
+        );
+
       default:
         return null;
     }
@@ -1185,7 +1203,7 @@ const CreateEvent = () => {
           <Button onClick={prevStep} disabled={currentStep === 1} variant="outline" className="border-white/10 text-white hover:bg-white/5 disabled:opacity-50" data-testid="prev-step-btn">
             <ChevronLeft className="w-5 h-5 mr-2" /> Previous
           </Button>
-          {currentStep === steps.length ? (
+          {isLastStep ? (
             <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos} className="btn-gold px-8" data-testid="create-event-btn">
               {isSubmitting ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Creating...</> : <>Create Celebration <Sparkles className="w-5 h-5 ml-2" /></>}
             </Button>
