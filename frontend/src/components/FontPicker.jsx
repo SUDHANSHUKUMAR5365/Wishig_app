@@ -20,7 +20,7 @@ const RECOMMENDED_IDS = new Set([
 
 // ─── FontRow — renders one font name in its own typeface ─────────────────────
 const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText }) => {
-  const preview = previewText || font.name;
+  const preview = previewText || 'Celebrate every moment';
 
   return (
     <div
@@ -40,15 +40,11 @@ const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText
         </div>
 
         {/* Font name rendered in its own typeface */}
-        <span
-          className="text-base truncate transition-opacity"
-          style={{
-            fontFamily: `'${font.family}', sans-serif`,
-            color: selected ? '#D4AF37' : '#e2e8f0',
-            fontSize: '1.05rem',
-          }}
-        >
-          {preview}
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs text-[#94A3B8] truncate">{font.name}</span>
+          <span className="block text-lg leading-snug truncate" style={{fontFamily:`'${font.family}',sans-serif`,color:selected?'#D4AF37':'#f8fafc'}}>
+            {preview}
+          </span>
         </span>
       </div>
 
@@ -73,9 +69,12 @@ export default function FontPicker({ value, onChange, previewText, className = '
   const [activeTab, setActiveTab] = useState('all'); // all | recent | favourites | recommended
   const [favourites, setFavourites] = useState(() => getFavouriteFonts());
   const [recents, setRecents] = useState(() => getRecentFonts());
+  const [fontsReady, setFontsReady] = useState(false);
 
   useEffect(() => {
-    loadFonts(UNIQUE_FONTS.map(font => font.family));
+    let active=true;
+    loadFonts(UNIQUE_FONTS.map(font => font.family)).finally(()=>{if(active)setFontsReady(true);});
+    return ()=>{active=false;};
   }, []);
 
   const handleSelect = useCallback((font) => {
@@ -188,7 +187,9 @@ export default function FontPicker({ value, onChange, previewText, className = '
 
       {/* Font list */}
       <div className="px-2 pb-2">
-        {displayedFonts.length === 0 ? (
+        {!fontsReady ? (
+          <p className="text-center text-[#94A3B8] text-sm py-8" role="status">Loading font previews…</p>
+        ) : displayedFonts.length === 0 ? (
           <p className="text-center text-[#94A3B8] text-sm py-8">
             {activeTab === 'recent' ? 'No recently used fonts yet.' :
              activeTab === 'favourites' ? 'No saved fonts yet. Tap ♥ to save.' :
