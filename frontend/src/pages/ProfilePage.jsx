@@ -66,6 +66,7 @@ const ProfilePage = () => {
       fd.append('timestamp', sig.timestamp);
       fd.append('signature', sig.signature);
       fd.append('folder', sig.folder);
+      if(sig.allowed_formats)fd.append('allowed_formats',sig.allowed_formats);
       const { data } = await axios.post(
         `https://api.cloudinary.com/v1_1/${sig.cloud_name}/image/upload`,
         fd
