@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { art } from '@/components/scrapbook/materials';
 import { memoryThemes } from '@/lib/memoryThemes';
-import { getTheme, getThemesByCategory, FREE_GAMES } from '@/lib/themes';
+import { FREE_GAMES } from '@/lib/themes';
 import { QRCodeSVG } from 'qrcode.react';
 import axios from 'axios';
 import { useAuth } from '@/lib/auth';
@@ -1103,19 +1103,7 @@ const CreateEvent = () => {
           </button>)}
         </div>{formData.photos.length>0 && <details className="album-preview mt-5"><summary className="text-white cursor-pointer">Preview your photo album</summary><MemoryScene key={formData.memory_theme} styleId={formData.memory_theme} theme={resolveCelebration(formData)} photos={formData.photos} name={formData.person_name} onComplete={()=>{}}/></details>}</>;
       case 9: {
-        const design = memoryThemes[formData.memory_theme];
-        const groups = [
-          ['Recommended for ' + design.name, design.colors.map(getTheme)],
-          ...['boys','girls','anniversary'].map(category => [category[0].toUpperCase()+category.slice(1), getThemesByCategory(category)])
-        ];
-        return <div className="space-y-6"><CelebrationStudio event={formData} update={setFormData}/>{groups.map(([label, palettes]) => <section key={label}>
-          <h3 className="text-white mb-3">{label}</h3><div className="grid grid-cols-2 gap-2">{palettes.map(palette =>
-            <button key={palette.id} type="button" aria-pressed={(formData.theme === 'auto' ? design.colors[0] : formData.theme) === palette.id}
-              onClick={() => setFormData(prev => ({ ...prev, theme: palette.id }))}
-              className="flex gap-2 items-center text-left rounded-lg p-3 border border-white/15 aria-pressed:border-yellow-400 text-white">
-              <span className="flex shrink-0">{[palette.colors.primary,palette.colors.secondary].map((c,i) => <i key={i} className="rounded-full w-4 h-4" style={{background:c}}/>)}</span>
-              {palette.name}{(formData.theme === 'auto' ? design.colors[0] : formData.theme) === palette.id && <Check size={14}/>}
-            </button>)}</div></section>)}</div>;
+        return <CelebrationStudio event={formData} update={setFormData}/>;
       }
       case 10:
         return (

@@ -330,13 +330,14 @@ class DownloadPolicy(BaseModel):
 
 
 HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
-ColorOverrides = dict[Literal["primary","secondary","accent","background","heading","text","decoration","button","border","frosting","candle","particle","lighting"], HexColor]
+ColorOverrides = dict[Literal["primary","secondary","accent","background","heading","text","caption","decoration","button","border","frosting","candle","particle","lighting","ambientLighting","glow","cakeDecoration","atmosphere"], HexColor]
 
 class CakeSettings(BaseModel):
     design: Optional[Literal["botanical","rose","berry","ribbon","gilded","celestial","chocolate","gala","noir"]] = None
     color: Optional[HexColor] = None
     candles: int = Field(5, ge=1, le=12)
     stand: Optional[Literal["porcelain","brass","glass"]] = None
+    standColor: Optional[HexColor] = None
     decoration: Literal["signature","flowers","berries","chocolate","stars","ribbon"] = "signature"
     cut: Literal["serve","slow"] = "serve"
     message: str = Field("", max_length=120)

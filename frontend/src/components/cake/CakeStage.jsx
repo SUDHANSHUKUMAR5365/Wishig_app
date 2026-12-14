@@ -5,7 +5,7 @@ import {PerspectiveCamera} from '@react-three/drei/core/PerspectiveCamera';
 import {gsap} from 'gsap';
 import {loadPastry,modelUrl,sculpture} from './sculpture';
 
-function Candle({index,count,height,lit,phase,onTap,color,still,smoke,glow}) {
+function Candle({index,count,height,lit,phase,onTap,color,flameColor,still,smoke,glow}) {
   const fire=useRef(),wisp=useRef(),light=useRef();
   const angle=index*2.39996,radius=count===1?0:.34*Math.sqrt((index+.5)/count);
   useFrame(({clock},dt)=>{
@@ -21,10 +21,10 @@ function Candle({index,count,height,lit,phase,onTap,color,still,smoke,glow}) {
     {Array.from({length:5},(_,i)=><mesh key={i} position-y={.048+i*.053} rotation={[Math.PI/2,.14,0]}><torusGeometry args={[.026,.0035,5,14]}/><meshStandardMaterial color="#f9ddac"/></mesh>)}
     <mesh position-y={.334}><cylinderGeometry args={[.004,.004,.035,6]}/><meshBasicMaterial color="#453124"/></mesh>
     <group ref={fire} position-y={.35} scale={0}>
-      <sprite scale={[.19,.22,1]} position-y={.045}><spriteMaterial map={glow} color="#ffb45b" transparent depthWrite={false} opacity={.48}/></sprite>
-      <mesh position-y={.035} scale={[.025,.062,.025]}><sphereGeometry args={[1,12,12]}/><meshBasicMaterial color="#ffae3c"/></mesh>
+      <sprite scale={[.19,.22,1]} position-y={.045}><spriteMaterial map={glow} color={flameColor} transparent depthWrite={false} opacity={.48}/></sprite>
+      <mesh position-y={.035} scale={[.025,.062,.025]}><sphereGeometry args={[1,12,12]}/><meshBasicMaterial color={flameColor}/></mesh>
       <mesh position={[0,.019,.012]} scale={[.015,.031,.017]}><sphereGeometry args={[1,10,10]}/><meshBasicMaterial color="#fff3bb"/></mesh>
-      {index<3 && <pointLight ref={light} color="#ff9c44" distance={1.15} decay={1}/>}
+      {index<3 && <pointLight ref={light} color={flameColor} distance={1.15} decay={1}/>}
     </group>
     <mesh visible={smoke} ref={wisp} scale={[.012,.078,.011]}><sphereGeometry args={[1,8,8]}/><meshBasicMaterial color="#cabeb0" transparent depthWrite={false} opacity={0}/></mesh>
     <mesh position-y={.23}><cylinderGeometry args={[.06,.06,.5,8]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
@@ -48,7 +48,11 @@ function AdaptiveResolution({onSlow,onUnusable}){
 function SetPiece({shapes,cake,colors,phase,lost,onTap,still,weak,onReady}){
   const camera=useRef(),knife=useRef(),sweep=useRef(),keyLight=useRef();
   const {size}=useThree(), portrait=size.width/size.height<1.15;
-  const model=useMemo(()=>sculpture(shapes,cake,colors),[shapes,cake,colors]);
+  // Material colors are updated in place below; rebuilding the sculpture here would restart the cake scene.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const model=useMemo(()=>sculpture(shapes,cake,colors),[shapes,cake.design,cake.decoration,cake.stand]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(()=>{model.updateColors(cake,colors);},[model,cake.color,cake.standColor,colors.frosting,colors.cakeDecoration]);
   const glow=useMemo(()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=32;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(16,16,0,16,16,16);gradient.addColorStop(0,'#fff');gradient.addColorStop(.24,'#ffffff80');gradient.addColorStop(1,'#fff0');ctx.fillStyle=gradient;ctx.fillRect(0,0,32,32);return new T.CanvasTexture(canvas);},[]);
   useEffect(()=>()=>glow.dispose(),[glow]);
   useEffect(()=>{onReady();},[onReady]);
@@ -84,11 +88,11 @@ function SetPiece({shapes,cake,colors,phase,lost,onTap,still,weak,onReady}){
   const dots=useMemo(()=>Float32Array.from({length:108},(_,i)=>i%3===0?Math.sin(i*83)*3:i%3===1?.35+Math.abs(Math.sin(i*7))*2:-1.8+Math.cos(i*11)*1.2),[]);
   return <>
     <PerspectiveCamera ref={camera} makeDefault fov={portrait?42:35} near={.1} far={25} position={[.45,1.9,3.9]}/>
-    <hemisphereLight args={['#fff6e9','#96756b',1.35]}/>
+    <hemisphereLight args={[colors.ambientLighting,'#96756b',1.35]}/>
     <directionalLight ref={keyLight} position={[-2.5,4,3]} color={colors.lighting} intensity={3.1} castShadow={!weak} shadow-mapSize={[1024,1024]} shadow-bias={-.001} shadow-normalBias={.012} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2} shadow-camera-bottom={-2} shadow-radius={3}/>
-    <directionalLight position={[2,2,-2]} color="#ffe0ab" intensity={2.5}/>
+    <directionalLight position={[2,2,-2]} color={colors.ambientLighting} intensity={2.5}/>
     <group ref={sweep}><primitive object={model.root}/>
-    {Array.from({length:cake.candles},(_,i)=><Candle key={i} index={i} count={cake.candles} height={model.top} glow={glow} phase={phase} lit={!lost.includes(i)} smoke={lost.includes(i)&&phase!=='final'&&phase!=='cut'} onTap={onTap} color={colors.candle} still={still}/>)}</group>
+    {Array.from({length:cake.candles},(_,i)=><Candle key={i} index={i} count={cake.candles} height={model.top} glow={glow} phase={phase} lit={!lost.includes(i)} smoke={lost.includes(i)&&phase!=='final'&&phase!=='cut'} onTap={onTap} color={colors.candle} flameColor={colors.glow} still={still}/>)}</group>
     <group ref={knife} visible={false}>
       <mesh position={[-.18,0,0]} rotation-z={-.065} scale={[.57,.088,.014]}><sphereGeometry args={[1,26,10]}/><meshStandardMaterial color="#c7ccd1" metalness={.5} roughness={.21}/></mesh>
       <mesh position-x={.52} scale={[.22,.053,.041]}><sphereGeometry args={[1,18,10]}/><meshStandardMaterial color="#543628"/></mesh>
@@ -98,13 +102,14 @@ function SetPiece({shapes,cake,colors,phase,lost,onTap,still,weak,onReady}){
     <points><bufferGeometry><bufferAttribute attach="attributes-position" args={[dots,3]}/></bufferGeometry><pointsMaterial color={colors.particle} size={.012} transparent opacity={.52}/></points>
   </>;
 }
-export default function CakeStage({onFail,...props}){
-  const [shapes,setShapes]=useState(null),[visible,setVisible]=useState(!document.hidden);
+export default function CakeStage({onFail,active=true,...props}){
+  const [shapes,setShapes]=useState(null),[visible,setVisible]=useState(active&&!document.hidden);
   const [weak,setWeak]=useState(()=>(navigator.hardwareConcurrency||4)<=4);
   useEffect(()=>{let alive=true,geometries;loadPastry(modelUrl).then(g=>{geometries=g;if(alive)setShapes(g);else Object.values(g).forEach(v=>v.dispose())}).catch(onFail);
-    const update=()=>setVisible(!document.hidden);document.addEventListener('visibilitychange',update);
-    return ()=>{alive=false;document.removeEventListener('visibilitychange',update);if(geometries)Object.values(geometries).forEach(v=>v.dispose())};
+    return ()=>{alive=false;if(geometries)Object.values(geometries).forEach(v=>v.dispose())};
   },[onFail]);
+  useEffect(()=>{const update=()=>setVisible(active&&!document.hidden);document.addEventListener('visibilitychange',update);return()=>document.removeEventListener('visibilitychange',update)},[active]);
+  useEffect(()=>setVisible(active&&!document.hidden),[active]);
   const [available]=useState(()=>{
     try { const probe=document.createElement('canvas').getContext('webgl2');
       if(!probe)return false;

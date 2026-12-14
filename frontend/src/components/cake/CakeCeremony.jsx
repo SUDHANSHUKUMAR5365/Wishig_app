@@ -28,11 +28,11 @@ function Illustration({cake,colors,lost,onTap,phase}){
   </svg>;
 }
 const noop=()=>{};
-export function CakePreview({event,colors,cake}){
+export function CakePreview({event,colors,cake,active=true}){
   const [failed,fail]=useState(false),onFail=useCallback(()=>fail(true),[]);
   const alt=<Illustration {...{cake,colors}} phase="wish" lost={[]} onTap={noop}/>;
   return <div className="cake-preview" aria-label="Live cake preview" style={{background:colors.background}}>
-    {failed?alt:<RenderBoundary fallback={alt} onError={onFail}><Suspense fallback={alt}><Stage {...{cake,colors}} phase="wish" lost={[]} onReady={noop} onFail={onFail} onTap={noop} still/></Suspense></RenderBoundary>}
+    {failed?alt:<RenderBoundary fallback={alt} onError={onFail}><Suspense fallback={alt}><Stage {...{cake,colors,active}} phase="wish" lost={[]} onReady={noop} onFail={onFail} onTap={noop} still/></Suspense></RenderBoundary>}
     <span style={{fontFamily:cake.font,color:colors.heading}}>{cake.message||event.person_name}</span>
   </div>;
 }
