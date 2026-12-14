@@ -145,7 +145,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "default-src 'self'; "
             "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://www.gstatic.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; "
+            "font-src 'self' data: https://fonts.gstatic.com; "
             "img-src 'self' data: https://res.cloudinary.com https://lh3.googleusercontent.com; "
             "media-src 'self' https://res.cloudinary.com; "
             "connect-src 'self' https:; "
