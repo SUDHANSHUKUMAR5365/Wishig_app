@@ -1424,11 +1424,13 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, grant.current ? {headers:{Authorization:"Bearer "+grant.current}} : undefined);
   const navigate = useNavigate();
   const { token, user, isPremium, isVip } = useAuth();
-  const [event, setEvent] = useState(null);
+  const [eventState, setEventState] = useState({event: null, phase: 'entrance'});
+  const event = eventState.event;
+  const phase = eventState.phase;
+  const setPhase = p => setEventState(s => ({...s, phase: p}));
   const [loading, setLoading] = useState(!offline);
 
   const alreadyBlown = sessionStorage.getItem(`candles_${eventId}`) === 'true';
-  const [phase, setPhase] = useState('entrance');
 
   // Games: gamesComplete gates the wish/gift flow that follows
   const [gamesComplete, setGamesComplete] = useState(false);
@@ -1547,8 +1549,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
   if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
     grant.current=verifiedGrant;
-    setEvent(content);
-    setPhase(alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake');
+    setEventState({event:content, phase:alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake'});
   }}/> : null;
   const giftsComplete = rewardsComplete;
   const memoryStyle = memoryThemes[event?.memory_theme] ? event.memory_theme : null;
