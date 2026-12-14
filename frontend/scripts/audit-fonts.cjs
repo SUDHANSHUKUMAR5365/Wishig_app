@@ -125,7 +125,7 @@ async function main() {
       const faces=await document.fonts.load('400 30px "'+font.family.replaceAll('"','\\"')+'"',sample);
       const computed=getComputedStyle(samples.get(font.family).node);
       const cssFaces=Array.from(link.sheet.cssRules).filter(rule=>rule.type===CSSRule.FONT_FACE_RULE).map(rule=>{
-        const src=rule.style.src,relative=src.slice(src.indexOf('(')+1,src.lastIndexOf(')')).replaceAll('"','').replaceAll("'",'');
+        const src=rule.style.src,start=src.indexOf('url(')+4,end=src.indexOf(')',start),relative=src.slice(start,end).replaceAll('"','').replaceAll("'",'');
         return {family:rule.style.fontFamily.replaceAll('"','').replaceAll("'",''),weight:rule.style.fontWeight,style:rule.style.fontStyle,source:src.includes('data:')?'embedded WOFF2 data URL':new URL(relative,url).href};
       });
       const availableWeights=[...new Set(cssFaces.flatMap(face=>{const nums=face.weight.split(' ').map(Number).filter(Number.isFinite);return nums.length>1?font.weights.filter(value=>value>=nums[0]&&value<=nums[1]):nums;}))].sort((a,b)=>a-b);
@@ -187,10 +187,11 @@ async function main() {
   }
   const convert=spawnSync('python',[path.join(root,'frontend','scripts','convert-font-previews.py'),previewPng,path.join(root,'frontend','public','font-previews')],{cwd:root,encoding:'utf8'});
   if (convert.status!==0) throw new Error(convert.stderr||convert.stdout||'Could not convert font previews to WebP.');
-  const report={site,generatedAt:new Date().toISOString(),chromeTarget:target.url,total:rows.length,passed:rows.filter(row=>row.status==='PASS').length,failed:rows.filter(row=>row.status==='FAIL').length,missingCurated,rows};
+  const browser=await call('Browser.getVersion');
+  const report={site,generatedAt:new Date().toISOString(),chromeTarget:target.url,browserVersion:browser.product,browserProfile:process.env.FONT_AUDIT_PROFILE||'existing Chromium profile',total:rows.length,passed:rows.filter(row=>row.status==='PASS').length,failed:rows.filter(row=>row.status==='FAIL').length,missingCurated,rows};
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
   const lines=[`# Chromium font rendering audit`,``,`- Site: ${site}`,
-    `- Generated: ${report.generatedAt}`,`- Chromium: DevTools Protocol CSS.getPlatformFontsForNode`,
+    `- Generated: ${report.generatedAt}`,`- Browser: ${report.browserVersion} (${report.browserProfile})`,`- Chromium font check: DevTools Protocol CSS.getPlatformFontsForNode`,
     `- Results: ${report.passed}/${report.total} PASS; ${report.failed} FAIL`,
     `- Curated list missing from registry: ${missingCurated.join(', ') || 'none'}`,'',
     '| Result | ID | Family | CSS response | Registered loaded faces | Rendered browser font |',

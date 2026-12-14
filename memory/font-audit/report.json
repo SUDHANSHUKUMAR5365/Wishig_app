@@ -1,7 +1,9 @@
 {
-  "site": "http://127.0.0.1:8123/",
-  "generatedAt": "2026-12-14T15:10:02.702Z",
-  "chromeTarget": "http://127.0.0.1:8123/",
+  "site": "https://celebration-qr-frontend.onrender.com/",
+  "generatedAt": "2026-12-14T15:16:50.911Z",
+  "chromeTarget": "https://celebration-qr-frontend.onrender.com/",
+  "browserVersion": "Chrome/158.0.8127.38",
+  "browserProfile": "fresh Incognito profile",
   "total": 102,
   "passed": 102,
   "failed": 0,
@@ -11,7 +13,7 @@
       "id": "great_vibes",
       "name": "Great Vibes",
       "family": "Great Vibes",
-      "assetUrl": "http://127.0.0.1:8123/fonts/great-vibes/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/great-vibes/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -102,7 +104,7 @@
       "id": "dancing_script",
       "name": "Dancing Script",
       "family": "Dancing Script",
-      "assetUrl": "http://127.0.0.1:8123/fonts/dancing-script/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/dancing-script/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -223,7 +225,7 @@
       "id": "parisienne",
       "name": "Parisienne",
       "family": "Parisienne",
-      "assetUrl": "http://127.0.0.1:8123/fonts/parisienne/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/parisienne/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -284,7 +286,7 @@
       "id": "alex_brush",
       "name": "Alex Brush",
       "family": "Alex Brush",
-      "assetUrl": "http://127.0.0.1:8123/fonts/alex-brush/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/alex-brush/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -351,7 +353,7 @@
       "id": "allura",
       "name": "Allura",
       "family": "Allura",
-      "assetUrl": "http://127.0.0.1:8123/fonts/allura/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/allura/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -418,7 +420,7 @@
       "id": "pinyon_script",
       "name": "Pinyon Script",
       "family": "Pinyon Script",
-      "assetUrl": "http://127.0.0.1:8123/fonts/pinyon-script/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/pinyon-script/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -485,7 +487,7 @@
       "id": "mrs_saint_delafield",
       "name": "Mrs Saint Delafield",
       "family": "Mrs Saint Delafield",
-      "assetUrl": "http://127.0.0.1:8123/fonts/mrs-saint-delafield/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/mrs-saint-delafield/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -546,7 +548,7 @@
       "id": "italianno",
       "name": "Italianno",
       "family": "Italianno",
-      "assetUrl": "http://127.0.0.1:8123/fonts/italianno/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/italianno/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -613,7 +615,7 @@
       "id": "tangerine",
       "name": "Tangerine",
       "family": "Tangerine",
-      "assetUrl": "http://127.0.0.1:8123/fonts/tangerine/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/tangerine/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -680,7 +682,7 @@
       "id": "rouge_script",
       "name": "Rouge Script",
       "family": "Rouge Script",
-      "assetUrl": "http://127.0.0.1:8123/fonts/rouge-script/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/rouge-script/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -735,7 +737,7 @@
       "id": "lovers_quarrel",
       "name": "Lovers Quarrel",
       "family": "Lovers Quarrel",
-      "assetUrl": "http://127.0.0.1:8123/fonts/lovers-quarrel/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/lovers-quarrel/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -802,7 +804,7 @@
       "id": "euphoria_script",
       "name": "Euphoria Script",
       "family": "Euphoria Script",
-      "assetUrl": "http://127.0.0.1:8123/fonts/euphoria-script/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/euphoria-script/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -863,7 +865,7 @@
       "id": "meddon",
       "name": "Meddon",
       "family": "Meddon",
-      "assetUrl": "http://127.0.0.1:8123/fonts/meddon/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/meddon/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -924,7 +926,7 @@
       "id": "qwitcher_grypen",
       "name": "Qwitcher Grypen",
       "family": "Qwitcher Grypen",
-      "assetUrl": "http://127.0.0.1:8123/fonts/qwitcher-grypen/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/qwitcher-grypen/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -992,7 +994,7 @@
       ],
       "unsupportedWeights": [],
       "requestedStyle": "normal",
-      "fontSetCheck": false,
+      "fontSetCheck": true,
       "computed": {
         "fontFamily": "\"Qwitcher Grypen\", sans-serif",
         "fontWeight": "400",
@@ -1015,7 +1017,7 @@
       "id": "imperial_script",
       "name": "Imperial Script",
       "family": "Imperial Script",
-      "assetUrl": "http://127.0.0.1:8123/fonts/imperial-script/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/imperial-script/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1082,7 +1084,7 @@
       "id": "caveat",
       "name": "Caveat",
       "family": "Caveat",
-      "assetUrl": "http://127.0.0.1:8123/fonts/caveat/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/caveat/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1192,7 +1194,7 @@
       ],
       "unsupportedWeights": [],
       "requestedStyle": "normal",
-      "fontSetCheck": false,
+      "fontSetCheck": true,
       "computed": {
         "fontFamily": "Caveat, sans-serif",
         "fontWeight": "400",
@@ -1215,7 +1217,7 @@
       "id": "kalam",
       "name": "Kalam",
       "family": "Kalam",
-      "assetUrl": "http://127.0.0.1:8123/fonts/kalam/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/kalam/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1330,7 +1332,7 @@
       "id": "patrick_hand",
       "name": "Patrick Hand",
       "family": "Patrick Hand",
-      "assetUrl": "http://127.0.0.1:8123/fonts/patrick-hand/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/patrick-hand/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1397,7 +1399,7 @@
       "id": "indie_flower",
       "name": "Indie Flower",
       "family": "Indie Flower",
-      "assetUrl": "http://127.0.0.1:8123/fonts/indie-flower/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/indie-flower/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1458,7 +1460,7 @@
       "id": "shadows_into_light",
       "name": "Shadows Into Light",
       "family": "Shadows Into Light",
-      "assetUrl": "http://127.0.0.1:8123/fonts/shadows-into-light/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/shadows-into-light/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1519,7 +1521,7 @@
       "id": "amatic_sc",
       "name": "Amatic SC",
       "family": "Amatic SC",
-      "assetUrl": "http://127.0.0.1:8123/fonts/amatic-sc/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/amatic-sc/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1634,7 +1636,7 @@
       "id": "handlee",
       "name": "Handlee",
       "family": "Handlee",
-      "assetUrl": "http://127.0.0.1:8123/fonts/handlee/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/handlee/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1689,7 +1691,7 @@
       "id": "just_me_again",
       "name": "Just Me Again Down Here",
       "family": "Just Me Again Down Here",
-      "assetUrl": "http://127.0.0.1:8123/fonts/just-me-again-down-here/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/just-me-again-down-here/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1750,7 +1752,7 @@
       "id": "reenie_beanie",
       "name": "Reenie Beanie",
       "family": "Reenie Beanie",
-      "assetUrl": "http://127.0.0.1:8123/fonts/reenie-beanie/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/reenie-beanie/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1805,7 +1807,7 @@
       "id": "rock_salt",
       "name": "Rock Salt",
       "family": "Rock Salt",
-      "assetUrl": "http://127.0.0.1:8123/fonts/rock-salt/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/rock-salt/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1860,7 +1862,7 @@
       "id": "gloria_hallelujah",
       "name": "Gloria Hallelujah",
       "family": "Gloria Hallelujah",
-      "assetUrl": "http://127.0.0.1:8123/fonts/gloria-hallelujah/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/gloria-hallelujah/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1921,7 +1923,7 @@
       "id": "architects_daughter",
       "name": "Architect's Daughter",
       "family": "Architects Daughter",
-      "assetUrl": "http://127.0.0.1:8123/fonts/architects-daughter/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/architects-daughter/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -1982,7 +1984,7 @@
       "id": "coming_soon",
       "name": "Coming Soon",
       "family": "Coming Soon",
-      "assetUrl": "http://127.0.0.1:8123/fonts/coming-soon/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/coming-soon/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2037,7 +2039,7 @@
       "id": "gochi_hand",
       "name": "Gochi Hand",
       "family": "Gochi Hand",
-      "assetUrl": "http://127.0.0.1:8123/fonts/gochi-hand/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/gochi-hand/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2092,7 +2094,7 @@
       "id": "permanent_marker",
       "name": "Permanent Marker",
       "family": "Permanent Marker",
-      "assetUrl": "http://127.0.0.1:8123/fonts/permanent-marker/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/permanent-marker/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2147,7 +2149,7 @@
       "id": "fredoka_one",
       "name": "Fredoka One",
       "family": "Fredoka One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/fredoka-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/fredoka-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2208,7 +2210,7 @@
       "id": "pacifico",
       "name": "Pacifico",
       "family": "Pacifico",
-      "assetUrl": "http://127.0.0.1:8123/fonts/pacifico/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/pacifico/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2293,7 +2295,7 @@
       "id": "bubblegum_sans",
       "name": "Bubblegum Sans",
       "family": "Bubblegum Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/bubblegum-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/bubblegum-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2354,7 +2356,7 @@
       "id": "chewy",
       "name": "Chewy",
       "family": "Chewy",
-      "assetUrl": "http://127.0.0.1:8123/fonts/chewy/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/chewy/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2409,7 +2411,7 @@
       "id": "boogaloo",
       "name": "Boogaloo",
       "family": "Boogaloo",
-      "assetUrl": "http://127.0.0.1:8123/fonts/boogaloo/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/boogaloo/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2464,7 +2466,7 @@
       "id": "lilita_one",
       "name": "Lilita One",
       "family": "Lilita One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/lilita-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/lilita-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2525,7 +2527,7 @@
       "id": "baloo_2",
       "name": "Baloo 2",
       "family": "Baloo 2",
-      "assetUrl": "http://127.0.0.1:8123/fonts/baloo-2/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/baloo-2/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2658,7 +2660,7 @@
       "id": "nunito",
       "name": "Nunito",
       "family": "Nunito",
-      "assetUrl": "http://127.0.0.1:8123/fonts/nunito/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/nunito/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2786,7 +2788,7 @@
       ],
       "unsupportedWeights": [],
       "requestedStyle": "normal",
-      "fontSetCheck": false,
+      "fontSetCheck": true,
       "computed": {
         "fontFamily": "Nunito, sans-serif",
         "fontWeight": "400",
@@ -2809,7 +2811,7 @@
       "id": "quicksand",
       "name": "Quicksand",
       "family": "Quicksand",
-      "assetUrl": "http://127.0.0.1:8123/fonts/quicksand/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/quicksand/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -2931,7 +2933,7 @@
       ],
       "unsupportedWeights": [],
       "requestedStyle": "normal",
-      "fontSetCheck": false,
+      "fontSetCheck": true,
       "computed": {
         "fontFamily": "Quicksand, sans-serif",
         "fontWeight": "400",
@@ -2954,7 +2956,7 @@
       "id": "sniglet",
       "name": "Sniglet",
       "family": "Sniglet",
-      "assetUrl": "http://127.0.0.1:8123/fonts/sniglet/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/sniglet/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3010,7 +3012,7 @@
       ],
       "unsupportedWeights": [],
       "requestedStyle": "normal",
-      "fontSetCheck": false,
+      "fontSetCheck": true,
       "computed": {
         "fontFamily": "Sniglet, sans-serif",
         "fontWeight": "400",
@@ -3033,7 +3035,7 @@
       "id": "cinzel",
       "name": "Cinzel",
       "family": "Cinzel",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cinzel/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cinzel/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3136,7 +3138,7 @@
       "id": "cormorant_garamond",
       "name": "Cormorant Garamond",
       "family": "Cormorant Garamond",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cormorant-garamond/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cormorant-garamond/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3365,7 +3367,7 @@
       "id": "playfair_display",
       "name": "Playfair Display",
       "family": "Playfair Display",
-      "assetUrl": "http://127.0.0.1:8123/fonts/playfair-display/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/playfair-display/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3534,7 +3536,7 @@
       "id": "eb_garamond",
       "name": "EB Garamond",
       "family": "EB Garamond",
-      "assetUrl": "http://127.0.0.1:8123/fonts/eb-garamond/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/eb-garamond/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3769,7 +3771,7 @@
       "id": "libre_baskerville",
       "name": "Libre Baskerville",
       "family": "Libre Baskerville",
-      "assetUrl": "http://127.0.0.1:8123/fonts/libre-baskerville/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/libre-baskerville/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3854,7 +3856,7 @@
       "id": "dm_serif_display",
       "name": "DM Serif Display",
       "family": "DM Serif Display",
-      "assetUrl": "http://127.0.0.1:8123/fonts/dm-serif-display/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/dm-serif-display/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -3915,7 +3917,7 @@
       "id": "spectral",
       "name": "Spectral",
       "family": "Spectral",
-      "assetUrl": "http://127.0.0.1:8123/fonts/spectral/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/spectral/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4138,7 +4140,7 @@
       "id": "bodoni_moda",
       "name": "Bodoni Moda",
       "family": "Bodoni Moda",
-      "assetUrl": "http://127.0.0.1:8123/fonts/bodoni-moda/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/bodoni-moda/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4301,7 +4303,7 @@
       "id": "gfs_didot",
       "name": "GFS Didot",
       "family": "GFS Didot",
-      "assetUrl": "http://127.0.0.1:8123/fonts/gfs-didot/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/gfs-didot/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4374,7 +4376,7 @@
       "id": "forum",
       "name": "Forum",
       "family": "Forum",
-      "assetUrl": "http://127.0.0.1:8123/fonts/forum/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/forum/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4447,7 +4449,7 @@
       "id": "cinzel_decorative",
       "name": "Cinzel Decorative",
       "family": "Cinzel Decorative",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cinzel-decorative/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cinzel-decorative/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4544,7 +4546,7 @@
       "id": "cormorant_upright",
       "name": "Cormorant Upright",
       "family": "Cormorant Upright",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cormorant-upright/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cormorant-upright/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4707,7 +4709,7 @@
       "id": "marcellus",
       "name": "Marcellus",
       "family": "Marcellus",
-      "assetUrl": "http://127.0.0.1:8123/fonts/marcellus/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/marcellus/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4768,7 +4770,7 @@
       "id": "josefin_sans",
       "name": "Josefin Sans",
       "family": "Josefin Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/josefin-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/josefin-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -4907,7 +4909,7 @@
       "id": "raleway",
       "name": "Raleway",
       "family": "Raleway",
-      "assetUrl": "http://127.0.0.1:8123/fonts/raleway/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/raleway/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5130,7 +5132,7 @@
       "id": "poiret_one",
       "name": "Poiret One",
       "family": "Poiret One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/poiret-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/poiret-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5197,7 +5199,7 @@
       "id": "tenor_sans",
       "name": "Tenor Sans",
       "family": "Tenor Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/tenor-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/tenor-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5264,7 +5266,7 @@
       "id": "alice",
       "name": "Alice",
       "family": "Alice",
-      "assetUrl": "http://127.0.0.1:8123/fonts/alice/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/alice/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5337,7 +5339,7 @@
       "id": "cardo",
       "name": "Cardo",
       "family": "Cardo",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cardo/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cardo/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5488,7 +5490,7 @@
       "id": "sorts_mill_goudy",
       "name": "Sorts Mill Goudy",
       "family": "Sorts Mill Goudy",
-      "assetUrl": "http://127.0.0.1:8123/fonts/sorts-mill-goudy/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/sorts-mill-goudy/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5549,7 +5551,7 @@
       "id": "special_elite",
       "name": "Special Elite",
       "family": "Special Elite",
-      "assetUrl": "http://127.0.0.1:8123/fonts/special-elite/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/special-elite/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5610,7 +5612,7 @@
       "id": "courier_prime",
       "name": "Courier Prime",
       "family": "Courier Prime",
-      "assetUrl": "http://127.0.0.1:8123/fonts/courier-prime/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/courier-prime/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5689,7 +5691,7 @@
       "id": "im_fell_english",
       "name": "IM Fell English",
       "family": "IM Fell English",
-      "assetUrl": "http://127.0.0.1:8123/fonts/im-fell-english/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/im-fell-english/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5744,7 +5746,7 @@
       "id": "old_standard_tt",
       "name": "Old Standard TT",
       "family": "Old Standard TT",
-      "assetUrl": "http://127.0.0.1:8123/fonts/old-standard-tt/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/old-standard-tt/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5859,7 +5861,7 @@
       "id": "unifraktur_maguntia",
       "name": "UnifrakturMaguntia",
       "family": "UnifrakturMaguntia",
-      "assetUrl": "http://127.0.0.1:8123/fonts/unifrakturmaguntia/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/unifrakturmaguntia/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5914,7 +5916,7 @@
       "id": "rye",
       "name": "Rye",
       "family": "Rye",
-      "assetUrl": "http://127.0.0.1:8123/fonts/rye/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/rye/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -5975,7 +5977,7 @@
       "id": "arbutus_slab",
       "name": "Arbutus Slab",
       "family": "Arbutus Slab",
-      "assetUrl": "http://127.0.0.1:8123/fonts/arbutus-slab/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/arbutus-slab/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6036,7 +6038,7 @@
       "id": "abril_fatface",
       "name": "Abril Fatface",
       "family": "Abril Fatface",
-      "assetUrl": "http://127.0.0.1:8123/fonts/abril-fatface/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/abril-fatface/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6097,7 +6099,7 @@
       "id": "alfa_slab_one",
       "name": "Alfa Slab One",
       "family": "Alfa Slab One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/alfa-slab-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/alfa-slab-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6164,7 +6166,7 @@
       "id": "press_start_2p",
       "name": "Press Start 2P",
       "family": "Press Start 2P",
-      "assetUrl": "http://127.0.0.1:8123/fonts/press-start-2p/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/press-start-2p/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6249,7 +6251,7 @@
       "id": "inter",
       "name": "Inter",
       "family": "Inter",
-      "assetUrl": "http://127.0.0.1:8123/fonts/inter/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/inter/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6532,7 +6534,7 @@
       "id": "dm_sans",
       "name": "DM Sans",
       "family": "DM Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/dm-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/dm-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6665,7 +6667,7 @@
       "id": "outfit",
       "name": "Outfit",
       "family": "Outfit",
-      "assetUrl": "http://127.0.0.1:8123/fonts/outfit/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/outfit/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6804,7 +6806,7 @@
       "id": "plus_jakarta_sans",
       "name": "Plus Jakarta Sans",
       "family": "Plus Jakarta Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/plus-jakarta-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/plus-jakarta-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -6997,7 +6999,7 @@
       "id": "space_grotesk",
       "name": "Space Grotesk",
       "family": "Space Grotesk",
-      "assetUrl": "http://127.0.0.1:8123/fonts/space-grotesk/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/space-grotesk/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -7160,7 +7162,7 @@
       "id": "syne",
       "name": "Syne",
       "family": "Syne",
-      "assetUrl": "http://127.0.0.1:8123/fonts/syne/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/syne/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -7323,7 +7325,7 @@
       "id": "manrope",
       "name": "Manrope",
       "family": "Manrope",
-      "assetUrl": "http://127.0.0.1:8123/fonts/manrope/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/manrope/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -7576,7 +7578,7 @@
       "id": "urbanist",
       "name": "Urbanist",
       "family": "Urbanist",
-      "assetUrl": "http://127.0.0.1:8123/fonts/urbanist/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/urbanist/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -7709,7 +7711,7 @@
       "id": "figtree",
       "name": "Figtree",
       "family": "Figtree",
-      "assetUrl": "http://127.0.0.1:8123/fonts/figtree/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/figtree/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -7842,7 +7844,7 @@
       "id": "geist",
       "name": "Geist",
       "family": "Geist",
-      "assetUrl": "http://127.0.0.1:8123/fonts/geist/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/geist/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8065,7 +8067,7 @@
       "id": "poppins",
       "name": "Poppins",
       "family": "Poppins",
-      "assetUrl": "http://127.0.0.1:8123/fonts/poppins/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/poppins/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8228,7 +8230,7 @@
       "id": "lobster",
       "name": "Lobster",
       "family": "Lobster",
-      "assetUrl": "http://127.0.0.1:8123/fonts/lobster/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/lobster/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8307,7 +8309,7 @@
       "id": "righteous",
       "name": "Righteous",
       "family": "Righteous",
-      "assetUrl": "http://127.0.0.1:8123/fonts/righteous/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/righteous/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8368,7 +8370,7 @@
       "id": "bangers",
       "name": "Bangers",
       "family": "Bangers",
-      "assetUrl": "http://127.0.0.1:8123/fonts/bangers/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/bangers/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8435,7 +8437,7 @@
       "id": "titan_one",
       "name": "Titan One",
       "family": "Titan One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/titan-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/titan-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8496,7 +8498,7 @@
       "id": "luckiest_guy",
       "name": "Luckiest Guy",
       "family": "Luckiest Guy",
-      "assetUrl": "http://127.0.0.1:8123/fonts/luckiest-guy/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/luckiest-guy/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8557,7 +8559,7 @@
       "id": "fredoka",
       "name": "Fredoka",
       "family": "Fredoka",
-      "assetUrl": "http://127.0.0.1:8123/fonts/fredoka/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/fredoka/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -8720,7 +8722,7 @@
       "id": "cherry_bomb_one",
       "name": "Cherry Bomb One",
       "family": "Cherry Bomb One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/cherry-bomb-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/cherry-bomb-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9123,7 +9125,7 @@
       "id": "shrikhand",
       "name": "Shrikhand",
       "family": "Shrikhand",
-      "assetUrl": "http://127.0.0.1:8123/fonts/shrikhand/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/shrikhand/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9190,7 +9192,7 @@
       "id": "black_ops_one",
       "name": "Black Ops One",
       "family": "Black Ops One",
-      "assetUrl": "http://127.0.0.1:8123/fonts/black-ops-one/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/black-ops-one/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9263,7 +9265,7 @@
       "id": "creepster",
       "name": "Creepster",
       "family": "Creepster",
-      "assetUrl": "http://127.0.0.1:8123/fonts/creepster/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/creepster/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9278,7 +9280,7 @@
           "family": "Creepster",
           "weight": "400",
           "style": "normal",
-          "source": "http://127.0.0.1:8123/fonts/creepster/creepster.woff2)%20format(woff2"
+          "source": "https://celebration-qr-frontend.onrender.com/fonts/creepster/creepster.woff2"
         }
       ],
       "availableWeights": [
@@ -9318,7 +9320,7 @@
       "id": "tiro_devanagari",
       "name": "Tiro Devanagari Hindi",
       "family": "Tiro Devanagari Hindi",
-      "assetUrl": "http://127.0.0.1:8123/fonts/tiro-devanagari-hindi/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/tiro-devanagari-hindi/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9391,7 +9393,7 @@
       "id": "baloo_bhai_2",
       "name": "Baloo Bhai 2",
       "family": "Baloo Bhai 2",
-      "assetUrl": "http://127.0.0.1:8123/fonts/baloo-bhai-2/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/baloo-bhai-2/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9584,7 +9586,7 @@
       "id": "hind",
       "name": "Hind",
       "family": "Hind",
-      "assetUrl": "http://127.0.0.1:8123/fonts/hind/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/hind/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9753,7 +9755,7 @@
       "id": "mukta",
       "name": "Mukta",
       "family": "Mukta",
-      "assetUrl": "http://127.0.0.1:8123/fonts/mukta/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/mukta/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -9970,7 +9972,7 @@
       "id": "noto_sans",
       "name": "Noto Sans",
       "family": "Noto Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/noto-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/noto-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -10235,7 +10237,7 @@
       "id": "noto_serif",
       "name": "Noto Serif",
       "family": "Noto Serif",
-      "assetUrl": "http://127.0.0.1:8123/fonts/noto-serif/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/noto-serif/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -10494,7 +10496,7 @@
       "id": "lato",
       "name": "Lato",
       "family": "Lato",
-      "assetUrl": "http://127.0.0.1:8123/fonts/lato/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/lato/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -10591,7 +10593,7 @@
       "id": "source_sans_3",
       "name": "Source Sans 3",
       "family": "Source Sans 3",
-      "assetUrl": "http://127.0.0.1:8123/fonts/source-sans-3/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/source-sans-3/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -10874,7 +10876,7 @@
       "id": "open_sans",
       "name": "Open Sans",
       "family": "Open Sans",
-      "assetUrl": "http://127.0.0.1:8123/fonts/open-sans/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/open-sans/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -11247,7 +11249,7 @@
       "id": "orbitron",
       "name": "Orbitron",
       "family": "Orbitron",
-      "assetUrl": "http://127.0.0.1:8123/fonts/orbitron/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/orbitron/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
@@ -11368,7 +11370,7 @@
       "id": "montserrat",
       "name": "Montserrat",
       "family": "Montserrat",
-      "assetUrl": "http://127.0.0.1:8123/fonts/montserrat/font.css",
+      "assetUrl": "https://celebration-qr-frontend.onrender.com/fonts/montserrat/font.css",
       "networkStatus": 200,
       "registeredFaces": [
         {
