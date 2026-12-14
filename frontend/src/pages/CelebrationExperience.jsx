@@ -1,4 +1,5 @@
 import CelebrationDownload from '@/components/CelebrationDownload';
+import LoadingExperience from '@/components/LoadingExperience';
 import { Entrance, EntranceEnding } from '@/components/entrance/Entrance';
 import { Soundtrack, VideoMemory } from '@/components/scrapbook/Media';
 import { albumVars, art } from '@/components/scrapbook/materials';
@@ -1426,6 +1427,9 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const { token, user, isPremium, isVip } = useAuth();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(!offline);
+  const [loadingProgress,setLoadingProgress]=useState(null);
+  const [loadingError,setLoadingError]=useState(null);
+  const [loadAttempt,setLoadAttempt]=useState(0);
 
   const alreadyBlown = sessionStorage.getItem(`candles_${eventId}`) === 'true';
   const [phase, setPhase] = useState('entrance');
@@ -1497,12 +1501,12 @@ export const CelebrationJourney = ({eventId,offline}) => {
   useEffect(() => {
     if(offline)return;
     const controller=new AbortController();
-    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal})
-      .then(r=>setMetadata(r.data))
-      .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e)){toast.error('Celebration unavailable');navigate('/');}})
+    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal,onDownloadProgress:event=>{if(event.total)setLoadingProgress(Math.min(99,Math.round(event.loaded/event.total*100)));}})
+      .then(r=>{setMetadata(r.data);setLoadingProgress(100);})
+      .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e))setLoadingError(!navigator.onLine?'You appear to be offline. Reconnect and try again.':'The celebration is taking longer than expected. You can retry safely.');})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  }, [eventId,navigate,offline]);
+  }, [eventId,navigate,offline,loadAttempt]);
 
   useEffect(()=>{
     if(event?.song_url && !event.voice_message_url)audioRef.current?.play().catch(()=>{});
@@ -1538,11 +1542,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
     <img src={art('letters','keepsake.webp')} alt="" className="w-24 mx-auto mb-6"/>
     <h1 className="font-heading text-3xl max-w-xl">This beautiful moment has completed its journey.</h1>
     <p className="my-4">The celebration is no longer available online.</p><p>Previously downloaded celebrations still work offline.</p></main>;
-  if (loading) return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{ backgroundColor: theme.colors.background }}>
-      <Sparkles className="w-12 h-12 animate-pulse" style={{ color: theme.colors.primary }} />
-    </div>
-  );
+  if (loading||loadingError) return <LoadingExperience theme={metadata?.memory_theme||''} colors={theme.colors} progress={loadingProgress} stage="Opening your celebration" message={loadingError||undefined} onRetry={loadingError?()=>{setLoadingError(null);setLoadingProgress(null);setLoading(true);setLoadAttempt(value=>value+1);}:null} onCancel={loadingError?()=>navigate('/'):null}/>;
 
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
   if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{

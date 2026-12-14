@@ -31,7 +31,9 @@ def safe_uuid(value: str, label: str = "ID") -> str:
 def safe_event_id(event_id: str) -> str:
     return safe_uuid(event_id, "event ID")
 import cloudinary
+import cloudinary.api
 import cloudinary.uploader
+import cloudinary.utils
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 import requests as http_requests
@@ -741,21 +743,32 @@ async def set_maintenance(body: dict, current_user=Depends(require_admin)):
 # --- Upload Signature (for direct browser upload) ---
 @api_router.get("/upload/signature")
 async def upload_signature(folder: str = "uploads", scope: Optional[uuid.UUID] = None, current_user=Depends(get_current_user)):
-    import hashlib, time
+    import time
     ALLOWED = ['photos', 'videos', 'voice', 'songs', 'avatars', 'game_assets']
+    FORMATS = {
+        'photos': 'jpg,jpeg,png,webp,avif,heic,heif',
+        'videos': 'mp4,mov,webm,m4v',
+        'voice': 'mp3,m4a,aac,wav,ogg,webm',
+        'songs': 'mp3,m4a,aac,wav,ogg,flac,webm',
+        'avatars': 'jpg,jpeg,png,webp',
+        'game_assets': 'jpg,jpeg,png,webp,avif',
+    }
     if folder not in ALLOWED:
         raise HTTPException(status_code=400, detail="Invalid folder")
+    if folder == 'videos' and current_user.get('role') != 'admin' and not await is_premium(current_user['id']):
+        raise HTTPException(status_code=403, detail="Video uploads are available for Premium members.")
     await storage.register_folder(db,current_user["id"],scope,folder)
     timestamp = int(time.time())
     cloud_folder = f"celebration-qr/{folder}"
     if folder != "avatars":
         cloud_folder += "/" + current_user["id"] + ("/" + str(scope) if scope else "")
-    params = f"folder={cloud_folder}&timestamp={timestamp}"
-    signature = hashlib.sha256(f"{params}{os.environ.get('CLOUDINARY_API_SECRET')}".encode()).hexdigest()
+    signed_params = {"folder": cloud_folder, "timestamp": timestamp, "allowed_formats": FORMATS[folder]}
+    signature = cloudinary.utils.api_sign_request(signed_params, os.environ.get('CLOUDINARY_API_SECRET'), algorithm=cloudinary.utils.SIGNATURE_SHA256, signature_version=1)
     return {
         "signature": signature,
         "timestamp": timestamp,
         "folder": cloud_folder,
+        "allowed_formats": FORMATS[folder],
         "api_key": os.environ.get('CLOUDINARY_API_KEY'),
         "cloud_name": os.environ.get('CLOUDINARY_CLOUD_NAME'),
     }
@@ -775,7 +788,7 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
         if len(data) > MAX_SIZE:
             raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
-        result = cloudinary.uploader.upload(data, folder=f"celebration-qr/{folder}/{current_user['id']}", resource_type=resource_type)
+        result = await asyncio.to_thread(cloudinary.uploader.upload, data, folder=f"celebration-qr/{folder}/{current_user['id']}", resource_type=resource_type)
         return FileUploadResponse(url=result["secure_url"], path=result["public_id"], size=result.get("bytes", len(data)))
     except HTTPException:
         raise
@@ -823,6 +836,46 @@ def check_media_owner(doc, owner, existing=None):
             raise HTTPException(403,"This upload does not belong to the creator.")
 
 
+def validate_new_media_references(doc, existing=None):
+    existing_urls={parent[key] for parent,key in storage.media_slots(existing or {}) if isinstance(parent.get(key),str)}
+    for parent,key in storage.media_slots(doc):
+        url=parent.get(key)
+        if url and url not in existing_urls and storage.asset(url) is None:
+            raise HTTPException(422,"New media must be uploaded to the creator's managed media library.")
+
+
+async def verify_media_resources(doc, existing=None):
+    """Confirm newly referenced direct uploads exist in Cloudinary and meet per-kind limits."""
+    from time import perf_counter
+    started=perf_counter()
+    known=storage.resources(existing or {})
+    resources=[item for key,item in storage.resources(doc).items() if key not in known]
+    gate=asyncio.Semaphore(5)
+    limits={"photos":10*1024*1024,"stickers":10*1024*1024,"videos":100*1024*1024,
+        "songs":50*1024*1024,"voice":50*1024*1024,"game_assets":10*1024*1024}
+    formats={"photos":{"jpg","jpeg","png","webp","avif","heic","heif"},
+        "stickers":{"webp","png"},"videos":{"mp4","mov","webm","m4v"},
+        "songs":{"mp3","m4a","aac","wav","ogg","flac","webm"},
+        "voice":{"mp3","m4a","aac","wav","ogg","webm"},
+        "game_assets":{"jpg","jpeg","png","webp","avif"}}
+    async def verify(item):
+        folder=item["public_id"].split("/")[1]
+        async with gate:
+            try:
+                asset=await asyncio.to_thread(cloudinary.api.resource,item["public_id"],resource_type=item["type"])
+            except Exception as exc:
+                logger.warning("Cloudinary resource verification failed (%s)",type(exc).__name__)
+                raise HTTPException(503,"Media verification is temporarily unavailable. Try again shortly.") from None
+        if asset.get("public_id")!=item["public_id"] or asset.get("resource_type")!=item["type"]:
+            raise HTTPException(422,"An uploaded media file could not be verified.")
+        if asset.get("bytes",0)>limits.get(folder,0):
+            raise HTTPException(413,f"The uploaded {folder.replace('_',' ')} file exceeds its size limit.")
+        if asset.get("format","").lower() not in formats.get(folder,set()):
+            raise HTTPException(415,f"The uploaded {folder.replace('_',' ')} format is not supported.")
+    await asyncio.gather(*(verify(item) for item in resources))
+    logger.info("Verified %d new Cloudinary media references in %.0f ms",len(resources),(perf_counter()-started)*1000)
+
+
 @api_router.get("/publication-window")
 async def publication_window(current_user=Depends(get_current_user)):
     stamp=storage.now()
@@ -860,7 +913,10 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
             stamp=storage.utc(quote["created"])
         except JWTError:
             raise HTTPException(409,"Refresh the publication date before creating this celebration.")
-    check_media_owner(input.model_dump(),current_user["id"])
+    media_doc=input.model_dump()
+    validate_new_media_references(media_doc)
+    check_media_owner(media_doc,current_user["id"])
+    await verify_media_resources(media_doc)
     event = Event(**input.model_dump(exclude={"publication_quote"}),user_id=current_user["id"],created_at=stamp,expires_at=stamp+storage.LIFETIME)
     doc = event.model_dump()
     doc['upload_scope'] = str(event.upload_scope) if event.upload_scope else None
@@ -956,7 +1012,9 @@ async def update_event(event_id: str, input: EventUpdate, current_user=Depends(g
     if input.photos is not None or input.memory_theme is not None:
         premium = current_user["role"] == "admin" or await is_premium(existing["user_id"])
         check_album(premium, input.photos, input.memory_theme if input.memory_theme != existing.get("memory_theme") else None)
+    validate_new_media_references(update_data,existing)
     check_media_owner(update_data,existing['user_id'],existing)
+    await verify_media_resources(update_data,existing)
     if storage.resources(existing).keys()-storage.resources({**existing,**update_data}).keys():
         await storage.enqueue(db,existing)
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()

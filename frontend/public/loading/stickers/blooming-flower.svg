@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="blooming flower animated illustration"><style>
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+@keyframes blink{0%,92%,100%{opacity:1}94%,98%{opacity:.1}}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.8) rotate(-8deg)}50%{opacity:1;transform:scale(1.15) rotate(8deg)}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes print{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes page{0%,100%{transform:rotateY(0)}50%{transform:rotateY(-28deg)}}
+@keyframes bloom{0%,100%{transform:scale(.9) rotate(-5deg)}50%{transform:scale(1.05) rotate(5deg)}}
+@keyframes step{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes bubble{0%{opacity:0;transform:translateY(5px) scale(.6)}35%{opacity:1}100%{opacity:0;transform:translateY(-22px) scale(1.1)}}
+.bob{transform-origin:center;animation:bob 2.5s ease-in-out infinite}.sway{transform-origin:center bottom;animation:sway 2.3s ease-in-out infinite}.blink{animation:blink 4.2s ease-in-out infinite}.twinkle{transform-origin:center;animation:twinkle 1.7s ease-in-out infinite}.turn{transform-origin:center;animation:turn 12s linear infinite}.print{animation:print 1.8s ease-in-out infinite}.page{transform-origin:left center;animation:page 2.8s ease-in-out infinite}.bloom{transform-origin:center;animation:bloom 2.7s ease-in-out infinite}.step{animation:step 1.2s ease-in-out infinite}.bubble{animation:bubble 2s ease-out infinite}
+@media(prefers-reduced-motion:reduce){.bob,.sway,.blink,.twinkle,.turn,.print,.page,.bloom,.step,.bubble{animation:none}}
+</style><defs>
+<linearGradient id="honey" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe6ac"/><stop offset="1" stop-color="#d9925d"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#ffc6ce"/><stop offset="1" stop-color="#e87f91"/></linearGradient>
+<linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4f0d7"/><stop offset="1" stop-color="#67b59d"/></linearGradient>
+<linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c6e8ff"/><stop offset="1" stop-color="#75a8d0"/></linearGradient>
+<linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e3d4ff"/><stop offset="1" stop-color="#a58ad6"/></linearGradient>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#44334d" flood-opacity=".2"/></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="2"/></filter></defs><g stroke-linecap="round" stroke-linejoin="round"><ellipse cx="128" cy="222" rx="55" ry="10" fill="#536b57" opacity=".12"/><path d="M128 194q-5-48 1-83" fill="none" stroke="#659b70" stroke-width="11" stroke-linecap="round"/><path d="M127 157q-37-36-48-10 10 26 48 24m4-23q35-38 48-14-9 26-48 28" fill="#82b88a" stroke="#fff" stroke-width="5"/><g class="bloom" filter="url(#shadow)" fill="url(#rose)" stroke="#fff" stroke-width="6"><ellipse cx="128" cy="78" rx="20" ry="39"/><ellipse cx="128" cy="78" rx="20" ry="39" transform="rotate(60 128 78)"/><ellipse cx="128" cy="78" rx="20" ry="39" transform="rotate(120 128 78)"/><ellipse cx="128" cy="78" rx="20" ry="39" transform="rotate(180 128 78)"/><ellipse cx="128" cy="78" rx="20" ry="39" transform="rotate(240 128 78)"/><ellipse cx="128" cy="78" rx="20" ry="39" transform="rotate(300 128 78)"/><circle cx="128" cy="78" r="19" fill="#f4c565"/></g><path class="twinkle" d="m202 75 4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#f1c45e"/></g></svg>

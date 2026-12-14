@@ -25,6 +25,9 @@ import axios from 'axios';
 import { useAuth } from '@/lib/auth';
 import TypographyPanel from '@/components/TypographyPanel';
 import { Type } from 'lucide-react';
+import useMediaUploadQueue from '@/hooks/useMediaUploadQueue';
+import UploadQueuePanel from '@/components/UploadQueuePanel';
+import { cloudinaryThumbnailURL, prepareStickerInput, validateMediaFile } from '@/lib/uploadMedia';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const APP_URL = process.env.REACT_APP_FRONTEND_URL || window.location.origin;
@@ -554,6 +557,11 @@ const CreateEvent = () => {
   const [publication,setPublication]=useState(null);
   const [refreshDate,setRefreshDate]=useState(0);
   const [scope]=useState(()=>crypto.randomUUID());
+  const uploadQueue=useMediaUploadQueue({scope,token});
+  const objectUrls=useRef(new Set());
+  const mediaUploadIds=useRef({});
+  const stickerQueue=useRef([]),stickerActive=useRef(0),stickerPump=useRef(null);
+  useEffect(()=>()=>objectUrls.current.forEach(url=>URL.revokeObjectURL(url)),[]);
   useEffect(()=>{
     if(currentStep!==steps.length)return;
     let mounted=true;
@@ -666,6 +674,7 @@ const CreateEvent = () => {
     fd.append('timestamp', sig.timestamp);
     fd.append('signature', sig.signature);
     fd.append('folder', sig.folder);
+    if(sig.allowed_formats)fd.append('allowed_formats',sig.allowed_formats);
     const resourceType = ['videos', 'songs', 'voice'].includes(folder) ? 'video' : 'image';
     const { data } = await axios.post(
       `https://api.cloudinary.com/v1_1/${sig.cloud_name}/${resourceType}/upload`,
@@ -675,84 +684,99 @@ const CreateEvent = () => {
     return includeDimensions ? {url:data.secure_url, width:data.width, height:data.height} : data.secure_url;
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const photoBatch = useRef(false);
   const photoLimit = isPremium ? PREMIUM_PHOTO_LIMIT : FREE_PHOTO_LIMIT;
   const canChooseTheme = id => isPremium || id === 'diary' || id === 'polaroid';
+  const stickerPumpRef=useRef(null);
+  stickerPumpRef.current=()=>{
+    while(stickerActive.current<2&&stickerQueue.current.length){
+      const task=stickerQueue.current.shift();stickerActive.current+=1;
+      setFormData(prev=>({...prev,photos:prev.photos.map(photo=>photo.mediaId===task.mediaId?{...photo,sticker_status:'processing'}:photo)}));
+      prepareStickerInput(task.file).then(prepared=>{const data=new FormData();data.append('file',prepared,prepared.name);return axios.post(`${API}/photos/sticker?scope=${scope}`,data,{headers:{Authorization:`Bearer ${token}`},timeout:120000});})
+        .then(({data:metadata})=>setFormData(prev=>({...prev,photos:prev.photos.map(photo=>photo.mediaId===task.mediaId?{...photo,...metadata,sticker_status:metadata.sticker_url?'ready':'fallback'}:photo)})))
+        .catch(()=>setFormData(prev=>({...prev,photos:prev.photos.map(photo=>photo.mediaId===task.mediaId?{...photo,sticker_status:'fallback'}:photo)})))
+        .finally(()=>{stickerActive.current=Math.max(0,stickerActive.current-1);stickerPumpRef.current?.();});
+    }
+  };
+  const queueSticker=(file,mediaId)=>{stickerQueue.current.push({file,mediaId});stickerPumpRef.current?.();};
+  const localPreview=file=>{const url=URL.createObjectURL(file);objectUrls.current.add(url);return url;};
+  const revokePreview=url=>{if(url&&objectUrls.current.has(url)){URL.revokeObjectURL(url);objectUrls.current.delete(url);}};
   const handlePhotoUpload = async e => {
     const files = Array.from(e.target.files);
     e.target.value = '';
-    if (!files.length || photoBatch.current) return;
+    if (!files.length) return;
     const remaining = photoLimit - formData.photos.length;
     if (files.length > remaining) {
       toast.error(`Choose up to ${remaining} more photos. This selection has ${files.length}.`);
       return;
     }
-    photoBatch.current = true;
-    setUploadProgress(prev => ({ ...prev, photos: 'uploading' }));
-    const failed = [];
-    try {
-      for (const file of files) {
-        try {
-          const original = await uploadFile(file, 'photos', true);
-          const data = new FormData();
-          data.append('file', file);
-          let metadata = {};
-          try {
-            const response = await axios.post(`${API}/photos/sticker?scope=${scope}`, data, { headers: { Authorization: `Bearer ${token}` } });
-            metadata = response.data;
-          } catch { /* The uploaded original remains available as a framed photograph. */ }
-          setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
-        } catch { failed.push(file.name); }
-      }
-      if (failed.length) toast.error('Could not upload: ' + failed.join(', '));
-      if (failed.length < files.length) toast.success(`${files.length - failed.length} photo(s) uploaded!`);
-    } finally {
-      photoBatch.current = false;
-      setUploadProgress(prev => ({ ...prev, photos: null }));
-    }
+    const accepted=[];
+    for(const file of files){try{validateMediaFile(file,'photos');accepted.push(file);}catch(error){toast.error(error.message);}}
+    if(!accepted.length)return;
+    const entries=accepted.map(file=>({mediaId:`photo-${crypto.randomUUID()}`,file,previewUrl:localPreview(file)}));
+    const queuedEntries=entries.filter(({mediaId,file,previewUrl})=>{
+      const id=uploadQueue.enqueue({file,folder:'photos',kind:'photos',previewUrl,mediaId,
+      onComplete:result=>{
+        setFormData(prev=>({...prev,photos:prev.photos.map(photo=>photo.mediaId===mediaId?{...photo,...result,upload_status:'complete',localPreview:null,sticker_status:'queued'}:photo)}));
+        revokePreview(previewUrl);
+        queueSticker(file,mediaId);
+      },
+      onRemove:()=>{revokePreview(previewUrl);setFormData(prev=>({...prev,photos:prev.photos.filter(photo=>photo.mediaId!==mediaId)}));},
+      });
+      if(!id){revokePreview(previewUrl);toast.info(`${file.name} is already in the upload list.`);return false;}
+      return true;
+    });
+    setFormData(prev=>({...prev,photos:[...prev.photos,...queuedEntries.map(({mediaId,file,previewUrl})=>({mediaId,name:file.name,url:previewUrl,localPreview:previewUrl,caption:'',upload_status:'queued',sticker_status:'waiting'}))]}));
   };
 
   const handleVideoUpload = async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
-    setUploadProgress(prev => ({ ...prev, video: 'uploading' }));
-    try {
-      const url = await uploadFile(file, 'videos');
-      setFormData(prev => ({ ...prev, video_url: url }));
-      toast.success('Video uploaded!');
-    } catch { toast.error('Failed to upload video'); }
-    finally { setUploadProgress(prev => ({ ...prev, video: null })); }
+    e.target.value='';if (!file) return;
+    try{validateMediaFile(file,'videos');}catch(error){toast.error(error.message);return;}
+    if(mediaUploadIds.current.video)uploadQueue.remove(mediaUploadIds.current.video);
+    const previewUrl=localPreview(file),mediaId=`video-${crypto.randomUUID()}`;
+    mediaUploadIds.current.video=mediaId;
+    if(!uploadQueue.enqueue({file,folder:'videos',kind:'videos',previewUrl,mediaId,onComplete:result=>{if(mediaUploadIds.current.video===mediaId)setFormData(prev=>({...prev,video_url:result.url,video_upload_id:mediaId}));},onRemove:()=>{revokePreview(previewUrl);if(mediaUploadIds.current.video===mediaId){mediaUploadIds.current.video=null;setFormData(prev=>({...prev,video_url:'',video_upload_id:null}));}}})){revokePreview(previewUrl);mediaUploadIds.current.video=null;toast.info('This video is already in the upload list.');}
   };
 
   const handleVoiceUpload = async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
-    setUploadProgress(prev => ({ ...prev, voice: 'uploading' }));
-    try {
-      const url = await uploadFile(file, 'voice');
-      setFormData(prev => ({ ...prev, voice_message_url: url }));
-      toast.success('Voice message uploaded!');
-    } catch { toast.error('Failed to upload voice message'); }
-    finally { setUploadProgress(prev => ({ ...prev, voice: null })); }
+    e.target.value='';if (!file) return;
+    try{validateMediaFile(file,'voice');}catch(error){toast.error(error.message);return;}
+    if(mediaUploadIds.current.voice)uploadQueue.remove(mediaUploadIds.current.voice);
+    const previewUrl=localPreview(file),mediaId=`voice-${crypto.randomUUID()}`;
+    mediaUploadIds.current.voice=mediaId;
+    if(!uploadQueue.enqueue({file,folder:'voice',kind:'voice',previewUrl,mediaId,onComplete:result=>{if(mediaUploadIds.current.voice===mediaId)setFormData(prev=>({...prev,voice_message_url:result.url,voice_upload_id:mediaId}));},onRemove:()=>{revokePreview(previewUrl);if(mediaUploadIds.current.voice===mediaId){mediaUploadIds.current.voice=null;setFormData(prev=>({...prev,voice_message_url:'',voice_upload_id:null}));}}})){revokePreview(previewUrl);mediaUploadIds.current.voice=null;toast.info('This voice recording is already in the upload list.');}
   };
 
   const handleSongUpload = async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
-    setUploadProgress(prev => ({ ...prev, song: 'uploading' }));
-    try {
-      const url = await uploadFile(file, 'songs');
-      setFormData(prev => ({ ...prev, song_url: url }));
-      toast.success('Song uploaded!');
-    } catch { toast.error('Failed to upload song'); }
-    finally { setUploadProgress(prev => ({ ...prev, song: null })); }
+    e.target.value='';if (!file) return;
+    try{validateMediaFile(file,'songs');}catch(error){toast.error(error.message);return;}
+    if(mediaUploadIds.current.song)uploadQueue.remove(mediaUploadIds.current.song);
+    const previewUrl=localPreview(file),mediaId=`song-${crypto.randomUUID()}`;
+    mediaUploadIds.current.song=mediaId;
+    if(!uploadQueue.enqueue({file,folder:'songs',kind:'songs',previewUrl,mediaId,onComplete:result=>{if(mediaUploadIds.current.song===mediaId)setFormData(prev=>({...prev,song_url:result.url,song_upload_id:mediaId}));},onRemove:()=>{revokePreview(previewUrl);if(mediaUploadIds.current.song===mediaId){mediaUploadIds.current.song=null;setFormData(prev=>({...prev,song_url:'',song_upload_id:null}));}}})){revokePreview(previewUrl);mediaUploadIds.current.song=null;toast.info('This song is already in the upload list.');}
   };
 
-  const removePhoto = (index) => setFormData(prev => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }));
+  const removePhoto = (index) => {
+    const photo=formData.photos[index];if(!photo)return;
+    const queued=uploadQueue.items.find(item=>item.mediaId===photo.mediaId);
+    if(queued){uploadQueue.remove(queued.id);return;}
+    revokePreview(photo.localPreview);setFormData(prev=>({...prev,photos:prev.photos.filter((_,i)=>i!==index)}));
+  };
+
+  const uploadsIncomplete=uploadQueue.items.some(item=>['queued','uploading','failed'].includes(item.status));
+  useEffect(()=>{
+    if(!createdEventId||!formData.photos.some(photo=>photo.sticker_status==='ready'))return;
+    const photos=formData.photos.filter(photo=>photo.url&&!photo.url.startsWith('blob:')).map(({url,width,height,sticker_url,sticker_width,sticker_height,keep_original,caption})=>({url,width,height,sticker_url,sticker_width,sticker_height,keep_original:!!keep_original,caption:caption||''}));
+    const timer=setTimeout(()=>axios.put(`${API}/events/${createdEventId}`,{photos},{headers:{Authorization:`Bearer ${token}`}}).catch(()=>{}),350);
+    return()=>clearTimeout(timer);
+  },[createdEventId,formData.photos,token]);
 
   const handleSubmit = async () => {
     if(!publication){toast.error("Check the expiration date before publishing.");return;}
-    if (photoBatch.current) { toast.info('Wait for your photos to finish uploading.'); return; }
+    if (uploadsIncomplete) { toast.info('Finish, retry, or remove the files in the upload manager before creating your celebration.'); return; }
+    if (formData.photos.some(photo=>!photo.url||photo.url.startsWith('blob:'))) { toast.error('One or more photographs have not finished uploading.'); return; }
     if (formData.photos.length > photoLimit || !canChooseTheme(formData.memory_theme)) {
       toast.error('Check the photo count and memory theme for your plan.'); return;
     }
@@ -765,7 +789,7 @@ const CreateEvent = () => {
     setIsSubmitting(true);
     try {
       const eventData = {
-        ...formData,upload_scope:scope,publication_quote:publication?.quote,
+        ...formData,photos:formData.photos.map(({url,width,height,sticker_url,sticker_width,sticker_height,keep_original,caption})=>({url,width,height,sticker_url,sticker_width,sticker_height,keep_original:!!keep_original,caption:caption||''})),upload_scope:scope,publication_quote:publication?.quote,
         event_date: formData.event_date.toISOString(),
         lock_pin: formData.lock_pin || null,
         lock_hint: formData.lock_hint || null,
@@ -893,18 +917,12 @@ const CreateEvent = () => {
                 <span className={`text-sm font-medium ${formData.photos.length >= photoLimit ? 'text-red-400' : 'text-[#94A3B8]'}`}>{formData.photos.length}/{photoLimit}</span>
               </div>
               <div
-                onClick={() => !photoBatch.current && formData.photos.length < photoLimit && photoInputRef.current?.click()}
+                onClick={() => formData.photos.length < photoLimit && photoInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${formData.photos.length >= photoLimit ? 'border-red-500/30 cursor-not-allowed opacity-50' : 'border-white/20 cursor-pointer hover:border-[#D4AF37]/50'}`}
               >
-                {uploadProgress.photos === 'uploading' ? (
-                  <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto animate-spin" />
-                ) : (
-                  <>
-                    <Upload className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" />
-                    <p className="text-white mb-1">{formData.photos.length >= photoLimit ? 'Maximum photos reached' : 'Click to upload photos'}</p>
-                    <p className="text-[#94A3B8] text-sm">PNG, JPG up to 10MB each · Max {photoLimit} photos</p>
-                  </>
-                )}
+                <Upload className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" />
+                <p className="text-white mb-1">{formData.photos.length >= photoLimit ? 'Maximum photos reached' : 'Add photographs'}</p>
+                <p className="text-[#94A3B8] text-sm">JPEG, PNG or WebP up to 10MB each ? Max {photoLimit} photos</p>
               </div>
               <input ref={photoInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" data-testid="photo-upload-input" />
             </div>
@@ -912,7 +930,7 @@ const CreateEvent = () => {
               <div className="grid grid-cols-3 gap-3">
                 {formData.photos.map((photo, index) => (
                   <div key={index} className="min-w-0">
-                    <div className="relative aspect-square bg-white/5"><img src={photo.keep_original ? photo.url : photo.sticker_url || photo.url} alt={'Photo ' + (index+1)} className="w-full h-full object-contain" />
+                    <div className="relative aspect-square bg-white/5"><img src={cloudinaryThumbnailURL(photo.keep_original ? photo.url : photo.sticker_url || photo.url)} alt={'Photo ' + (index+1)} loading="lazy" decoding="async" className="w-full h-full object-contain" />
                     <button aria-label={'Remove photo '+(index+1)} onClick={() => removePhoto(index)} className="absolute top-2 right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
                       <X className="w-4 h-4 text-white" />
                     </button></div>
@@ -941,12 +959,10 @@ const CreateEvent = () => {
               </div>
             ) : (
               <div onClick={() => videoInputRef.current?.click()} className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
-                {uploadProgress.video === 'uploading' ? (
-                  <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto animate-spin" />
-                ) : formData.video_url ? (
+                {formData.video_url ? (
                   <div className="text-[#D4AF37]"><Check className="w-12 h-12 mx-auto mb-2" /><p>Video uploaded!</p></div>
                 ) : (
-                  <><Video className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" /><p className="text-white mb-1">Click to upload video</p><p className="text-[#94A3B8] text-sm">MP4, MOV up to 100MB</p></>
+                  <><Video className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" /><p className="text-white mb-1">Click to upload video</p><p className="text-[#94A3B8] text-sm">MP4, MOV or WebM up to 100MB</p></>
                 )}
               </div>
             )}
@@ -1071,15 +1087,10 @@ const CreateEvent = () => {
             <div>
               <Label className="text-white mb-3 block">Upload Song</Label>
               <div onClick={() => songInputRef.current?.click()} className="border-2 border-dashed border-white/20 rounded-xl p-6 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
-                {uploadProgress.song === 'uploading' ? (
-                  <Loader2 className="w-10 h-10 text-[#D4AF37] mx-auto animate-spin" />
-                ) : formData.song_url ? (
-                  <div className="flex items-center justify-center gap-3 text-[#D4AF37]">
-                    <Check className="w-6 h-6" />
-                    <span className="text-sm">Song uploaded — <span className="text-[#94A3B8]">tap to replace</span></span>
-                  </div>
+                {formData.song_url ? (
+                  <div className="flex items-center justify-center gap-3 text-[#D4AF37]"><Check className="w-6 h-6"/><span className="text-sm">Song uploaded ? <span className="text-[#94A3B8]">tap to replace</span></span></div>
                 ) : (
-                  <><Music className="w-10 h-10 text-[#94A3B8] mx-auto mb-2" /><p className="text-white text-sm mb-1">Tap to upload a song</p><p className="text-[#94A3B8] text-xs">MP3, WAV up to 50MB</p></>
+                  <><Music className="w-10 h-10 text-[#94A3B8] mx-auto mb-2"/><p className="text-white text-sm mb-1">Tap to upload a song</p><p className="text-[#94A3B8] text-xs">MP3, WAV, AAC or M4A up to 50MB</p></>
                 )}
               </div>
               <input ref={songInputRef} type="file" accept="audio/*" onChange={handleSongUpload} className="hidden" data-testid="song-upload-input" />
@@ -1197,6 +1208,8 @@ const CreateEvent = () => {
           ))}
         </div>
 
+        <UploadQueuePanel items={uploadQueue.items} aggregateProgress={uploadQueue.aggregateProgress} pendingCount={uploadQueue.pendingCount} uploadingCount={uploadQueue.uploadingCount} completedCount={uploadQueue.completedCount} onRetry={uploadQueue.retry} onCancel={uploadQueue.cancel} onRemove={uploadQueue.remove} stickerStates={Object.fromEntries(formData.photos.filter(photo=>photo.mediaId).map(photo=>[photo.mediaId,photo.sticker_status]))}/>
+
         <div className="glass rounded-2xl p-6 mb-6">
           <AnimatePresence mode="wait">
             <motion.div key={currentStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -1212,7 +1225,7 @@ const CreateEvent = () => {
             <ChevronLeft className="w-5 h-5 mr-2" /> Previous
           </Button>
           {isLastStep ? (
-            <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos || !publication} className="btn-gold px-8" data-testid="create-event-btn">
+            <Button onClick={handleSubmit} disabled={isSubmitting || uploadsIncomplete || !publication} className="btn-gold px-8" data-testid="create-event-btn">
               {isSubmitting ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Creating...</> : <>Create Celebration <Sparkles className="w-5 h-5 ml-2" /></>}
             </Button>
           ) : (
