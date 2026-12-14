@@ -270,6 +270,8 @@ THEMES = {
 class PhotoItem(BaseModel):
     width: Optional[int] = Field(None, gt=0)
     height: Optional[int] = Field(None, gt=0)
+    sticker_width: Optional[int] = Field(None, gt=0)
+    sticker_height: Optional[int] = Field(None, gt=0)
     sticker_url: Optional[str] = None
     keep_original: bool = False
     url: str
@@ -799,7 +801,7 @@ async def photo_sticker(scope: Optional[uuid.UUID] = None, file: UploadFile = Fi
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Sticker processing supports files up to 10 MB.")
     await storage.register_folder(db,current_user["id"],scope,"stickers")
-    cache_id = current_user["id"] + ("/"+str(scope) if scope else "") + "/v1/" + sha256(data).hexdigest()
+    cache_id = current_user["id"] + ("/"+str(scope) if scope else "") + "/v2/" + sha256(data).hexdigest()
     async with sticker_workers:
         cached = await db.photo_stickers.find_one({"_id": cache_id})
         if cached:

@@ -1,10 +1,13 @@
+import {memoryThemes} from '@/lib/memoryThemes';
+import {art} from '@/components/scrapbook/materials';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles, Gift, Camera, QrCode, Cake, Music, PartyPopper,
+  Sparkles, Camera, QrCode, Cake, Music, PartyPopper,
   LogIn, UserPlus, LayoutDashboard, Lock, Wand2,
-  FlipHorizontal, Video, MessageSquare, Star, Heart, Gamepad2,
+  FlipHorizontal, Heart, Gamepad2, Mic, Scissors, Trophy,
+  Image, Archive,
   Download, X, Smartphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +19,6 @@ const APK_URL = 'https://github.com/SUDHANSHUKUMAR5365/Wishig_app/releases/downl
 const LandingPage = () => {
   const navigate = useNavigate();
   const { user, token, isAdmin } = useAuth();
-  const [isHovered, setIsHovered] = useState(false);
   const [showAppBanner, setShowAppBanner] = useState(false);
 
   // On native app: skip landing page entirely, go straight to dashboard or login
@@ -45,16 +47,16 @@ const LandingPage = () => {
   if (Capacitor.isNativePlatform()) return null;
 
   const features = [
-    { icon: Cake,           title: 'Blow Candles',       desc: 'Interactive cake with candle blowing' },
-    { icon: Lock,           title: 'Secret PIN Unlock',  desc: 'Protect with a 4-digit secret PIN' },
-    { icon: FlipHorizontal, title: 'Scratch Cards',  desc: '6 reasons why they are special' },
-    { icon: Gamepad2,       title: 'Interactive Games',  desc: 'Multiple birthday mini-games' },
-    { icon: Sparkles,       title: 'Make A Wish',        desc: 'Type a birthday wish before the reveal' },
-    { icon: Gift,           title: 'Gift Reveal',        desc: 'Animated gift box opening moment' },
-    { icon: Camera,         title: 'Reward Gallery',     desc: 'Reveal your photos in a themed gallery' },
-    { icon: MessageSquare,  title: 'Secret Message',     desc: 'A personal note in your chosen theme' },
-    { icon: Video,          title: 'Video Surprise',     desc: 'Play a personal video message' },
-    { icon: Wand2,          title: 'Multiple Themes',    desc: 'Memory themes and 50 color palettes' },
+    {icon:Cake,title:'A cake made for them',desc:'Choose the frosting, stand, inscription and candles. Tap each flame or blow into the microphone, then cut and serve the first slice.'},
+    {icon:Lock,title:'An entrance that opens',desc:'Tap the diary, envelope, curtains or another themed object. Add an optional four-digit PIN before private memories appear.'},
+    {icon:Camera,title:'A memory album made personal',desc:'Choose from nine themed albums, arrange photos and captions, and keep the original photographs alongside stickers.'},
+    {icon:Wand2,title:'Colors and handwriting',desc:'Start with a suggested palette, customize individual colors, and choose from 101 fonts for the words that matter.'},
+    {icon:FlipHorizontal,title:'Scratch-to-reveal notes',desc:'Write a clue on the front and a personal message underneath.'},
+    {icon:Music,title:'Their voice and soundtrack',desc:'Record a voice letter, choose background music, and give a personal video its own moment.'},
+    {icon:Gamepad2,title:'Games and guest responses',desc:'Choose birthday challenges. Creators can revisit submitted wishes and quiz answers in the dashboard.'},
+    {icon:Heart,title:'Your shared history',desc:'Tell your story with a relationship timeline, a themed letter and a final surprise.'},
+    {icon:QrCode,title:'One designer QR code',desc:'Share the QR or celebration link. Update the cake and colors later from Dashboard › Appearance.'},
+    {icon:Download,title:'An offline keepsake',desc:'Online celebrations last 30 days. Download a portable ZIP before expiry and decide whether guests can download a copy.'},
   ];
 
   const games = [
@@ -67,24 +69,13 @@ const LandingPage = () => {
   ];
 
   const journey = [
-    { emoji: '🎂', label: 'Blow Candles' },
-    { emoji: '🔐', label: 'Enter PIN' },
-    { emoji: '🃏', label: 'Scratch Memory Cards' },
-    { emoji: '🎮', label: 'Play Games' },
-    { emoji: '✨', label: 'Make A Wish' },
-    { emoji: '🎁', label: 'Open Gift' },
-    { emoji: '📸', label: 'View Memories' },
-    { emoji: '💌', label: 'Read Secret Message' },
-    { emoji: '🎥', label: 'Watch Video' },
-  ];
-
-  const highlights = [
-    { icon: Star,        value: '6',  label: 'Interactive Games' },
-    { icon: Camera,      value: '📸', label: 'Photo Memories',    isEmoji: true },
-    { icon: Music,       value: '🎵', label: 'Background Music',  isEmoji: true },
-    { icon: Video,       value: '🎥', label: 'Video Surprises',   isEmoji: true },
-    { icon: Lock,        value: '🔐', label: 'Secret PIN',        isEmoji: true },
-    { icon: Wand2,       value: '50', label: 'Color Palettes' },
+    {icon:Lock,label:'Open the themed entrance and enter the optional PIN'},
+    {icon:Mic,label:'Listen to a personal voice letter'},
+    {icon:Cake,label:'Make a wish, blow out the candles and serve the cake'},
+    {icon:Scissors,label:'Reveal handwritten clues and play the games'},
+    {icon:Trophy,label:'Leave a wish and unwrap the surprise'},
+    {icon:Image,label:'Turn through photos, notes and video'},
+    {icon:Archive,label:'Save an offline copy when downloads are enabled'},
   ];
 
   return (
@@ -183,8 +174,8 @@ const LandingPage = () => {
           transition={{ duration: 0.8, delay: 0.2 }}
           className="font-heading text-4xl sm:text-5xl lg:text-7xl text-center text-white mb-6 leading-tight"
         >
-          Create Interactive<br />
-          <span className="text-[#D4AF37]">Birthday Surprise</span> Websites
+          Make a celebration<br />
+          <span className="text-[#D4AF37]">only they could open</span>
         </motion.h1>
 
         <motion.p
@@ -193,7 +184,7 @@ const LandingPage = () => {
           transition={{ duration: 0.8, delay: 0.4 }}
           className="text-[#94A3B8] text-base sm:text-lg text-center max-w-2xl mb-10 px-4"
         >
-          Photos, games, music, videos, secret messages, rewards, and unforgettable birthday experiences — all in one QR code.
+          A personal celebration with a made-to-order cake, nine memory themes, voice letters, games and a keepsake QR code.
         </motion.p>
 
         <motion.div
@@ -205,8 +196,6 @@ const LandingPage = () => {
           <Button
             data-testid="create-celebration-btn"
             onClick={() => navigate('/create')}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
             className="btn-gold px-8 py-6 text-lg rounded-full flex items-center gap-2 gold-glow-hover"
           >
             <PartyPopper className="w-5 h-5" />
@@ -267,6 +256,14 @@ const LandingPage = () => {
         </div>
       </div>
 
+      <section className="relative z-10 px-4 py-14 max-w-5xl mx-auto">
+        <h2 className="font-heading text-3xl text-white mb-2">Choose how the memories unfold</h2>
+        <p className="text-slate-300 mb-6">Explore nine ways to tell the story. Cinematic Diary and Polaroid Memories are included on Standard; Premium unlocks every theme and supports up to 25 photos.</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">{Object.entries(memoryThemes).map(([id,design])=>
+          <figure key={id} className="overflow-hidden rounded-xl bg-[#192237] border border-white/10"><img src={art(id,'preview.webp')} alt={`${design.name} theme preview`} loading="lazy" width="400" height="220" className="w-full aspect-video object-cover"/>
+            <figcaption className="flex items-center justify-between gap-2 px-3 py-3 text-white"><span>{design.name}</span>{id !== 'diary' && id !== 'polaroid' && <span className="text-[10px] uppercase tracking-wide text-[#D4AF37]">Premium</span>}</figcaption></figure>)}</div>
+      </section>
+
       {/* ── Games Showcase Section ── */}
       <div className="relative z-10 py-20 px-4 bg-[#131B2F]/50">
         <motion.div
@@ -312,8 +309,8 @@ const LandingPage = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="font-heading text-3xl sm:text-4xl text-white mb-4">How The Birthday Journey Works</h2>
-          <p className="text-[#94A3B8] text-sm max-w-lg mx-auto">A cinematic step-by-step experience from scan to surprise.</p>
+          <h2 className="font-heading text-3xl sm:text-4xl text-white mb-4">From scan to keepsake</h2>
+          <p className="text-[#94A3B8] text-sm max-w-lg mx-auto">A guided celebration with personal moments at every turn.</p>
         </motion.div>
 
         <div className="max-w-sm mx-auto">
@@ -328,7 +325,7 @@ const LandingPage = () => {
             >
               <div className="flex flex-col items-center">
                 <div className="w-12 h-12 rounded-full flex items-center justify-center glass border border-[#D4AF37]/30 text-xl gold-glow shrink-0">
-                  {step.emoji}
+                  <step.icon className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
                 </div>
                 {index < journey.length - 1 && (
                   <div className="w-px h-8 bg-gradient-to-b from-[#D4AF37]/40 to-transparent mt-1" />
@@ -355,10 +352,10 @@ const LandingPage = () => {
         <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-3 gap-5">
           {[
             { emoji: '⭐', value: '6', label: 'Interactive Games' },
-            { emoji: '📸', value: '10', label: 'Photo Memories' },
-            { emoji: '🎵', value: '1', label: 'Background Music Track' },
-            { emoji: '🎥', value: '1', label: 'Video Surprise' },
-            { emoji: '🔐', value: '1', label: 'Secret PIN Protection' },
+            { emoji: '📸', value: '4 / 25', label: 'Standard / Premium photos' },
+            { emoji: '🎵', value: '9', label: 'Memory themes' },
+            { emoji: '✍️', value: '101', label: 'Font families' },
+            { emoji: '⏳', value: '30 days', label: 'Online availability' },
             { emoji: '🎨', value: '50', label: 'Color Palettes' },
           ].map((item, index) => (
             <motion.div

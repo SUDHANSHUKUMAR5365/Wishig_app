@@ -1,3 +1,5 @@
+import MemoryScene from '@/components/MemoryScene';
+import {resolveCelebration} from '@/lib/celebrationStyle';
 import CelebrationStudio from '@/components/cake/CelebrationStudio';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -1092,14 +1094,14 @@ const CreateEvent = () => {
         );
 
       case 8:
-        return <div className="grid sm:grid-cols-2 gap-3">
+        return <><div className="grid sm:grid-cols-2 gap-3">
           {Object.entries(memoryThemes).map(([id, design]) => <button type="button" key={id} disabled={!canChooseTheme(id)} aria-pressed={formData.memory_theme === id}
             onClick={() => setFormData(prev => ({ ...prev, memory_theme: id }))}
             className="text-left rounded-xl p-4 border bg-white/5 aria-pressed:border-yellow-400 border-white/15">
             <img loading="lazy" className="h-24 w-full object-cover mb-2" src={art(id,'preview.webp')} alt=""/><strong className="block text-white mt-2">{design.name}{!canChooseTheme(id) && " · Premium"}</strong>
             <span className="text-sm text-slate-300">{design.description}</span>
           </button>)}
-        </div>;
+        </div>{formData.photos.length>0 && <details className="album-preview mt-5"><summary className="text-white cursor-pointer">Preview your photo album</summary><MemoryScene key={formData.memory_theme} styleId={formData.memory_theme} theme={resolveCelebration(formData)} photos={formData.photos} name={formData.person_name} onComplete={()=>{}}/></details>}</>;
       case 9: {
         const design = memoryThemes[formData.memory_theme];
         const groups = [

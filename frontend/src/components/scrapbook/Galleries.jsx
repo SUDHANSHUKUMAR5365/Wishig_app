@@ -47,12 +47,13 @@ export function FilmReel({photos,finish}) {
 }
 
 export function Letters({photos,finish,name}) {
+  const reduced=useReducedMotion();
   const [i,select]=useState(null);
   useUpcomingScene(photos[i===null ? 0 : i+1]);
   return <><div className="letter-desk">{i===null && <div className="letter-pile">
     {photos.map((p,n)=><button key={n} className="small-envelope" aria-label={'Open letter '+(n+1)} onClick={()=>select(n)}>
       <span className="folio">Letter {no(n)}</span><span className="hand">For {name}</span><img src={art('letters','keepsake.webp')} alt=""/></button>)}
-    </div>}{i!==null && <motion.div className="opened-letter" key={i} initial={{originY:0,rotateX:-75,y:16}} animate={{rotateX:0,y:0}}>
+    </div>}{i!==null && <motion.div className="opened-letter" key={i} initial={reduced?false:{originY:0,rotateX:-75,y:16}} animate={{rotateX:0,y:0}}>
       <button className="letter-close" aria-label="Close letter" onClick={()=>select(null)}><X size={17}/></button><Print photo={photos[i]} index={i}/>
     </motion.div>}</div>{i!==null && <Step index={i} count={photos.length} setIndex={select} finish={finish} next="Read next"/>}</>;
 }
@@ -70,9 +71,10 @@ export function PrintStack({photos,finish}) {
 }
 
 export function Parcel({photos,finish}) {
+  const reduced=useReducedMotion();
   const [i,select]=useState(0),[opened,open]=useState({});
   useUpcomingScene(photos[opened[i]?i+1:i]);
-  return <><div className="parcel-table">{opened[i] ? <motion.div key={'print'+i} initial={{scale:.86,rotate:-5}} animate={{scale:1,rotate:0}}><Print photo={photos[i]} index={i}/></motion.div> :
+  return <><div className="parcel-table">{opened[i] ? <motion.div key={'print'+i} initial={reduced?false:{scale:.96,rotate:-1.5}} animate={{scale:1,rotate:0}}><Print photo={photos[i]} index={i}/></motion.div> :
     <button className="parcel" onClick={()=>open(v=>({...v,[i]:true}))}><img src={art('gift','keepsake.webp')} alt=""/><span className="gift-tag"><small className="folio">Parcel {no(i)}</small><strong className="hand">Untie the ribbon</strong></span></button>}</div>
     {opened[i] && <Step index={i} count={photos.length} setIndex={select} finish={finish} next="Next parcel"/>}</>;
 }
@@ -94,7 +96,7 @@ export function Constellation({photos,finish}) {
   useUpcomingScene(photos[i+1]);
   const start=Math.floor(i/7)*7;
   return <><div className="star-atlas">{!reduced && <Suspense fallback={null}><Starlight/></Suspense>}
-    <motion.figure key={i} initial={{scale:.88,rotate:-3}} animate={{scale:1,rotate:0}}>
+    <motion.figure key={i} initial={reduced?false:{scale:.96,rotate:-1}} animate={{scale:1,rotate:0}}>
       <AlbumPhoto photo={photos[i]} index={i} priority/><figcaption>{'Star '+no(i)}</figcaption></motion.figure>
     <nav className="star-path" aria-label="Memory constellation"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 L19 4 34 13 50 5 66 15 81 5 96 14"/></svg>
       {photos.slice(start,start+7).map((_,n)=><button key={n} aria-current={i===start+n?'step':undefined} onClick={()=>select(start+n)} aria-label={'Visit star '+(start+n+1)}>{no(start+n)}</button>)}</nav></div>
