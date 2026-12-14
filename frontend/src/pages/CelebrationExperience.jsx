@@ -7,6 +7,7 @@ import ScratchCard from '@/components/ScratchCard';
 import { memoryThemes } from '@/lib/memoryThemes';
 import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { unstable_batchedUpdates } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { Play, X, Sparkles, MessageSquare, Award, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
@@ -1547,8 +1548,10 @@ export const CelebrationJourney = ({eventId,offline}) => {
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
   if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
     grant.current=verifiedGrant;
-    setEvent(content);
-    setPhase(alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake');
+    unstable_batchedUpdates(()=>{
+      setEvent(content);
+      setPhase(alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake');
+    });
   }}/> : null;
   const giftsComplete = rewardsComplete;
   const memoryStyle = memoryThemes[event?.memory_theme] ? event.memory_theme : null;
