@@ -1,0 +1,42 @@
+{
+  "noNativeColorInput": true,
+  "editor": {
+    "wheel": true,
+    "hex": true,
+    "rgb": 2,
+    "apply": true
+  },
+  "initialHex": "#FF69B4",
+  "wheelDrag": {
+    "x": 66.296875,
+    "y": 145.640625,
+    "width": 257.390625,
+    "height": 257.390625
+  },
+  "wheelResult": {
+    "hex": "#FF4747",
+    "rgb": "255",
+    "preview": "#FF4747"
+  },
+  "hexPreview": {
+    "hex": "#19A7CE",
+    "wheel": "rgb(25, 167, 206)",
+    "rgb": [
+      "25",
+      "167",
+      "206"
+    ],
+    "preview": "#19A7CE"
+  },
+  "cancelledSwatch": "#FF69B4",
+  "appliedSwatch": "#19A7CE",
+  "cakeCanvas": true,
+  "themeModes": [
+    "Opening",
+    "Celebration",
+    "Photos",
+    "Messages",
+    "3D cake",
+    "Finale"
+  ]
+}

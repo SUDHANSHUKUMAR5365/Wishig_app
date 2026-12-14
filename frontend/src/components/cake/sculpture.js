@@ -42,16 +42,17 @@ export function sculpture(shapes,cake,c) {
   let seed=27;const rand=()=>((seed=(seed*16807)%2147483647)/2147483647);
   for(let i=0;i<2000;i++){pen.fillStyle=i%3?'#bd947845':'#fff9e5';pen.beginPath();pen.ellipse(rand()*128,rand()*128,rand()*1.5+.3,rand()*.8+.2,rand()*3,0,Math.PI*2);pen.fill();}
   const crumb=new T.CanvasTexture(crumbCanvas);crumb.colorSpace=T.SRGBColorSpace;crumb.wrapS=crumb.wrapT=T.RepeatWrapping;
-  const mats=new Map(),batches=new Map(),matrix=new T.Object3D();
-  function mat(color,kind){
-    const key=color+kind;if(!mats.has(key)){
+  const mats=new Map(),batches=new Map(),matrix=new T.Object3D(),dynamic={frosting:[],cakeBase:[],decoration:[],stand:[]};
+  function mat(color,kind,role=null){
+    const key=color+kind+(role||'');if(!mats.has(key)){
       const metal=kind==='metal';
       mats.set(key,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:metal?.26:kind==='glaze'?.29:.68,
         metalness:metal?.54:.02,...(kind==='crumb'?{map:crumb}:{}),...(kind==='crumb'||kind==='cream'?{bumpMap:grainMap,bumpScale:kind==='crumb'?.035:.007}:{})}));
-    }return mats.get(key);
+    }
+    const material=mats.get(key);if(role&&!dynamic[role].includes(material))dynamic[role].push(material);return material;
   }
-  function stamp(group,shape,col,kind,pos,scale=[1,1,1],rot=[0,0,0]){
-    const key=[group.uuid,shape,col,kind].join(':');if(!batches.has(key))batches.set(key,{group,shape,material:mat(col,kind),list:[]});
+  function stamp(group,shape,col,kind,pos,scale=[1,1,1],rot=[0,0,0],role=null){
+    const key=[group.uuid,shape,col,kind,role||''].join(':');if(!batches.has(key))batches.set(key,{group,shape,material:mat(col,kind,role),list:[]});
     matrix.position.set(...pos);matrix.scale.set(...scale);matrix.rotation.set(...rot);matrix.updateMatrix();batches.get(key).list.push(matrix.matrix.clone());
   }
   function tier(y,r){
@@ -60,28 +61,28 @@ export function sculpture(shapes,cake,c) {
       const group=name.startsWith('Slice')?slice:body,layer=Number(name.match(/(?:Layer|Face)(\d)/)?.[1]);
       const coat=name.endsWith('Coat'),cream=!Number.isFinite(layer)||layer%2===1;
       const tone=coat?c.frosting:cream?'#fff2cf':layer===2?'#c57b52':'#d5a066';
-      const m=new T.Mesh(g,mat(tone,cream?'cream':'crumb'));m.position.y=y;m.scale.setScalar(r);m.castShadow=true;group.add(m);
+      const role=coat?'frosting':null,m=new T.Mesh(g,mat(tone,cream?'cream':'crumb',role));m.position.y=y;m.scale.setScalar(r);m.castShadow=true;group.add(m);
     }
     for(let i=0;i<36;i++){
       const a=i*Math.PI/18+.038,group=a>.05&&a<.91?sliceGarnish:bodyGarnish;
       const point=(rad,h,dx=0,dz=0)=>[r*(rad*Math.sin(a)+dx),y+r*h,r*(rad*Math.cos(a)+dz)];
       const sc=(x,h,z)=>[r*x,r*h,r*z];
-      stamp(group,'Rosette',c.frosting,'cream',point(.88,.61),sc(1.1,.83,1.1),[0,a,0]);
-      stamp(group,'ball',cake.color,'glaze',point(1.006,.11),sc(.092,.034,.037),[0,a,.16*Math.cos(3*a)]);
+      stamp(group,'Rosette',c.frosting,'cream',point(.88,.61),sc(1.1,.83,1.1),[0,a,0],'frosting');
+      stamp(group,'ball',cake.color,'glaze',point(1.006,.11),sc(.092,.034,.037),[0,a,.16*Math.cos(3*a)],'cakeBase');
       // Royal icing garlands follow the curved wall and stay on their own wedge.
       for(let j=0;j<6;j++){
         const t=a+(j/6-.5)*Math.PI/18,local=t<0?t+2*Math.PI:t;
         const target=local>.05&&local<.91?slice:body;
         const wave=.36+.073*Math.cos(8*t);
-        stamp(target,'bead',c.frosting,'cream',[r*1.013*Math.sin(t),y+r*wave,r*1.013*Math.cos(t)],sc(.023,.014,.012),[0,t,0]);
+        stamp(target,'bead',c.frosting,'cream',[r*1.013*Math.sin(t),y+r*wave,r*1.013*Math.cos(t)],sc(.023,.014,.012),[0,t,0],'frosting');
       }
       if(i%3===0){
         const leaf=a+.10;
         stamp(group,'ball',decor==='flowers'?'#778560':top[1],'cream',point(.82,.70,.07*Math.sin(leaf),.07*Math.cos(leaf)),sc(.084,.017,.034),[.22,-a,.26]);
       }
       if(i%2===0){
-        const shade=i%4===0?'#e9c083':c.decoration;
-        stamp(group,'rod',shade,'glaze',point(.73,.628),sc(.006,.038,.006),[1.48,a,.4]);
+        const shade=i%4===0?'#e9c083':c.cakeDecoration;
+        stamp(group,'rod',shade,'glaze',point(.73,.628),sc(.006,.038,.006),[1.48,a,.4],i%4===0?null:'decoration');
       }
       if(i%3!==0)continue;
       if(decor==='berries'){
@@ -110,13 +111,17 @@ export function sculpture(shapes,cake,c) {
     }
   }
   tier(0,1);if(top[2]===2)tier(.615,.57);
-  const stand=cake.stand==='brass'?gold:cake.stand==='glass'?'#a6cfcd':'#f7e9d2';
+  const stand=cake.standColor||(cake.stand==='brass'?gold:cake.stand==='glass'?'#a6cfcd':'#f7e9d2');
   const pedestal=new T.LatheGeometry([[0,-.42],[.43,-.42],[.46,-.40],[.43,-.373],[.23,-.355],[.15,-.30],[.14,-.19],[.19,-.15],[.83,-.11],[1.13,-.078],[1.17,-.045],[1.17,-.02],[1.13,-.006],[0,-.006]].map(([x,y])=>new T.Vector2(x,y)),72);
-  geo.pedestal=pedestal;stamp(root,'pedestal',stand,cake.stand==='brass'?'metal':'glaze',[0,0,0]);
+  geo.pedestal=pedestal;stamp(root,'pedestal',stand,cake.stand==='brass'?'metal':'glaze',[0,0,0],[1,1,1],[0,0,0],'stand');
   stamp(root,'ring',gold,'metal',[0,-.033,0],[1.162,1.162,.45],[Math.PI/2,0,0]);
   const plate=new T.Group();root.add(plate);plate.position.set(1.38,-.31,1.06);
-  stamp(plate,'ball',stand,'glaze',[0,0,0],[.64,.056,.59]);stamp(plate,'ring',gold,'metal',[0,.022,0],[.60,.55,.28],[Math.PI/2,0,0]);
+  stamp(plate,'ball',stand,'glaze',[0,0,0],[.64,.056,.59],[0,0,0],'stand');stamp(plate,'ring',gold,'metal',[0,.022,0],[.60,.55,.28],[Math.PI/2,0,0]);
   for(const {group,shape,material,list} of batches.values()){const m=new T.InstancedMesh(geo[shape],material,list.length);list.forEach((v,i)=>m.setMatrixAt(i,v));m.castShadow=true;m.receiveShadow=true;group.add(m);}
+  const updateColors=(nextCake,nextColors)=>{
+    const updates={frosting:nextColors.frosting,cakeBase:nextCake.color,decoration:nextColors.cakeDecoration,stand:nextCake.standColor||(nextCake.stand==='brass'?gold:nextCake.stand==='glass'?'#a6cfcd':'#f7e9d2')};
+    Object.entries(updates).forEach(([role,color])=>dynamic[role].forEach(material=>material.color.set(color)));
+  };
   const dispose=()=>{root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});Object.entries(geo).forEach(([k,g])=>{if(!shapes[k])g.dispose()});mats.forEach(m=>m.dispose());grainMap.dispose();crumb.dispose()};
-  return {root,slice,plate,garnishes:[bodyGarnish,sliceGarnish],top:top[2]===2?.97:.62,dispose};
+  return {root,slice,plate,garnishes:[bodyGarnish,sliceGarnish],top:top[2]===2?.97:.62,updateColors,dispose};
 }
