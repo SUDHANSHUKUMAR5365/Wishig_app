@@ -1,12 +1,12 @@
 // ─── FontPicker — Canva-style visual font selector ───────────────────────────
 // Features: search, category filter, recents, favourites, recommended,
-// live preview, lazy-load per font, virtualized list, touch-friendly.
+// live preview of the complete, eagerly loaded catalogue.
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, Heart, Clock, Star, X, Check } from 'lucide-react';
 import {
-  FONTS, FONT_CATEGORIES, UNIQUE_FONTS,
-  loadFont, getRecentFonts, addRecentFont,
+  FONT_CATEGORIES, UNIQUE_FONTS,
+  loadFont, loadFonts, getRecentFonts, addRecentFont,
   getFavouriteFonts, toggleFavouriteFont,
 } from '@/lib/fonts';
 
@@ -20,31 +20,10 @@ const RECOMMENDED_IDS = new Set([
 
 // ─── FontRow — renders one font name in its own typeface ─────────────────────
 const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText }) => {
-  const rowRef = useRef(null);
-  const [loaded, setLoaded] = useState(false);
-
-  // Intersection Observer — load font only when visible
-  useEffect(() => {
-    const el = rowRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        loadFont(font.family);
-        // Give the browser a moment to apply the font
-        const t = setTimeout(() => setLoaded(true), 120);
-        obs.disconnect();
-        return () => clearTimeout(t);
-      }
-    }, { rootMargin: '200px' });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [font.family]);
-
   const preview = previewText || font.name;
 
   return (
     <div
-      ref={rowRef}
       onClick={() => onSelect(font)}
       className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all select-none ${
         selected
@@ -64,9 +43,8 @@ const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText
         <span
           className="text-base truncate transition-opacity"
           style={{
-            fontFamily: loaded ? `'${font.family}', sans-serif` : 'inherit',
+            fontFamily: `'${font.family}', sans-serif`,
             color: selected ? '#D4AF37' : '#e2e8f0',
-            opacity: loaded ? 1 : 0.5,
             fontSize: '1.05rem',
           }}
         >
@@ -95,6 +73,10 @@ export default function FontPicker({ value, onChange, previewText, className = '
   const [activeTab, setActiveTab] = useState('all'); // all | recent | favourites | recommended
   const [favourites, setFavourites] = useState(() => getFavouriteFonts());
   const [recents, setRecents] = useState(() => getRecentFonts());
+
+  useEffect(() => {
+    loadFonts(UNIQUE_FONTS.map(font => font.family));
+  }, []);
 
   const handleSelect = useCallback((font) => {
     loadFont(font.family);
@@ -205,7 +187,7 @@ export default function FontPicker({ value, onChange, previewText, className = '
       )}
 
       {/* Font list */}
-      <div className="overflow-y-auto flex-1 px-2 pb-2" style={{ maxHeight: 320 }}>
+      <div className="px-2 pb-2">
         {displayedFonts.length === 0 ? (
           <p className="text-center text-[#94A3B8] text-sm py-8">
             {activeTab === 'recent' ? 'No recently used fonts yet.' :
