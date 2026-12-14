@@ -1,5 +1,7 @@
 import CelebrationDownload from '@/components/CelebrationDownload';
 import LoadingExperience from '@/components/LoadingExperience';
+import CelebrationErrorBoundary from '@/components/CelebrationErrorBoundary';
+import {readEntranceMetadata} from '@/lib/celebrationAccess';
 import { Entrance, EntranceEnding } from '@/components/entrance/Entrance';
 import { Soundtrack, VideoMemory } from '@/components/scrapbook/Media';
 import { albumVars, art } from '@/components/scrapbook/materials';
@@ -1415,7 +1417,7 @@ const SpecialNote = ({ note, theme }) => {
 };
 
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
-export const CelebrationJourney = ({eventId,offline}) => {
+const CelebrationJourneyContent = ({eventId,offline}) => {
   const [metadata,setMetadata]=useState(offline ? {locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
   const [expired,setExpired]=useState(false);
   const grant=useRef(null);
@@ -1502,7 +1504,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
     if(offline)return;
     const controller=new AbortController();
     axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal,onDownloadProgress:event=>{if(event.total)setLoadingProgress(Math.min(99,Math.round(event.loaded/event.total*100)));}})
-      .then(r=>{setMetadata(r.data);setLoadingProgress(100);})
+      .then(r=>{setMetadata(readEntranceMetadata(r.data,eventId));setLoadingProgress(100);})
       .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e))setLoadingError(!navigator.onLine?'You appear to be offline. Reconnect and try again.':'The celebration is taking longer than expected. You can retry safely.');})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
@@ -1759,6 +1761,12 @@ export const CelebrationJourney = ({eventId,offline}) => {
     </div></MotionConfig>
   );
 };
+
+export const CelebrationJourney = ({eventId,offline}) => (
+  <CelebrationErrorBoundary key={eventId}>
+    <CelebrationJourneyContent eventId={eventId} offline={offline}/>
+  </CelebrationErrorBoundary>
+);
 
 export default function CelebrationExperience() {
   const {eventId}=useParams();
