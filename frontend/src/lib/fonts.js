@@ -165,21 +165,37 @@ export function buildGoogleFontsUrl(families) {
   return `https://fonts.googleapis.com/css2?${params.join('&')}&display=swap`;
 }
 
-// ─── Lazy-load a single font family via a <link> tag ─────────────────────────
+// ─── Load a local font family and resolve once its face is ready ──────────────
 const _loaded = new Set();
+const _loading = new Map();
 export function fontSlug(family) {
   return family.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 }
 export function loadFont(family) {
-  if (!getFontByFamily(family) || _loaded.has(family)) return;
-  _loaded.add(family);
-  const link=document.createElement('link');
-  link.rel='stylesheet';
-  link.href=(window.CELEBRATION?'./':(process.env.PUBLIC_URL || '')+'/')+'fonts/'+fontSlug(family)+'/font.css';
-  link.onerror=()=>{_loaded.delete(family);link.remove();};
-  document.head.appendChild(link);
+  if (!getFontByFamily(family)) return Promise.resolve(false);
+  if (_loaded.has(family)) return Promise.resolve(true);
+  if (_loading.has(family)) return _loading.get(family);
+  const promise=new Promise(resolve=>{
+    const link=document.createElement('link');
+    link.rel='stylesheet';
+    link.href=(window.CELEBRATION?'./':(process.env.PUBLIC_URL || '')+'/')+'fonts/'+fontSlug(family)+'/font.css';
+    link.onload=async()=>{
+      try { await document.fonts.load(`16px "${family}"`); } catch {}
+      _loaded.add(family);
+      _loading.delete(family);
+      resolve(true);
+    };
+    link.onerror=()=>{
+      _loading.delete(family);
+      link.remove();
+      resolve(false);
+    };
+    document.head.appendChild(link);
+  });
+  _loading.set(family,promise);
+  return promise;
 }
-export function loadFonts(families){families.forEach(loadFont);}
+export function loadFonts(families){return Promise.all(families.map(loadFont));}
 
 // ─── Get font object by family name ──────────────────────────────────────────
 export function getFontByFamily(family) {
