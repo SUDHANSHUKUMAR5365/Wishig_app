@@ -111,8 +111,9 @@ export const FONTS = [
   { id:'urbanist',           name:'Urbanist',            family:'Urbanist',            category:'modern',      weights:[300,400,500,600,700] },
   { id:'figtree',            name:'Figtree',             family:'Figtree',             category:'modern',      weights:[300,400,500,600,700] },
   { id:'geist',              name:'Geist',               family:'Geist',               category:'modern',      weights:[300,400,500,600,700] },
+  { id:'poppins',             name:'Poppins',              family:'Poppins',              category:'modern',      weights:[300,400,500,600,700] },
 
-  // ── Playful & Decorative (10) ────────────────────────────────────────────
+  // ── Playful & Decorative (11) ────────────────────────────────────────────
   { id:'lobster',            name:'Lobster',             family:'Lobster',             category:'playful',     weights:[400] },
   { id:'righteous',          name:'Righteous',           family:'Righteous',           category:'playful',     weights:[400] },
   { id:'bangers',            name:'Bangers',             family:'Bangers',             category:'playful',     weights:[400] },
@@ -123,16 +124,16 @@ export const FONTS = [
   { id:'shrikhand',          name:'Shrikhand',           family:'Shrikhand',           category:'playful',     weights:[400] },
   { id:'black_ops_one',      name:'Black Ops One',       family:'Black Ops One',       category:'playful',     weights:[400] },
   { id:'boogaloo',           name:'Boogaloo',            family:'Boogaloo',            category:'playful',     weights:[400] },
+  { id:'creepster',          name:'Creepster',           family:'Creepster',           category:'playful',     weights:[400] },
 
-  // ── Hindi & Devanagari (5) ───────────────────────────────────────────────
+  // ── Hindi & Devanagari (4) ───────────────────────────────────────────────
   { id:'tiro_devanagari',    name:'Tiro Devanagari Hindi',family:'Tiro Devanagari Hindi',category:'hindi',    weights:[400] },
-  { id:'baloo_bhai_2',       name:'Baloo Bhai 2',        family:'Baloo Bhai 2',        category:'hindi',       weights:[400,500,600,700,800] },
+  { id:'baloo_bhai_2',       name:'Baloo Bhai 2',        family:'Baloo Bhai 2',        category:'cute',        weights:[400,500,600,700,800] },
   { id:'hind',               name:'Hind',                family:'Hind',                category:'hindi',       weights:[300,400,500,600,700] },
   { id:'mukta',              name:'Mukta',               family:'Mukta',               category:'hindi',       weights:[200,300,400,500,600,700,800] },
-  { id:'poppins',            name:'Poppins',             family:'Poppins',             category:'hindi',       weights:[300,400,500,600,700] },
 
   // ── Multilingual (5) ─────────────────────────────────────────────────────
-  { id:'noto_sans',          name:'Noto Sans',           family:'Noto Sans',           category:'multilingual',weights:[400,500,600,700] },
+  { id:'noto_sans',          name:'Noto Sans',           family:'Noto Sans',           category:'hindi',       weights:[400,500,600,700] },
   { id:'noto_serif',         name:'Noto Serif',          family:'Noto Serif',          category:'multilingual',weights:[400,500,600,700] },
   { id:'lato',               name:'Lato',                family:'Lato',                category:'multilingual',weights:[300,400,700] },
   { id:'source_sans_3',      name:'Source Sans 3',       family:'Source Sans 3',       category:'multilingual',weights:[300,400,500,600,700] },
@@ -151,6 +152,23 @@ export const UNIQUE_FONTS = FONTS.filter(f => {
   return true;
 });
 
+const scriptFonts = new Set(['Tiro Devanagari Hindi','Hind','Mukta','Noto Sans']);
+const monospaceFonts = new Set(['Press Start 2P','Courier Prime','Special Elite']);
+const scriptFallbacks = new Set(['Great Vibes','Dancing Script','Parisienne','Alex Brush','Allura','Pinyon Script','Mrs Saint Delafield','Italianno','Tangerine','Rouge Script','Lovers Quarrel','Euphoria Script','Meddon','Qwitcher Grypen','Imperial Script','Caveat','Kalam','Patrick Hand','Indie Flower','Shadows Into Light','Amatic SC','Handlee','Just Me Again Down Here','Reenie Beanie','Rock Salt','Gloria Hallelujah','Architects Daughter','Coming Soon','Gochi Hand','Permanent Marker']);
+const serifFallbacks = new Set(['Cinzel','Cormorant Garamond','Playfair Display','EB Garamond','Libre Baskerville','DM Serif Display','Spectral','Bodoni Moda','GFS Didot','Forum','Cinzel Decorative','Cormorant Upright','Marcellus','Tenor Sans','Alice','Cardo','Sorts Mill Goudy','IM Fell English','Old Standard TT','UnifrakturMaguntia','Rye']);
+
+// One source of truth for picker assets and supported text scripts.
+export const FONT_REGISTRY = UNIQUE_FONTS.map(font => ({
+  ...font,
+  assetPath:`fonts/${fontSlug(font.family)}/font.css`,
+  availableWeights:[...font.weights],
+  availableStyles:['normal'],
+  supportedScripts:scriptFonts.has(font.family)?['Latin','Devanagari']:['Latin'],
+  category:font.category,
+  fallbackFamily:monospaceFonts.has(font.family)?'monospace':scriptFallbacks.has(font.family)?'cursive':serifFallbacks.has(font.family)?'serif':'sans-serif',
+  previewAsset:`font-previews/${font.id}.webp`,
+}));
+
 // ─── Build Google Fonts URL for a set of font families ───────────────────────
 export function buildGoogleFontsUrl(families) {
   if (!families || families.length === 0) return null;
@@ -168,43 +186,58 @@ export function buildGoogleFontsUrl(families) {
 // ─── Load a local font family and resolve once its face is ready ──────────────
 const _loaded = new Set();
 const _loading = new Map();
+const _stylesheets = new Map();
 export function fontSlug(family) {
   return family.toLowerCase().replace(/'/g,'').replace(/ /g,'-');
 }
-export function loadFont(family) {
-  if (!getFontByFamily(family)) return Promise.resolve(false);
-  if (_loaded.has(family)) return Promise.resolve(true);
-  if (_loading.has(family)) return _loading.get(family);
+function loadStylesheet(font) {
+  if (_stylesheets.has(font.family)) return _stylesheets.get(font.family);
   const promise=new Promise(resolve=>{
     const link=document.createElement('link');
     link.rel='stylesheet';
-    link.href=(window.CELEBRATION?'./':(process.env.PUBLIC_URL || '')+'/')+'fonts/'+fontSlug(family)+'/font.css';
-    link.onload=async()=>{
-      try { await document.fonts.load(`16px "${family}"`); } catch {}
-      _loaded.add(family);
-      _loading.delete(family);
-      resolve(true);
-    };
-    link.onerror=()=>{
-      _loading.delete(family);
-      link.remove();
-      resolve(false);
-    };
+    link.href=(window.CELEBRATION?'./':(process.env.PUBLIC_URL || '')+'/')+font.assetPath;
+    link.dataset.fontFamily=font.family;
+    link.onload=()=>resolve(true);
+    link.onerror=()=>{link.remove();_stylesheets.delete(font.family);resolve(false);};
     document.head.appendChild(link);
   });
-  _loading.set(family,promise);
+  _stylesheets.set(font.family,promise);
   return promise;
 }
-export function loadFonts(families){return Promise.all(families.map(loadFont));}
+export function getFontLoadState(family,weight=400,style='normal') {
+  const key=`${family}|${weight}|${style}`;
+  return _loaded.has(key)?'loaded':_loading.has(key)?'loading':'idle';
+}
+export function loadFont(family,weight=400,style='normal',sample='Happy Birthday') {
+  const font=getFontByFamily(family);
+  if (!font) return Promise.resolve(false);
+  const requestedWeight=font.availableWeights.includes(Number(weight))?Number(weight):font.availableWeights.reduce((a,b)=>Math.abs(b-weight)<Math.abs(a-weight)?b:a,font.availableWeights[0]);
+  const key=`${family}|${requestedWeight}|${style}`;
+  if (_loaded.has(key)) return Promise.resolve(true);
+  if (_loading.has(key)) return _loading.get(key);
+  const promise=(async()=>{
+    try {
+      if (!await loadStylesheet(font)) return false;
+      const faces=await document.fonts.load(`${style} ${requestedWeight} 16px "${family}"`,sample || 'Happy Birthday');
+      const ready=faces.some(face=>face.family.toLowerCase()===family.toLowerCase()&&face.status==='loaded');
+      if (ready) _loaded.add(key);
+      return ready;
+    } catch { return false; }
+    finally { _loading.delete(key); }
+  })();
+  _loading.set(key,promise);
+  return promise;
+}
+export function loadFonts(families){return Promise.all(families.map(family=>typeof family==='string'?loadFont(family):loadFont(family.family,family.weight||400,family.style||'normal',family.sample||'Happy Birthday')));}
 
 // ─── Get font object by family name ──────────────────────────────────────────
 export function getFontByFamily(family) {
-  return UNIQUE_FONTS.find(f => f.family === family) || null;
+  return FONT_REGISTRY.find(f => f.family === family) || null;
 }
 
 // ─── Get fonts by category ────────────────────────────────────────────────────
 export function getFontsByCategory(categoryId) {
-  return UNIQUE_FONTS.filter(f => f.category === categoryId);
+  return FONT_REGISTRY.filter(f => f.category === categoryId);
 }
 
 // ─── localStorage keys for recents / favourites ───────────────────────────────

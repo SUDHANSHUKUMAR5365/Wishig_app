@@ -95,9 +95,23 @@ def make_package(event,wishes,confirm_media=False):
             for family in sorted(used):
                 slug=family.lower().replace("'","").replace(" ","-")
                 if not re.fullmatch(r"[a-z0-9-]{1,80}",slug):raise ValueError("Unknown font")
-                for file in ("font.css","LICENSE.txt"):
-                    name=f"fonts/{slug}/{file}"
-                    archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
+                name=f"fonts/{slug}/font.css"
+                archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
+                for license_file in ("LICENSE.txt","OFL.txt"):
+                    license_name=f"fonts/{slug}/{license_file}"
+                    try:license_path=static_file(license_name,work)
+                    except ValueError:continue
+                    archive.write(license_path,license_name,compress_type=ZIP_DEFLATED)
+                    break
+                css=static_file(f"fonts/{slug}/font.css",work).read_text(encoding="utf8")
+                for reference in re.findall(r"url\(([^)]+)\)",css):
+                    reference=reference.strip(" '\"")
+                    if reference.startswith(("data:","https:","http:","//")):
+                        continue
+                    local=(Path("fonts")/slug/reference).as_posix()
+                    if ".." in Path(local).parts or not re.fullmatch(r"[A-Za-z0-9_./-]+",local):
+                        raise ValueError("Invalid local font asset")
+                    archive.write(static_file(local,work),local,compress_type=ZIP_DEFLATED)
                 links.append(f'<link rel="stylesheet" href="./fonts/{slug}/font.css">')
             stored={}
             for parent,key in slots:
