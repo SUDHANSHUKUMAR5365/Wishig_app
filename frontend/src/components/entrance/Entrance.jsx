@@ -7,6 +7,7 @@ import {Volume2,VolumeX,ArrowRight} from 'lucide-react';
 import axios from 'axios';
 import {albumVars,art} from '../scrapbook/materials';
 import {entrances,PropContext} from './Props';
+import {readAuthorizedCelebration} from '@/lib/celebrationAccess';
 import './entrance.css';
 
 const api=process.env.REACT_APP_BACKEND_URL+'/api/events/';
@@ -71,7 +72,8 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
     audio.activate();busy.current=true;setWaiting(true);setError('');
     request.current=new AbortController();
     try {
-      const {data}=offline?{data:{event:offline}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal});
+      const {data:response}=offline?{data:{event:offline,grant:null}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal});
+      const data=readAuthorizedCelebration(response,eventId);
       audio.play('open');setPose('open');
       timer.current=setTimeout(()=>onEnter(data),reduced?100:1430);
     }catch(e){
