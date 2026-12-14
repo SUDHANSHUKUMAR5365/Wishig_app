@@ -1228,7 +1228,7 @@ const GiftReveal = ({ theme, onComplete, styleId }) => {
 };
 
 // ─── WishRecall ───────────────────────────────────────────────────────────────
-const WishRecall = ({ wish, theme, onComplete }) => {
+const WishRecall = ({ wish, theme, textStyle, onComplete }) => {
   const [showMessage, setShowMessage] = useState(false);
   const [displayed, setDisplayed] = useState('');
 
@@ -1266,7 +1266,7 @@ const WishRecall = ({ wish, theme, onComplete }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="font-heading text-xl leading-relaxed"
-            style={{ color: theme.colors.primary, fontFamily: 'Dancing Script, cursive' }}
+            style={{ color: theme.colors.primary, ...textStyle }}
           >
             "{displayed}<span className="animate-pulse" style={{ color: theme.colors.primary }}>|</span>"
           </motion.p>
@@ -1277,7 +1277,7 @@ const WishRecall = ({ wish, theme, onComplete }) => {
 };
 
 // ─── LoveLetter ───────────────────────────────────────────────────────────────
-const LoveLetter = ({ note, theme, msgStyle }) => {
+const LoveLetter = ({ note, theme, msgStyle, headingStyle }) => {
   const [displayed, setDisplayed] = useState('');
   const isDark = theme.colors.text === '#FFFFFF';
   useEffect(() => {
@@ -1293,7 +1293,7 @@ const LoveLetter = ({ note, theme, msgStyle }) => {
   return (
     <div className="relative rounded-xl p-8 shadow-2xl" style={{ transform: 'rotate(-1deg)', backgroundColor: cardBg, border: `1px solid ${theme.colors.primary}30` }}>
       <div className="absolute inset-5 rounded-xl pointer-events-none" style={{ border: `1px solid ${theme.colors.primary}20` }} />
-      <p className="font-heading text-2xl mb-4" style={{ color: theme.colors.primary, fontFamily: 'Dancing Script, cursive' }}>
+      <p className="font-heading text-2xl mb-4" style={{ color: theme.colors.primary, ...headingStyle }}>
         💝 A message for you...
       </p>
       <p className="leading-relaxed" style={{ ...baseStyle, ...msgStyle }}>
@@ -1671,6 +1671,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
                   <WishRecall
                     wish={birthdayWish}
                     theme={theme}
+                    textStyle={ts('message')}
                     onComplete={() => setWishRecallComplete(true)}
                   />
                 </motion.div>
@@ -1683,7 +1684,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
             <AnimatePresence>
               {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} />}
+                  {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
                 </motion.div>
               )}
             </AnimatePresence>

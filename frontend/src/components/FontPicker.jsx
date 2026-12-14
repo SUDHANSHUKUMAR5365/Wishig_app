@@ -2,11 +2,11 @@
 // Features: search, category filter, recents, favourites, recommended,
 // live preview of the complete, eagerly loaded catalogue.
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Search, Heart, Clock, Star, X, Check } from 'lucide-react';
 import {
-  FONT_CATEGORIES, UNIQUE_FONTS,
-  loadFont, loadFonts, getRecentFonts, addRecentFont,
+  FONT_CATEGORIES, FONT_REGISTRY,
+  loadFont, getRecentFonts, addRecentFont,
   getFavouriteFonts, toggleFavouriteFont,
 } from '@/lib/fonts';
 
@@ -19,12 +19,17 @@ const RECOMMENDED_IDS = new Set([
 ]);
 
 // ─── FontRow — renders one font name in its own typeface ─────────────────────
-const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText }) => {
-  const preview = previewText || 'Celebrate every moment';
+const FontRow = ({ font, selected, favourite, loading, onSelect, onToggleFav }) => {
+  const previewSrc=(window.CELEBRATION?'./':(process.env.PUBLIC_URL||'')+'/')+font.previewAsset;
 
   return (
     <div
       onClick={() => onSelect(font)}
+      role="button"
+      tabIndex={loading?-1:0}
+      aria-pressed={selected}
+      aria-busy={loading}
+      onKeyDown={event=>{if(!loading&&(event.key==='Enter'||event.key===' ')){event.preventDefault();onSelect(font);}}}
       className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all select-none ${
         selected
           ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/60'
@@ -39,12 +44,9 @@ const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText
           {selected && <Check className="w-2.5 h-2.5 text-[#0A0F1F]" />}
         </div>
 
-        {/* Font name rendered in its own typeface */}
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-[#94A3B8] truncate">{font.name}</span>
-          <span className="block text-lg leading-snug truncate" style={{fontFamily:`'${font.family}',sans-serif`,color:selected?'#D4AF37':'#f8fafc'}}>
-            {preview}
-          </span>
+          <span className="block text-xs text-[#94A3B8] truncate">{font.name}{loading?' · Loading…':''}</span>
+          <img src={previewSrc} alt={`${font.name} type sample: ${font.supportedScripts.includes('Devanagari')?'जन्मदिन मुबारक हो':'Happy Birthday'}`} width="360" height="68" loading="eager" decoding="async" className="block w-full max-w-[360px] h-[58px] object-contain object-left" />
         </span>
       </div>
 
@@ -63,26 +65,27 @@ const FontRow = ({ font, selected, favourite, onSelect, onToggleFav, previewText
 };
 
 // ─── FontPicker ───────────────────────────────────────────────────────────────
-export default function FontPicker({ value, onChange, previewText, className = '' }) {
+export default function FontPicker({ value, onChange, className = '' }) {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [activeTab, setActiveTab] = useState('all'); // all | recent | favourites | recommended
   const [favourites, setFavourites] = useState(() => getFavouriteFonts());
   const [recents, setRecents] = useState(() => getRecentFonts());
-  const [fontsReady, setFontsReady] = useState(false);
+  const [loadingFamily,setLoadingFamily]=useState(null);
+  const [loadError,setLoadError]=useState('');
 
-  useEffect(() => {
-    let active=true;
-    loadFonts(UNIQUE_FONTS.map(font => font.family)).finally(()=>{if(active)setFontsReady(true);});
-    return ()=>{active=false;};
-  }, []);
-
-  const handleSelect = useCallback((font) => {
-    loadFont(font.family);
+  const handleSelect = useCallback(async(font) => {
+    if(loadingFamily)return;
+    setLoadError('');
+    setLoadingFamily(font.family);
+    const sample=font.supportedScripts.includes('Devanagari')?'जन्मदिन मुबारक हो':'Happy Birthday';
+    const loaded=await loadFont(font.family,400,'normal',sample);
+    setLoadingFamily(null);
+    if(!loaded){setLoadError(`${font.name} did not load, so it was not applied.`);return;}
     addRecentFont(font.family);
     setRecents(getRecentFonts());
     onChange(font.family);
-  }, [onChange]);
+  }, [onChange,loadingFamily]);
 
   const handleToggleFav = useCallback((family) => {
     const next = toggleFavouriteFont(family);
@@ -91,16 +94,16 @@ export default function FontPicker({ value, onChange, previewText, className = '
 
   // Build the displayed list based on tab + category + search
   const displayedFonts = useMemo(() => {
-    let pool = UNIQUE_FONTS;
+    let pool = FONT_REGISTRY;
 
     if (activeTab === 'recent') {
-      pool = recents.map(f => UNIQUE_FONTS.find(u => u.family === f)).filter(Boolean);
+      pool = recents.map(f => FONT_REGISTRY.find(u => u.family === f)).filter(Boolean);
     } else if (activeTab === 'favourites') {
-      pool = favourites.map(f => UNIQUE_FONTS.find(u => u.family === f)).filter(Boolean);
+      pool = favourites.map(f => FONT_REGISTRY.find(u => u.family === f)).filter(Boolean);
     } else if (activeTab === 'recommended') {
-      pool = UNIQUE_FONTS.filter(f => RECOMMENDED_IDS.has(f.id));
+      pool = FONT_REGISTRY.filter(f => RECOMMENDED_IDS.has(f.id));
     } else if (activeCategory !== 'all') {
-      pool = UNIQUE_FONTS.filter(f => f.category === activeCategory);
+      pool = FONT_REGISTRY.filter(f => f.category === activeCategory);
     }
 
     if (search.trim()) {
@@ -187,9 +190,8 @@ export default function FontPicker({ value, onChange, previewText, className = '
 
       {/* Font list */}
       <div className="px-2 pb-2">
-        {!fontsReady ? (
-          <p className="text-center text-[#94A3B8] text-sm py-8" role="status">Loading font previews…</p>
-        ) : displayedFonts.length === 0 ? (
+        {loadError && <p className="text-sm text-red-300 px-3 py-2" role="alert">{loadError}</p>}
+        {displayedFonts.length === 0 ? (
           <p className="text-center text-[#94A3B8] text-sm py-8">
             {activeTab === 'recent' ? 'No recently used fonts yet.' :
              activeTab === 'favourites' ? 'No saved fonts yet. Tap ♥ to save.' :
@@ -202,9 +204,9 @@ export default function FontPicker({ value, onChange, previewText, className = '
               font={font}
               selected={value === font.family}
               favourite={favourites.includes(font.family)}
+              loading={loadingFamily===font.family}
               onSelect={handleSelect}
               onToggleFav={handleToggleFav}
-              previewText={previewText}
             />
           ))
         )}

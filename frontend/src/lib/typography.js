@@ -23,7 +23,7 @@ export const FONT_PAIRINGS = [
   { id:'ink_and_paper',     name:'Ink & Paper',        heading:'IM Fell English',     body:'Old Standard TT',    caption:'Sorts Mill Goudy',description:'Antique manuscript feel' },
   { id:'neon_future',       name:'Neon Future',        heading:'Orbitron',            body:'Syne',               caption:'Space Grotesk',   description:'Cyberpunk and electric' },
   { id:'floral_romance',    name:'Floral Romance',     heading:'Parisienne',          body:'Raleway',            caption:'Josefin Sans',    description:'Delicate script with airy body' },
-  { id:'hindi_celebration', name:'Hindi Celebration',  heading:'Baloo Bhai 2',        body:'Hind',               caption:'Mukta',           description:'Vibrant Devanagari celebration' },
+  { id:'hindi_celebration', name:'Hindi Celebration',  heading:'Hind',                body:'Mukta',              caption:'Tiro Devanagari Hindi',description:'Vibrant Devanagari celebration' },
   { id:'ocean_breeze',      name:'Ocean Breeze',       heading:'Quicksand',           body:'Nunito',             caption:'Lato',            description:'Light and breezy' },
   { id:'royal_gold',        name:'Royal Gold',         heading:'Playfair Display',    body:'Cormorant Garamond', caption:'EB Garamond',     description:'Opulent and timeless' },
   { id:'storybook',         name:'Storybook',          heading:'Lobster',             body:'Indie Flower',       caption:'Shadows Into Light',description:'Whimsical illustrated book' },
