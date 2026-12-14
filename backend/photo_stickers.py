@@ -13,7 +13,17 @@ def prepare_sticker(data):
                 return {}, None
             upright = ImageOps.exif_transpose(source)
             result = {"width": upright.width, "height": upright.height}
-            upright.thumbnail((1152, 1152), Image.Resampling.LANCZOS)
+            transparent = False
+            if "A" in upright.getbands() or "transparency" in upright.info:
+                upright = upright.convert("RGBA")
+                channel = upright.getchannel("A")
+                transparent = sum(channel.histogram()[:10]) >= upright.width*upright.height*.12
+                bounds = channel.getbbox()
+                if not bounds:
+                    return result, None
+                if transparent:
+                    upright = upright.crop(bounds)
+            upright.thumbnail((1680, 1680), Image.Resampling.LANCZOS)
             rgba = np.array(upright.convert("RGBA"))
     except (OSError, ValueError, Image.DecompressionBombError, UnidentifiedImageError):
         return {}, None
@@ -28,7 +38,7 @@ def prepare_sticker(data):
     faces = detector.detectMultiScale(cv2.cvtColor(sample, cv2.COLOR_RGB2GRAY), 1.1, 5, minSize=(20,20))
     if len(faces) > 1:
         return result, None
-    if (alpha < 10).mean() < .12:
+    if not transparent:
         # Opaque photographs require a single detected face and an exceptionally uniform surround.
         if len(faces) != 1:
             return result, None
@@ -49,11 +59,17 @@ def prepare_sticker(data):
         if silhouette[y:y+fh,x:x+fw].min() != 255:
             return result, None
         alpha = cv2.GaussianBlur(silhouette,(3,3),.65)
-    elif (alpha > 245).mean() < .08:
+    elif np.count_nonzero(alpha > 100) < 64:
         return result, None
 
-    pad = max(4, round(max(h,w)*.009))
-    rgba[:,:,3] = alpha
+    bounds = Image.fromarray(alpha).getbbox()
+    if not bounds:
+        return result, None
+    left, top, right, bottom = bounds
+    rgba = rgba[top:bottom,left:right].copy()
+    rgba[:,:,3] = alpha[top:bottom,left:right]
+    h,w = rgba.shape[:2]
+    pad = max(4, round(max(h,w)*.009)) + 2
     subject = Image.new("RGBA", (w+2*pad,h+2*pad))
     subject.paste(Image.fromarray(rgba), (pad,pad))
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*pad-1,2*pad-1))
@@ -63,4 +79,5 @@ def prepare_sticker(data):
     white.alpha_composite(subject)
     stream = BytesIO()
     white.save(stream, "WEBP", quality=90, method=4)
+    result.update(sticker_width=white.width, sticker_height=white.height)
     return result, stream.getvalue()

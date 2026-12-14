@@ -111,6 +111,15 @@ def make_package(event,wishes,confirm_media=False):
                     src=work/"original"
                     receive(url,src,128*1024*1024)
                     local=f"media/{len(stored)+1}.{ext}"
+                    if key=="sticker_url" and not parent.get("sticker_width"):
+                        with Image.open(src) as old:
+                            if old.width*old.height<=32_000_000 and "A" in old.getbands():
+                                bounds=old.getchannel("A").getbbox()
+                                if bounds:
+                                    trimmed=ImageOps.expand(old.crop(bounds),border=2,fill=(0,0,0,0))
+                                    trimmed.save(work/"trimmed.webp","WEBP",lossless=True)
+                                    src=work/"trimmed.webp"
+                                    parent.update(sticker_width=trimmed.width,sticker_height=trimmed.height)
                     archive.write(src,local,compress_type=ZIP_STORED)
                     display=None
                     if item["type"]=="image" and ext in ("png","jpg","jpeg"):

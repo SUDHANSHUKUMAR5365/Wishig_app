@@ -21,9 +21,9 @@ export default function Diary({photos, name, onComplete}) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const spread = width >= 550;
+  const spread = !reduced && width >= 840;
   const leafWidth = spread ? Math.floor(width / 2) : width;
-  const height = Math.round(leafWidth * (spread ? 1.2 : 1.04));
+  const height = Math.max(240,Math.round(Math.min(leafWidth*(spread?1.18:1.27),window.innerHeight*.78)));
   const leaves = [<Leaf key="title"><div className="leaf-title"><span className="folio">Personal collection</span><h4>Memories<br/>of {name}</h4><img src={art('diary','pressed-flower.png')} alt=""/><span className="hand">For you, always.</span></div></Leaf>,
     ...photos.map((p,i) => <Leaf key={i}><figure className="journal-print">{Math.abs(i+1-page) <= (spread?3:1) && <AlbumPhoto photo={p} priority={i+1<=page+1}/>}<figcaption>{'Leaf ' + String(i+1).padStart(2,'0')}</figcaption></figure><small className="folio leaf-no">{String(i+1).padStart(2,'0')}</small></Leaf>)];
   const last = Math.min(leaves.length - 1,page + (spread ? 1 : 0));
