@@ -1,8 +1,9 @@
 # Chromium font rendering audit
 
-- Site: http://127.0.0.1:8123/
-- Generated: 2026-12-14T15:10:02.702Z
-- Chromium: DevTools Protocol CSS.getPlatformFontsForNode
+- Site: https://celebration-qr-frontend.onrender.com/
+- Generated: 2026-12-14T15:16:50.911Z
+- Browser: Chrome/158.0.8127.38 (fresh Incognito profile)
+- Chromium font check: DevTools Protocol CSS.getPlatformFontsForNode
 - Results: 102/102 PASS; 0 FAIL
 - Curated list missing from registry: none
 
