@@ -42,6 +42,8 @@ from email.mime.multipart import MIMEMultipart
 import json
 import httpx
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import firebase_admin
 from firebase_admin import credentials as fb_credentials, messaging as fb_messaging
 
@@ -88,6 +90,7 @@ cloudinary.config(
     api_secret=os.environ.get('CLOUDINARY_API_SECRET'),
     secure=True
 )
+cloudinary_upload_executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="cloudinary-upload")
 
 # Auth config
 JWT_SECRET = os.environ.get('JWT_SECRET')
@@ -778,12 +781,13 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
         # Cloudinary's Python SDK is synchronous. Running it on the async request
         # thread stalls unrelated API requests (including PIN verification) for
         # the full duration of a media upload.
-        result = await asyncio.to_thread(
+        upload = partial(
             cloudinary.uploader.upload,
             data,
             folder=f"celebration-qr/{folder}/{current_user['id']}",
             resource_type=resource_type,
         )
+        result = await asyncio.get_running_loop().run_in_executor(cloudinary_upload_executor, upload)
         return FileUploadResponse(url=result["secure_url"], path=result["public_id"], size=result.get("bytes", len(data)))
     except HTTPException:
         raise
