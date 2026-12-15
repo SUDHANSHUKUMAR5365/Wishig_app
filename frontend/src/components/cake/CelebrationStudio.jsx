@@ -4,7 +4,7 @@ import FontPicker from '../FontPicker';
 import MemoryScene,{MemoryNote} from '../MemoryScene';
 import {CakePreview} from './CakeCeremony';
 import ColorEditor from './ColorEditor';
-import {art} from '../scrapbook/materials';
+import {artBackground} from '../scrapbook/materials';
 import {cakeDesigns,resolveCake,resolveCelebration} from '../../lib/celebrationStyle';
 import {memoryThemes} from '../../lib/memoryThemes';
 import {themes} from '../../lib/themes';
@@ -42,7 +42,7 @@ function ThemeMiniPreview({event,colors,mode,onReplay,cakeOverride,active=true})
   if(mode==='messages')return <MemoryNote styleId={themeId} theme={{...resolveCelebration(event),colors}} textStyle={{color:colors.text}}>{event.special_note||'You make every ordinary moment feel extraordinary.'}</MemoryNote>;
   if(mode==='cake')return <div className="studio-cake-stage" key="cake"><CakePreview event={event} colors={colors} cake={cake} active={active}/></div>;
   const opening=mode==='opening',final=mode==='final';
-  return <article className={`studio-scene studio-scene-${themeId} ${opening?'is-opening':''} ${final?'is-final':''}`} key={`${themeId}-${mode}`} data-active={active} data-memory-theme={themeId} style={{'--studio-bg':colors.background,'--studio-primary':colors.primary,'--studio-secondary':colors.secondary,'--studio-accent':colors.accent,'--studio-text':colors.text,'--studio-heading':colors.heading,'--studio-button':colors.button,'--studio-decoration':colors.decoration,'--studio-setting':`url("${art(themeId,'setting.webp')}")`,'--studio-material':`url("${art(themeId,'material.webp')}")`,'--studio-keepsake':`url("${art(themeId,'keepsake.webp')}")`}}>
+  return <article className={`studio-scene studio-scene-${themeId} ${opening?'is-opening':''} ${final?'is-final':''}`} key={`${themeId}-${mode}`} data-active={active} data-memory-theme={themeId} style={{'--studio-bg':colors.background,'--studio-primary':colors.primary,'--studio-secondary':colors.secondary,'--studio-accent':colors.accent,'--studio-text':colors.text,'--studio-heading':colors.heading,'--studio-button':colors.button,'--studio-decoration':colors.decoration,'--studio-setting':`url("${artBackground(themeId,'setting.webp')}")`,'--studio-material':`url("${artBackground(themeId,'material.webp')}")`,'--studio-keepsake':`url("${artBackground(themeId,'keepsake.webp')}")`}}>
     <div className="studio-scene-backdrop"/>
     <button className="studio-replay-deco" type="button" onClick={onReplay} aria-label="Replay preview animation"><Shuffle size={14}/></button>
     <div className="studio-scene-copy"><span>{opening?'A PRIVATE LITTLE WORLD':final?'WITH LOVE, ALWAYS':spec.name.toUpperCase()}</span><h3>{opening?'A celebration for':final?'The best is yet to come':headline}</h3><p>{opening?'A small moment, made just for you.':final?'Keep every little moment close.':spec.note}</p><span className="studio-sample-cta">{opening?'Open your keepsake':final?'Celebrate again':'Explore memories'} <i/></span></div>

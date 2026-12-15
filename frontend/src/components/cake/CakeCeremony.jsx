@@ -3,7 +3,7 @@ import {useReducedMotion} from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {loadFonts} from '../../lib/fonts';
 import {resolveCake} from '../../lib/celebrationStyle';
-import {art} from '../scrapbook/materials';
+import {artBackground} from '../scrapbook/materials';
 import './cake.css';
 
 const Stage=lazy(()=>import('./CakeStage'));
@@ -87,7 +87,7 @@ export default function CakeCeremony({event,colors,greeting,audioRef,onComplete,
   const alt=<Illustration {...{cake,colors,lost,phase}} onTap={tap}/>;
   const inscription=cake.message || greeting+', '+event.person_name;
   const title=phase==='final'?inscription:phase==='ready'?'Your wish is made':phase==='cut'?'The first slice':phase==='arrival'?greeting:'Make a Wish';
-  return <section className="cake-ceremony" data-phase={phase} style={{'--setting':'url("'+art(event.memory_theme||'polaroid','setting.webp')+'")','--paper':colors.background,'--ink':colors.heading,'--copy':colors.text,'--metal':colors.accent,'--action':colors.button,'--edge':colors.border,'--light':colors.lighting}}>
+  return <section className="cake-ceremony" data-phase={phase} style={{'--setting':'url("'+artBackground(event.memory_theme||'polaroid','setting.webp')+'")','--paper':colors.background,'--ink':colors.heading,'--copy':colors.text,'--metal':colors.accent,'--action':colors.button,'--edge':colors.border,'--light':colors.lighting}}>
     <header><small>{event.person_name}</small><h1 onClick={onTitleTap} style={{fontFamily:cake.font||event.typography?.heading?.fontFamily}}>{title}</h1></header>
     <div className="cake-set" onPointerDown={e=>{start.current=[e.clientX,e.clientY]}} onPointerUp={e=>{if(start.current && Math.hypot(e.clientX-start.current[0],e.clientY-start.current[1])>24)cut();start.current=null}} onClick={cut}>
       {!ready && !failed && <div className="cake-standby">{alt}</div>}
