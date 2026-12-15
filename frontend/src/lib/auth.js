@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getNativeFCMToken, onNativeForegroundMessage, onNotificationTap } from '@/lib/fcm';
-import { startKeepAlive } from '@/lib/keepAlive';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const AuthContext = createContext(null);
@@ -55,7 +54,6 @@ export const AuthProvider = ({ children }) => {
       })
       .catch(() => {});
     registerFcmToken(jwt);
-    startKeepAlive();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = (newToken, newUser) => {
