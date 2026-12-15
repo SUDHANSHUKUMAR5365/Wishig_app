@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useLayoutEffect } from 'react';
+import axios from 'axios';
 import { getNativeFCMToken, onNativeForegroundMessage, onNotificationTap } from '@/lib/fcm';
+import { isCurrentSessionUnauthorized } from '@/lib/authSession';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const AuthContext = createContext(null);
@@ -37,6 +39,20 @@ export const AuthProvider = ({ children }) => {
     try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
   });
   const [token, setToken] = useState(() => localStorage.getItem('token'));
+
+  useLayoutEffect(() => {
+    const interceptor = axios.interceptors.response.use(response => response, error => {
+      const currentToken = localStorage.getItem('token');
+      if (isCurrentSessionUnauthorized(error, currentToken)) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setToken(null);
+        setUser(null);
+      }
+      return Promise.reject(error);
+    });
+    return () => axios.interceptors.response.eject(interceptor);
+  }, []);
 
   // On startup: refresh user profile from backend to pick up premium/vip changes
   useEffect(() => {
