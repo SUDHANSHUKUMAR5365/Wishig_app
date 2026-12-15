@@ -4,7 +4,7 @@ import FontPicker from '../FontPicker';
 import MemoryScene,{MemoryNote} from '../MemoryScene';
 import {CakePreview} from './CakeCeremony';
 import ColorEditor from './ColorEditor';
-import {artBackground} from '../scrapbook/materials';
+import {art,artBackground} from '../scrapbook/materials';
 import {cakeDesigns,resolveCake,resolveCelebration} from '../../lib/celebrationStyle';
 import {memoryThemes} from '../../lib/memoryThemes';
 import {themes} from '../../lib/themes';
