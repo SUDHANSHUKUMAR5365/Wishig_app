@@ -775,7 +775,15 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
         if len(data) > MAX_SIZE:
             raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
-        result = cloudinary.uploader.upload(data, folder=f"celebration-qr/{folder}/{current_user['id']}", resource_type=resource_type)
+        # Cloudinary's Python SDK is synchronous. Running it on the async request
+        # thread stalls unrelated API requests (including PIN verification) for
+        # the full duration of a media upload.
+        result = await asyncio.to_thread(
+            cloudinary.uploader.upload,
+            data,
+            folder=f"celebration-qr/{folder}/{current_user['id']}",
+            resource_type=resource_type,
+        )
         return FileUploadResponse(url=result["secure_url"], path=result["public_id"], size=result.get("bytes", len(data)))
     except HTTPException:
         raise
