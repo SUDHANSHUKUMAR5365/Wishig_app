@@ -1,6 +1,6 @@
 import {resolveCelebration} from '@/lib/celebrationStyle';
 import {resolveTypography,typographyToStyle} from '@/lib/typography';
-import {loadFonts} from '@/lib/fonts';
+import {useEntranceFontPreload} from '@/lib/entranceFonts';
 import {useEffect,useRef,useState} from 'react';
 import {useReducedMotion} from 'framer-motion';
 import {Volume2,VolumeX,ArrowRight} from 'lucide-react';
@@ -60,7 +60,7 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
   const theme=entrances[metadata.memory_theme]?metadata.memory_theme:'polaroid';
   const openText=resolveTypography('opening',metadata.typography,theme);
   const pinText=resolveTypography('password',metadata.typography,theme);
-  useEffect(()=>loadFonts([openText.fontFamily,pinText.fontFamily]),[openText.fontFamily,pinText.fontFamily]);
+  useEntranceFontPreload(openText.fontFamily,pinText.fontFamily);
   const spec=entrances[theme], reduced=useReducedMotion(), audio=useFoley(theme);
   const [pose,setPose]=useState('closed'),[pin,setPin]=useState(''),[error,setError]=useState('');
   const [waiting,setWaiting]=useState(false);
