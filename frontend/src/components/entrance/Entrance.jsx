@@ -6,6 +6,7 @@ import {useReducedMotion} from 'framer-motion';
 import {Volume2,VolumeX,ArrowRight} from 'lucide-react';
 import axios from 'axios';
 import {albumVars,art} from '../scrapbook/materials';
+import {classifyEntranceError} from './entranceErrors';
 import {entrances,PropContext} from './Props';
 import './entrance.css';
 
@@ -71,14 +72,17 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
     audio.activate();busy.current=true;setWaiting(true);setError('');
     request.current=new AbortController();
     try {
-      const {data}=offline?{data:{event:offline}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal});
+      const {data}=offline?{data:{event:offline}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal,timeout:30000});
       audio.play('open');setPose('open');
       timer.current=setTimeout(()=>onEnter(data),reduced?100:1430);
     }catch(e){
       if(axios.isCancel(e))return;
-      if(e.response?.status===410){onExpired?.();return;}
+      const failure=classifyEntranceError(e);
+      if(failure==='expired'){onExpired?.();return;}
       setWaiting(false);busy.current=false;
-      if(e.response?.status===403 || metadata.locked){
+      if(failure==='rate-limited'){
+        setError('Too many attempts. Try again in a minute.');
+      }else if(failure==='incorrect-pin'){
         setPose('reject');audio.play('reject');
         setError(e.response?.status===403?'That PIN didn’t fit. Try again.':e.response?.status===429?'Too many attempts. Try again in a minute.':'Connection interrupted. Try again.');
         setPin('');timer.current=setTimeout(()=>setPose('peek'),reduced?20:460);
