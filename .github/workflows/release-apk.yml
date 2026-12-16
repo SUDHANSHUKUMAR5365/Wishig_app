@@ -39,11 +39,18 @@ jobs:
             delete pkg.devDependencies['@emergentbase/visual-edits'];
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
-          echo "package.json patched"
+          # Also strip it from yarn.lock so yarn does not try to fetch the private URL
+          node -e "
+            const fs = require('fs');
+            let lock = fs.readFileSync('yarn.lock','utf8');
+            lock = lock.replace(/\"@emergentbase\/visual-edits[^\"]*\":[^\n]*\n(  [^\n]*\n)*/g, '');
+            fs.writeFileSync('yarn.lock', lock);
+          "
+          echo "package.json and yarn.lock patched"
 
       - name: Install dependencies
         working-directory: frontend
-        run: yarn install --network-timeout 300000
+        run: yarn install --no-frozen-lockfile --network-timeout 300000
 
       - name: Build React app
         working-directory: frontend
