@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { Capacitor } from '@capacitor/core';
 
-const APK_URL = 'https://github.com/SUDHANSHUKUMAR5365/Wishig_app/releases/download/v1.0.0/celebration-qr-v1.0.0.apk';
+const APK_URL = 'https://github.com/SUDHANSHUKUMAR5365/Wishig_app/releases/latest/download/celebration-qr.apk';
 
 const LandingPage = () => {
   const navigate = useNavigate();

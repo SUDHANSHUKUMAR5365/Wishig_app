@@ -82,8 +82,11 @@ jobs:
         working-directory: frontend/android
         run: ./gradlew assembleDebug --no-daemon
 
+      - name: Rename APK
+        run: cp frontend/android/app/build/outputs/apk/debug/app-debug.apk frontend/android/app/build/outputs/apk/debug/celebration-qr.apk
+
       - name: Verify APK
-        run: ls -lh frontend/android/app/build/outputs/apk/debug/app-debug.apk
+        run: ls -lh frontend/android/app/build/outputs/apk/debug/celebration-qr.apk
 
       - name: Determine tag
         id: tag
@@ -106,7 +109,7 @@ jobs:
             ### v2.0.0
             - 🎤 Microphone permission popup before blowing candles
             - 🎂 Fixed Replay showing 2D cake instead of 3D
-          files: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          files: frontend/android/app/build/outputs/apk/debug/celebration-qr.apk
           draft: false
           prerelease: false
         env:
