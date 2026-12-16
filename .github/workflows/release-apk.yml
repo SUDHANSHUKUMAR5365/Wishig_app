@@ -36,7 +36,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: yarn install --no-frozen-lockfile --network-timeout 300000
+        run: yarn install --no-frozen-lockfile --ignore-engines --network-timeout 300000
 
       - name: Build React app
         working-directory: frontend
