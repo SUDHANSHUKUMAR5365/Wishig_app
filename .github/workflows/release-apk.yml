@@ -30,11 +30,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Remove private/inaccessible devDependency
+        working-directory: frontend
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            delete pkg.devDependencies['@emergentbase/visual-edits'];
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          "
+
       - name: Install dependencies
         working-directory: frontend
-        run: yarn install --network-timeout 300000 || npm install --legacy-peer-deps
+        run: yarn install --network-timeout 300000
 
-      - name: Build React app
+      - name: Build React app (no offline builder)
         working-directory: frontend
         env:
           REACT_APP_API_URL: https://celebration-qr-backend.onrender.com
@@ -45,8 +55,9 @@ jobs:
           REACT_APP_FIREBASE_MESSAGING_SENDER_ID: "351806783870"
           REACT_APP_FIREBASE_APP_ID: 1:351806783870:android:5b63ffa119913203fd332f
           GENERATE_SOURCEMAP: false
+          NODE_OPTIONS: --max-old-space-size=4096
           CI: false
-        run: yarn build
+        run: npx craco build
 
       - name: Sync Capacitor
         working-directory: frontend
@@ -82,7 +93,6 @@ jobs:
             ### What's new in v2.0.0
             - 🎤 Microphone permission popup before blowing candles
             - 🎂 Fixed Replay showing 2D cake instead of 3D
-            - Cake ceremony, Celebration Studio, full typography system
           files: frontend/android/app/build/outputs/apk/debug/app-debug.apk
           draft: false
           prerelease: false
