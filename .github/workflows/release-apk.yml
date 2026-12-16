@@ -17,15 +17,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '20'
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -39,6 +39,7 @@ jobs:
             delete pkg.devDependencies['@emergentbase/visual-edits'];
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
+          echo "package.json patched"
 
       - name: Install dependencies
         working-directory: frontend
@@ -76,7 +77,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: frontend/android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tail -100
+        run: ./gradlew assembleDebug --no-daemon --stacktrace --info 2>&1 || (echo "=== GRADLE FAILED ==="; exit 1)
 
       - name: Verify APK exists
         run: ls -lh frontend/android/app/build/outputs/apk/debug/
