@@ -19,16 +19,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
+
+      - name: Install Node 22 via nvm
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+          . "$NVM_DIR/nvm.sh"
+          nvm install 22
+          nvm use 22
+          node --version
+          echo "NVM_DIR=$NVM_DIR" >> $GITHUB_ENV
+          echo "$NVM_DIR/versions/node/$(nvm version 22)/bin" >> $GITHUB_PATH
+
+      - name: Verify Node version
+        run: node --version
 
       - name: Patch package.json
         working-directory: frontend
@@ -36,7 +45,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: yarn install --no-frozen-lockfile --ignore-engines --network-timeout 300000
+        run: npm install --legacy-peer-deps
 
       - name: Build React app
         working-directory: frontend
