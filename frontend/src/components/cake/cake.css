@@ -15,3 +15,12 @@
 .cake-preview{height:290px;position:relative;overflow:hidden}.cake-preview span{position:absolute;inset:auto 8px 8px;text-align:center;font-size:18px;pointer-events:none}
 
 .cake-standby{position:absolute;inset:0;pointer-events:none}.proof-slice{animation:serve-proof .8s ease-out both}@keyframes serve-proof{from{transform:translate(-42px,-12px)}to{transform:translate(0,0)}}@media(prefers-reduced-motion:reduce){.proof-slice{animation:none}}
+
+.mic-prompt-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
+.mic-prompt{background:var(--paper,#0A0F1F);border:1px solid var(--edge,#D4AF3740);border-radius:20px;padding:32px 28px;max-width:340px;width:90%;text-align:center;box-shadow:0 24px 64px #0008}
+.mic-prompt-icon{font-size:52px;margin-bottom:12px}
+.mic-prompt h2{font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--ink,#f5f1e9);margin:0 0 10px}
+.mic-prompt p{font:15px/1.55 system-ui;color:var(--copy,#c8bfb0);margin:0 0 22px}
+.mic-prompt-actions{display:flex;gap:10px;justify-content:center}
+.mic-prompt-actions button{border-radius:30px;padding:11px 24px;font:600 14px/1 system-ui;border:1px solid var(--edge,#D4AF3740);cursor:pointer;background:var(--action,#D4AF37);color:var(--paper,#0A0F1F)}
+.mic-prompt-actions button.quiet{background:transparent;color:var(--copy,#c8bfb0)}
