@@ -38,11 +38,18 @@ export default function SettingsPage() {
       {[[isAdmin ? '/admin' : '/profile', isAdmin ? 'Manage celebrations' : 'Edit profile'], ...(!isAdmin ? [['/premium', 'Membership and payments']] : []), ['/support', 'Help and support tickets']].map(([url,label]) =>
         <Link className={row} key={url} to={url}>{label}<ChevronRight size={16}/></Link>)}
     </div>
+    <section className="glass mb-5 overflow-hidden rounded-2xl border border-amber-200/15 bg-gradient-to-br from-amber-200/[0.08] via-white/[0.035] to-fuchsia-300/[0.06] p-5 shadow-xl shadow-black/10 sm:p-6">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-amber-200/80">About Celebration QR</span>
+      <h2 className="mt-2 font-heading text-2xl leading-tight text-white sm:text-3xl">Make a moment feel unforgettable.</h2>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Celebration QR turns birthdays, anniversaries and milestones into personal interactive experiences. Choose a memory album, style the cake and words, add photographs and messages, then invite someone to open their surprise by link or QR code.</p>
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[["09", "memory styles"], ["3D", "cake ceremony"], ["QR", "easy sharing"], ["ZIP", "offline keepsake"]].map(([value,label]) => <div key={label} className="rounded-xl border border-white/[0.08] bg-black/15 px-3 py-3"><span className="block font-heading text-lg font-semibold text-amber-100">{value}</span><span className="mt-1 block text-[11px] text-slate-400">{label}</span></div>)}
+      </div>
+    </section>
     <div className={section}>
       {[
         ['Agreements', 'Share photos, videos and music you have permission to use. Share celebration links only with the people you intend to invite. Wishes and quiz answers submitted by guests are visible to the celebration creator and administrators.'],
-        ['License', 'Celebration QR is licensed under the MIT License. Created by Sudhanshu Kumar. Third-party libraries retain their own licenses.'],
-        ['About', 'Celebration QR lets you build and share a personalized celebration with photos, messages and games. Guests open it using a QR code or link.']
+        ['License', 'Celebration QR is licensed under the MIT License. Created by Sudhanshu Kumar. Third-party libraries retain their own licenses.']
       ].map(([label,body]) => <details key={label}><summary className="px-4 py-4 cursor-pointer">{label}</summary><p className="px-4 pb-4 text-sm text-slate-300">{body}</p></details>)}
     </div>
     <div className={section}><button className={row} onClick={() => setAction('logout')}>Log out</button>

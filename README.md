@@ -1,272 +1,160 @@
-# 🎉 Celebration QR
+# Celebration QR
 
-> Create personalized interactive celebrations and share them via QR code.
+Create a celebration that feels personal from the first tap to the last photograph. Celebration QR combines a themed entrance, optional PIN, interactive cake, messages, games and a photo album, then shares the experience through a link or QR code.
 
-Built by **Sudhanshu Kumar**
+## What you can make
 
----
+- Choose from nine memory album styles: Cinematic, Diary, Letters, Polaroid, Movie, Gift, Universe, Museum and Film.
+- Personalize colors, typography, cake design, candles, inscription and cake stand.
+- Add photographs, captions, stickers, a timeline, a secret note, music, video and a voice message.
+- Add scratch cards, flip cards and celebration games.
+- Protect a recipient link with a PIN and choose what guests can download or submit.
+- Create an offline ZIP keepsake with the bundled celebration player and approved assets.
+- Share the published celebration through its URL or QR code.
 
-## What is this?
+## Stack
 
-Celebration QR lets you create cinematic digital experiences for birthdays, anniversaries, and special occasions. The receiver scans a QR code and gets a full interactive surprise — cake, games, photos, music, and a heartfelt message.
+| Area | Technology |
+| --- | --- |
+| Web app | React 19, React Router, Framer Motion, Three.js, React Three Fiber and Tailwind CSS |
+| API | FastAPI, Pydantic and Uvicorn |
+| Database | MongoDB through Motor/PyMongo |
+| Media | Cloudinary |
+| Authentication | JWT, email/password and optional Google OAuth |
+| Messaging | Optional Firebase Cloud Messaging and SMTP email |
+| Hosting configuration | Render Blueprint in `render.yaml` |
 
----
+## Repository map
 
-## Features
-
-- 🎨 **50 Themes** — 20 for boys, 20 for girls, 10 for anniversaries
-- 🔒 **PIN Lock** — protect the celebration with a 4-digit PIN
-- 🎵 **Music Player** — upload a song with a clip picker
-- 📸 **Photo Gallery** — polaroid-style reveal after balloon game
-- 🎂 **Interactive Cake** — blow candles with a tap
-- 🎮 **6 Birthday Games** — Balloon Pop, Lucky Gift Box, Catch The Cake, Cake Decoration, Memory Match, Birthday Quiz
-- 💝 **Flip Cards** — 6 reasons why they're special
-- 🤖 **AI Write** — generate messages & flip cards using Gemini AI
-- 🔗 **QR Code Sharing** — WhatsApp, copy link, download QR
-- 🎥 **Video Surprise** — play a personal video message
-- 💌 **Secret Message** — heartfelt typewriter love letter
-- 🎁 **Gift Reveal** — animated gift box opening moment
-- ✨ **Make A Wish** — type a wish before the reveal
-- 🔑 **Forgot Password** — OTP sent to email
-- 👤 **Profile Page** — avatar, name, bio, mobile number
-- 👑 **VIP Premium** — unlock all themes, games & features via UPI payment
-- 🔔 **Push Notifications** — Firebase notifications when someone views your celebration
-- 🎫 **Support Tickets** — raise issues and get help from admin
-- 👨‍💼 **Admin Panel** — manage users, celebrations, feedback, support tickets, maintenance mode
-- ⭐ **Star Feedback** — rate the celebration at the end
-- 🥚 **Easter Egg** — tap name 3 times for a secret message
-- 🛡️ **Maintenance Mode** — admin can put the site in maintenance with one toggle
-
----
-
-## Tech Stack
-
-| Layer | Tech |
-|-------|------|
-| Frontend | React 19, Tailwind CSS, Framer Motion, Shadcn UI |
-| Backend | FastAPI, Python |
-| Database | MongoDB (Motor async) |
-| Storage | Cloudinary |
-| Auth | JWT + Google OAuth |
-| AI | Google Gemini 1.5 Flash |
-| Email | Gmail SMTP (aiosmtplib) |
-| Notifications | Firebase Cloud Messaging |
-| Payments | UPI (QR code based) |
-| Deploy | Render (backend + frontend) |
-
----
-
-## Project Structure
-
-```
-wish/
-├── backend/
-│   ├── server.py          # FastAPI app — all routes
-│   ├── requirements.txt
-│   ├── .env               # Environment variables (not committed)
-│   └── Dockerfile
-├── frontend/
-│   ├── public/
-│   │   ├── firebase-messaging-sw.js   # Firebase background notifications
-│   │   └── qrcode_upi.jpeg            # UPI payment QR
-│   ├── src/
-│   │   ├── pages/
-│   │   │   ├── LandingPage.jsx
-│   │   │   ├── AuthPage.jsx
-│   │   │   ├── CreateEvent.jsx
-│   │   │   ├── CelebrationExperience.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── AdminPage.jsx
-│   │   │   ├── ProfilePage.jsx
-│   │   │   ├── PremiumPage.jsx        # VIP upgrade + UPI payment
-│   │   │   └── SupportPage.jsx        # Support ticket system
-│   │   ├── lib/
-│   │   │   ├── auth.js        # Auth context + premium status
-│   │   │   ├── firebase.js    # Firebase config + FCM
-│   │   │   ├── themes.js      # 50 theme definitions
-│   │   │   └── utils.js
-│   │   └── components/ui/     # Shadcn components
-│   └── package.json
-└── README.md
+```text
+backend/
+  server.py                 FastAPI routes, authentication and event workflow
+  celebration_export.py     Offline ZIP packaging
+  celebration_storage.py    Media ownership and retention helpers
+  photo_stickers.py         Local sticker image processing
+  test_*.py                 Backend tests
+frontend/
+  public/scrapbook/         Theme artwork and entrance audio
+  scripts/build-offline.cjs Build the bundled offline celebration player
+  src/pages/                Landing, creation, recipient, account and admin screens
+  src/components/           Cake, entrance, games, media and album experiences
+  src/lib/                  Theme, typography, color, auth and data helpers
+render.yaml                Hosting service and build configuration
 ```
 
----
+## Run locally
 
-## Themes (50 Total)
+Use Python 3.11 or newer, Node.js 20 or newer, and a local MongoDB database. Keep credentials in ignored `.env` files; never commit production keys or database URLs.
 
-### 👦 Boys (20)
-Neon Cyber, Royal Gold, Gaming RGB, Kaacha Mango, Minimal Dark, Galaxy, Neon, Celebration, Minimal, Ocean Breeze, Dark Knight, Fire Dragon, Arctic Frost, Jungle Wild, Retro Wave, Space Commander, Thunder Storm, Samurai, Crypto Punk, Mountain Peak
+### 1. Backend
 
-### 👧 Girls (20)
-Pink Pastel, Floral Elegant, Glitter Party, Cute Cartoon, Kaacha Mango, Princess Pink, Rose Gold, Lavender Dream, Mermaid Teal, Candy Pop, Golden Girl, Cherry Blossom, Unicorn Magic, Midnight Diva, Sunshine Yellow, Coral Reef, Emerald Fairy, Blush Marble, Violet Vibes, Bubblegum
-
-### 💑 Anniversary (10)
-Romantic Red, Golden Love, Memory Lane, Sunset Love, Silver Jubilee, Ruby Love, Midnight Romance, Champagne Toast, Eternal Bond, Platinum Years
-
----
-
-## Local Setup
-
-### Backend
-
-```bash
+```powershell
 cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-Create `backend/.env`:
-```env
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=celebration_qr
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-JWT_SECRET=your_jwt_secret
-ADMIN_EMAIL=your@email.com
-ADMIN_PASSWORD=yourpassword
-GOOGLE_CLIENT_ID=your_google_client_id
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your@gmail.com
-SMTP_PASSWORD=your_gmail_app_password
-GEMINI_API_KEY=your_gemini_api_key
-FIREBASE_CREDENTIALS=your_firebase_service_account_json
+Create `backend/.env` with local values:
+
+```dotenv
+MONGO_URL=mongodb://127.0.0.1:27017
+DB_NAME=celebration_qr_local
+JWT_SECRET=replace-with-a-long-random-local-secret
+ADMIN_EMAIL=admin@local.test
+ADMIN_PASSWORD=replace-with-a-local-password
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+OFFLINE_ASSET_ORIGIN=
+CORS_ORIGINS=http://localhost:3000
 ```
 
-```bash
+Optional integrations can be configured when needed: `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `GEMINI_API_KEY`, and `FIREBASE_SERVICE_ACCOUNT_JSON`. The API can run without Firebase credentials or SMTP access; features that depend on those services need their own configuration.
+
+Start the API from the backend directory:
+
+```powershell
 uvicorn server:app --reload --port 8000
 ```
 
-### Frontend
+### 2. Frontend
 
-```bash
+In a second terminal:
+
+```powershell
 cd frontend
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 ```
 
 Create `frontend/.env`:
-```env
+
+```dotenv
 REACT_APP_BACKEND_URL=http://localhost:8000
 REACT_APP_FRONTEND_URL=http://localhost:3000
-REACT_APP_GOOGLE_CLIENT_ID=your_google_client_id
-REACT_APP_FIREBASE_API_KEY=your_firebase_api_key
-REACT_APP_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-REACT_APP_FIREBASE_PROJECT_ID=your_project_id
-REACT_APP_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-REACT_APP_FIREBASE_APP_ID=your_app_id
-REACT_APP_FIREBASE_VAPID_KEY=your_vapid_key
 ```
 
-```bash
+Optional Google and Firebase browser settings can be added using the `REACT_APP_GOOGLE_CLIENT_ID` and `REACT_APP_FIREBASE_*` variables referenced in `frontend/src/lib/firebase.js`.
+
+Run the app:
+
+```powershell
 npm start
 ```
 
----
+Open `http://localhost:3000`.
 
-## Environment Variables (Render/Production)
+### 3. Production build
 
-| Key | Description |
-|-----|-------------|
-| `MONGO_URL` | MongoDB Atlas connection string |
-| `DB_NAME` | Database name |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
-| `CLOUDINARY_API_KEY` | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
-| `JWT_SECRET` | Secret for JWT tokens |
-| `ADMIN_EMAIL` | Admin login email |
-| `ADMIN_PASSWORD` | Admin login password |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
-| `SMTP_HOST` | SMTP host (smtp.gmail.com) |
-| `SMTP_PORT` | SMTP port (587) |
-| `SMTP_USER` | Gmail address for sending OTP |
-| `SMTP_PASSWORD` | Gmail App Password (16 chars) |
-| `GEMINI_API_KEY` | Google Gemini AI API key |
-| `FIREBASE_CREDENTIALS` | Firebase service account JSON (stringified) |
-| `REACT_APP_FIREBASE_API_KEY` | Firebase web API key |
-| `REACT_APP_FIREBASE_VAPID_KEY` | Firebase VAPID key for push notifications |
+```powershell
+cd frontend
+npm run build
+```
 
----
+The build compiles the web application and bundles the shared recipient journey as a single-file-compatible player under `frontend/build/offline/`. The backend export uses that build when available. When the build directory is absent, set `OFFLINE_ASSET_ORIGIN` to an HTTPS static asset origin so the backend can fetch release assets.
 
-## API Routes
+## Tests
 
-### Auth
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login |
-| POST | `/api/auth/google` | Google OAuth |
-| POST | `/api/auth/forgot-password` | Send OTP to email |
-| POST | `/api/auth/reset-password` | Reset password with OTP |
-| GET | `/api/auth/me` | Get current user |
+Run the frontend test suite:
 
-### Events
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/events` | Create celebration |
-| GET | `/api/events` | Get user's celebrations |
-| GET | `/api/events/{id}` | Get single celebration |
-| PUT | `/api/events/{id}` | Update celebration |
-| DELETE | `/api/events/{id}` | Delete celebration |
+```powershell
+cd frontend
+npm test -- --watchAll=false
+```
 
-### Admin
-| Method | Route | Description |
-|--------|-------|-------------|
-| GET | `/api/admin/stats` | Total users, events, views |
-| GET | `/api/admin/users` | All users with their celebrations |
-| DELETE | `/api/admin/users/{id}` | Delete user + their events |
-| GET | `/api/admin/feedback` | All star ratings and feedback |
-| GET | `/api/admin/support` | All support tickets |
-| PUT | `/api/admin/support/{id}` | Update ticket status |
-| POST | `/api/admin/maintenance` | Toggle maintenance mode |
+Run backend tests:
 
-### AI
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/ai/generate-message` | Generate message or flip cards |
+```powershell
+cd backend
+python -m unittest discover -v
+```
 
-### Premium
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/premium/verify` | Verify UPI payment and activate VIP |
-| GET | `/api/premium/status` | Get user's premium status |
+Build the frontend before exercising the ZIP exporter so the local backend can package the generated offline player. A successful unit or local browser test does not verify a hosted deployment or third-party service credentials.
 
-### Notifications
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/notifications/register` | Register FCM device token |
-| POST | `/api/notifications/send` | Send push notification |
+## Configuration reference
 
-### Support
-| Method | Route | Description |
-|--------|-------|-------------|
-| POST | `/api/support/ticket` | Create support ticket |
-| GET | `/api/support/tickets` | Get user's tickets |
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `MONGO_URL`, `DB_NAME` | Backend | MongoDB connection and database |
+| `JWT_SECRET` | Backend | Signing authentication and guest tokens |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Backend | Optional environment-based admin login |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Backend | Media upload signing and management |
+| `OFFLINE_ASSET_ORIGIN` | Backend | HTTPS origin used when packaged player assets are not on disk |
+| `CORS_ORIGINS` | Backend | Comma-separated allowed browser origins |
+| `GOOGLE_CLIENT_ID` | Backend | Google identity token verification |
+| `REACT_APP_BACKEND_URL` | Frontend | API origin, without the `/api` suffix |
+| `REACT_APP_FRONTEND_URL` | Frontend | Public web app origin used when sharing |
+| `SMTP_*` | Backend | Optional email delivery |
+| `GEMINI_API_KEY` | Backend | Optional AI writing integration |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Backend | Optional server-side push notifications |
+| `REACT_APP_FIREBASE_*` | Frontend | Optional Firebase web and push configuration |
 
----
+Use only local or test credentials for local development. Do not put secrets in frontend variables: React environment variables are compiled into browser assets.
 
-## Getting a Gmail App Password
+## Sharing and privacy
 
-1. Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
-2. Select "Mail" and your device
-3. Copy the 16-character password
-4. Use it as `SMTP_PASSWORD` (no spaces)
-
-## Getting a Gemini API Key
-
-1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-2. Click "Create API Key"
-3. Copy and use as `GEMINI_API_KEY`
-
-## Setting Up Firebase
-
-1. Go to [console.firebase.google.com](https://console.firebase.google.com)
-2. Create a project → enable Cloud Messaging
-3. Get web app config → add to `frontend/.env`
-4. Generate VAPID key under Cloud Messaging settings
-5. Download service account JSON → stringify → set as `FIREBASE_CREDENTIALS`
-
----
+Celebrations can contain personal media and messages. Upload only content you have permission to share, and distribute each link or QR code only to its intended audience. The online PIN gates the recipient experience; anyone with an exported ZIP can open that copy, so share downloaded keepsakes with the same care as the original media. Guest wishes and responses are stored with the celebration and are visible to its creator through the app.
 
 ## License
 
-MIT — Created by **Sudhanshu Kumar**
+This project is licensed under the MIT License. See [LICENSE](LICENSE). Third-party packages and bundled fonts or media keep their respective licenses.
