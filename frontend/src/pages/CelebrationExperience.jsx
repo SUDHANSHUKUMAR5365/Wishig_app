@@ -9,7 +9,7 @@ import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { unstable_batchedUpdates } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
 import { Play, X, Sparkles, MessageSquare, Award, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -137,6 +137,7 @@ function useGameTimeouts() {
 
 const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
   const schedule = useGameTimeouts();
+  const reducedMotion = useReducedMotion();
   const total = Math.min(20, Math.max(5, settings?.balloon_count || 15));
   const target = settings?.target_score || total;
   const speedMult = BALLOON_SPEEDS[difficulty] || BALLOON_SPEEDS.medium;
@@ -210,10 +211,10 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
           <motion.button
             key={b.id}
             className="absolute cursor-pointer select-none"
-            style={{ bottom: -90, left: `${b.x}%`, touchAction: 'manipulation' }}
-            initial={{ y: '0cqh' }}
-            animate={{ y: '-140cqh' }}
-            transition={{ duration: b.duration, delay: b.delay, repeat: Infinity, repeatDelay: 0.3 + (b.id % 3) * 0.4, ease: 'linear' }}
+            style={{ bottom: reducedMotion ? `${8 + (b.id * 13) % 68}%` : -90, left: `${b.x}%`, touchAction: 'manipulation' }}
+            initial={reducedMotion ? false : { y: '0cqh' }}
+            animate={reducedMotion ? undefined : { y: '-140cqh' }}
+            transition={reducedMotion ? undefined : { duration: b.duration, delay: b.delay, repeat: Infinity, repeatDelay: 0.3 + (b.id % 3) * 0.4, ease: 'linear' }}
             onClick={e => pop(b.id, e.currentTarget)}
             whileTap={{ scale: 0.5, opacity: 0 }}
             aria-label={`Pop balloon ${b.id + 1}`}
