@@ -1,11 +1,13 @@
 """Build portable ZIPs in a private temporary directory, one asset at a time."""
 import base64
 import copy
+import hashlib
 import json
 import os
 import re
 import tempfile
 import time
+import traceback
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 
@@ -14,6 +16,36 @@ from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 from celebration_storage import asset, media_slots
+
+
+class ExportFailure(ValueError):
+    """Safe diagnostics for packaging failures; never includes a private media URL."""
+
+    def __init__(self, stage, asset_ref, message, trace):
+        super().__init__(message)
+        self.stage = stage
+        self.asset_ref = asset_ref
+        self.safe_traceback = trace
+
+
+def _safe_message(exc):
+    value = str(exc)
+    value = re.sub(r"https?://[^\s'\"<>]+", "<redacted-url>", value, flags=re.I)
+    value = re.sub(r"(?i)\b(password|pin|token|authorization|secret|api[_-]?key)\b\s*[:=]\s*[^\s,;]+", r"\1=<redacted>", value)
+    value = re.sub(r"(?i)bearer\s+[a-z0-9._~+/=-]+", "Bearer <redacted>", value)
+    return value[:240] or type(exc).__name__
+
+
+def _safe_traceback(exc):
+    """Return stack locations only; traceback source lines and exception URLs are omitted."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    return " <- ".join(f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}" for frame in frames[-8:])
+
+
+def _safe_media_reference(url):
+    if not isinstance(url, str):
+        return "media:invalid"
+    return "media:sha256:" + hashlib.sha256(url.encode("utf-8", "replace")).hexdigest()[:12]
 
 THEMES={"cinematic","diary","letters","polaroid","movie","gift","universe","museum","film"}
 CONTENT={"person_name","occasion_type","custom_occasion","event_date","theme","memory_theme","photos",
@@ -35,7 +67,7 @@ def sweep_temporary():
 
 def receive(url, destination, limit):
     with requests.get(url,stream=True,allow_redirects=False,timeout=(8,45)) as response:
-        if response.status_code!=200:raise ValueError("Asset unavailable")
+        if response.status_code!=200:raise ValueError(f"Asset unavailable (HTTP {response.status_code})")
         size=0
         with destination.open("wb") as out:
             for chunk in response.iter_content(131072):
@@ -55,11 +87,13 @@ def static_file(name,work):
     return target
 
 
-def make_package(event,wishes,confirm_media=False):
+def _make_package(event,wishes,confirm_media,diagnostic):
+    diagnostic.update(stage="temporary_cleanup",asset_ref=None)
     sweep_temporary()
     policy=event.get("download_policy") or {}
     data=copy.deepcopy({k:v for k,v in event.items() if k in CONTENT})
     theme=data.get("memory_theme") or "polaroid"
+    diagnostic.update(stage="theme_validation",asset_ref=None)
     if theme not in THEMES:raise ValueError("Unknown theme")
     data.update(id="keepsake",memory_theme=theme,saved_wishes=wishes)
     if not policy.get("include_audio"):
@@ -67,18 +101,23 @@ def make_package(event,wishes,confirm_media=False):
     slots=list(media_slots(data))
     if slots and not (policy.get("media_rights") or confirm_media):
         raise HTTPException(403,"The creator must confirm redistribution rights for the uploaded media.")
+    diagnostic.update(stage="temporary_file_create",asset_ref=None)
     fd,filename=tempfile.mkstemp(dir=TMP,prefix="celebration-",suffix=".zip");os.close(fd)
     target=Path(filename)
     try:
         with tempfile.TemporaryDirectory() as directory, ZipFile(target,"w",allowZip64=True) as archive:
             work=Path(directory)
+            diagnostic.update(stage="release_manifest",asset_ref="offline/manifest.json")
             manifest=json.loads(static_file("offline/manifest.json",work).read_text(encoding="utf8"))
             for name in ("offline/player.js","offline/player.css"):
+                diagnostic.update(stage="offline_player_asset",asset_ref=name)
                 archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
             mapped={}
             for name in manifest["art"]:
                 if not (name.startswith(theme+"/") or name in ("diary/pressed-flower.png","diary/paper.webp","diary/tape.svg")):continue
+                diagnostic.update(stage="release_asset_validation",asset_ref="scrapbook-art")
                 if not re.fullmatch(r"[a-zA-Z0-9_./-]+",name) or ".." in name.split("/"):raise ValueError("Invalid release asset")
+                diagnostic.update(stage="theme_animation" if Path(name).suffix.lower() in {".wav",".mp3",".lottie",".wasm"} else "theme_artwork",asset_ref="scrapbook/"+name)
                 path=static_file("scrapbook/"+name,work)
                 mime={".wav":"audio/wav",".wasm":"application/wasm",".lottie":"application/octet-stream"}.get(Path(name).suffix)
                 if mime:mapped[name]="data:"+mime+";base64,"+base64.b64encode(path.read_bytes()).decode()
@@ -94,11 +133,14 @@ def make_package(event,wishes,confirm_media=False):
                 used.add(selected.get("fontFamily") or defaults.get(design,defaults["royal_gold"])[slot])
             for family in sorted(used):
                 slug=family.lower().replace("'","").replace(" ","-")
+                diagnostic.update(stage="font_name_validation",asset_ref="font-family")
                 if not re.fullmatch(r"[a-z0-9-]{1,80}",slug):raise ValueError("Unknown font")
                 name=f"fonts/{slug}/font.css"
+                diagnostic.update(stage="font_stylesheet",asset_ref=name)
                 archive.write(static_file(name,work),name,compress_type=ZIP_DEFLATED)
                 for license_file in ("LICENSE.txt","OFL.txt"):
                     license_name=f"fonts/{slug}/{license_file}"
+                    diagnostic.update(stage="font_license",asset_ref=license_name)
                     try:license_path=static_file(license_name,work)
                     except ValueError:continue
                     archive.write(license_path,license_name,compress_type=ZIP_DEFLATED)
@@ -109,20 +151,25 @@ def make_package(event,wishes,confirm_media=False):
                     if reference.startswith(("data:","https:","http:","//")):
                         continue
                     local=(Path("fonts")/slug/reference).as_posix()
+                    diagnostic.update(stage="font_reference_validation",asset_ref=local)
                     if ".." in Path(local).parts or not re.fullmatch(r"[A-Za-z0-9_./-]+",local):
                         raise ValueError("Invalid local font asset")
+                    diagnostic.update(stage="font_file",asset_ref=local)
                     archive.write(static_file(local,work),local,compress_type=ZIP_DEFLATED)
                 links.append(f'<link rel="stylesheet" href="./fonts/{slug}/font.css">')
             stored={}
             for parent,key in slots:
                 url=parent[key]
                 if url not in stored:
+                    diagnostic.update(stage="media_validation",asset_ref=_safe_media_reference(url))
                     item=asset(url)
                     if not item:raise ValueError("One uploaded asset is outside the managed media library")
                     ext=item["extension"]
+                    diagnostic.update(stage="media_format_validation",asset_ref=_safe_media_reference(url))
                     if ext not in {"jpg","jpeg","png","webp","avif","gif","mp4","webm","mov","mp3","m4a","aac","wav","ogg","flac"}:
                         raise ValueError("Unsupported media format")
                     src=work/"original"
+                    diagnostic.update(stage="media_download",asset_ref=_safe_media_reference(url))
                     receive(url,src,128*1024*1024)
                     local=f"media/{len(stored)+1}.{ext}"
                     if key=="sticker_url" and not parent.get("sticker_width"):
@@ -137,6 +184,7 @@ def make_package(event,wishes,confirm_media=False):
                     archive.write(src,local,compress_type=ZIP_STORED)
                     display=None
                     if item["type"]=="image" and ext in ("png","jpg","jpeg"):
+                        diagnostic.update(stage="photo_derivative",asset_ref=_safe_media_reference(url))
                         with Image.open(src) as image:
                             if image.width*image.height<=32_000_000 and not getattr(image,"is_animated",False):
                                 scaled=ImageOps.exif_transpose(image);scaled.thumbnail((1440,1440))
@@ -147,6 +195,7 @@ def make_package(event,wishes,confirm_media=False):
                 parent[key]=original
                 if key=="url" and display:parent["display_url"]=display
             script="window.CELEBRATION="+json.dumps(data,ensure_ascii=True,default=str)+";\nwindow.CELEBRATION_ASSETS="+json.dumps(mapped)+";"
+            diagnostic.update(stage="zip_finalize",asset_ref=None)
             archive.writestr("keepsake.js",script,compress_type=ZIP_DEFLATED)
             archive.writestr("index.html",INDEX.replace("FONTS","".join(links)))
             archive.writestr("READ ME.txt","Extract the whole ZIP into one folder, then open index.html in your browser. This offline copy contains private memories and can be opened by anyone who has it.")
@@ -154,3 +203,13 @@ def make_package(event,wishes,confirm_media=False):
     except BaseException:
         target.unlink(missing_ok=True)
         raise
+
+
+def make_package(event,wishes,confirm_media=False):
+    diagnostic={"stage":"initialization","asset_ref":None}
+    try:
+        return _make_package(event,wishes,confirm_media,diagnostic)
+    except (HTTPException,KeyboardInterrupt,SystemExit):
+        raise
+    except Exception as exc:
+        raise ExportFailure(diagnostic["stage"],diagnostic["asset_ref"],_safe_message(exc),_safe_traceback(exc)) from None

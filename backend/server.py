@@ -1451,7 +1451,7 @@ export_workers=asyncio.Semaphore(2)
 @api_router.post("/events/{event_id}/download")
 @limiter.limit("20/minute")
 async def download_celebration(event_id:str, body:ExportOptions, request:Request, current_user=Depends(get_optional_user)):
-    from celebration_export import make_package
+    from celebration_export import ExportFailure, make_package
     from fastapi.responses import FileResponse
     from starlette.background import BackgroundTask
     event=await storage.active(db,safe_event_id(event_id))
@@ -1476,7 +1476,11 @@ async def download_celebration(event_id:str, body:ExportOptions, request:Request
             path=await asyncio.to_thread(make_package,event,wishes,owner and body.confirm_media)
         except HTTPException:raise
         except Exception as exc:
-            logger.warning("Offline export unavailable: %s",type(exc).__name__)
+            if isinstance(exc,ExportFailure):
+                logger.warning("Offline export unavailable: stage=%s asset=%s error=%s traceback=%s",
+                    exc.stage,exc.asset_ref or "-",str(exc),exc.safe_traceback)
+            else:
+                logger.warning("Offline export unavailable: stage=unknown error=%s",type(exc).__name__)
             raise HTTPException(503,"An asset could not be packaged. Check the uploaded media and try again.")
     try:
         current=await storage.active(db,event_id)
