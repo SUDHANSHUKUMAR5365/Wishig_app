@@ -15,6 +15,22 @@ import server
 
 
 class UploadEventLoopTest(unittest.IsolatedAsyncioTestCase):
+    async def test_oversized_upload_is_rejected_after_bounded_read(self):
+        class ReadProbe(BytesIO):
+            requested = None
+
+            def read(self, size=-1):
+                self.requested = size
+                return super().read(size)
+
+        stream = ReadProbe(b"x" * (50 * 1024 * 1024 + 1))
+        image = server.UploadFile(filename="large.jpg", file=stream)
+        with self.assertRaises(server.HTTPException) as caught:
+            await server.upload_file(image, "photos", {"id": "fixture-user"})
+
+        self.assertEqual(caught.exception.status_code, 413)
+        self.assertEqual(stream.requested, 50 * 1024 * 1024 + 1)
+
     async def test_cloudinary_upload_runs_off_the_event_loop(self):
         released = threading.Event()
 

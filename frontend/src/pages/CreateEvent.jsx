@@ -688,22 +688,34 @@ const CreateEvent = () => {
       return;
     }
     photoBatch.current = true;
-    setUploadProgress(prev => ({ ...prev, photos: 'uploading' }));
+    setUploadProgress(prev => ({ ...prev, photos: { completed: 0, total: files.length } }));
     const failed = [];
+    let completed = 0;
     try {
-      for (const file of files) {
-        try {
-          const original = await uploadFile(file, 'photos', true);
-          const data = new FormData();
-          data.append('file', file);
-          let metadata = {};
+      // Overlap a few independent files to shorten large batches while keeping
+      // mobile memory, uplink bandwidth, and the backend's worker pools bounded.
+      let nextIndex = 0;
+      const uploadNext = async () => {
+        while (nextIndex < files.length) {
+          const file = files[nextIndex++];
           try {
-            const response = await axios.post(`${API}/photos/sticker?scope=${scope}`, data, { headers: { Authorization: `Bearer ${token}` } });
-            metadata = response.data;
-          } catch { /* The uploaded original remains available as a framed photograph. */ }
-          setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
-        } catch { failed.push(file.name); }
-      }
+            const original = await uploadFile(file, 'photos', true);
+            const data = new FormData();
+            data.append('file', file);
+            let metadata = {};
+            try {
+              const response = await axios.post(`${API}/photos/sticker?scope=${scope}`, data, { headers: { Authorization: `Bearer ${token}` } });
+              metadata = response.data;
+            } catch { /* The uploaded original remains available as a framed photograph. */ }
+            setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
+          } catch { failed.push(file.name); }
+          finally {
+            completed += 1;
+            setUploadProgress(prev => ({ ...prev, photos: { completed, total: files.length } }));
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, files.length) }, uploadNext));
       if (failed.length) toast.error('Could not upload: ' + failed.join(', '));
       if (failed.length < files.length) toast.success(`${files.length - failed.length} photo(s) uploaded!`);
     } finally {
@@ -896,8 +908,12 @@ const CreateEvent = () => {
                 onClick={() => !photoBatch.current && formData.photos.length < photoLimit && photoInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${formData.photos.length >= photoLimit ? 'border-red-500/30 cursor-not-allowed opacity-50' : 'border-white/20 cursor-pointer hover:border-[#D4AF37]/50'}`}
               >
-                {uploadProgress.photos === 'uploading' ? (
-                  <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto animate-spin" />
+                {uploadProgress.photos ? (
+                  <div aria-live="polite" className="text-center">
+                    <Loader2 className="w-10 h-10 text-[#D4AF37] mx-auto mb-2 animate-spin" />
+                    <p className="text-white">Uploading photos</p>
+                    <p className="text-[#94A3B8] text-sm">{uploadProgress.photos.completed} of {uploadProgress.photos.total} complete</p>
+                  </div>
                 ) : (
                   <>
                     <Upload className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" />

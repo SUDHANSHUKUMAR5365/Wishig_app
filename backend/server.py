@@ -774,7 +774,9 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
     if file.content_type and not any(file.content_type.startswith(p) for p in ALLOWED_MIME_PREFIXES):
         raise HTTPException(status_code=400, detail="File type not allowed")
     try:
-        data = await file.read()
+        # Read at most one byte beyond the limit so oversized multipart uploads
+        # cannot force an unbounded second in-memory copy before rejection.
+        data = await file.read(MAX_SIZE + 1)
         if len(data) > MAX_SIZE:
             raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
