@@ -54,7 +54,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname
 logger = logging.getLogger(__name__)
 
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-helium').strip() or 'gemini-helium'
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.8-flash').strip() or 'gemini-3.8-flash'
 
 # ─── Firebase Admin SDK init ──────────────────────────────────────────────────
 # Expects FIREBASE_SERVICE_ACCOUNT_JSON env var containing the full JSON string

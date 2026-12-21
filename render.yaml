@@ -14,8 +14,10 @@ services:
         value: celebration_db
       - key: CORS_ORIGINS
         sync: false
-      - key: EMERGENT_LLM_KEY
+      - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
       - key: CLOUDINARY_CLOUD_NAME
         value: ddcnysjmc
       - key: CLOUDINARY_API_KEY
