@@ -54,6 +54,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname
 logger = logging.getLogger(__name__)
 
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
 
 # ─── Firebase Admin SDK init ──────────────────────────────────────────────────
 # Expects FIREBASE_SERVICE_ACCOUNT_JSON env var containing the full JSON string
@@ -1651,10 +1652,10 @@ async def reject_payment_request(req_id: str, current_user=Depends(require_admin
     return {"message": "Rejected"}
 
 class AIMessageRequest(BaseModel):
-    person_name: str
-    occasion_type: str
-    custom_occasion: Optional[str] = None
-    tone: str = "heartfelt"
+    person_name: str = Field(min_length=1, max_length=100)
+    occasion_type: str = Field(min_length=1, max_length=80)
+    custom_occasion: Optional[str] = Field(None, max_length=80)
+    tone: Literal["heartfelt", "funny", "poetic", "flipcards"] = "heartfelt"
 
 # --- Feedback ---
 @api_router.post("/feedback")
@@ -1686,10 +1687,11 @@ async def get_feedback(current_user=Depends(require_admin)):
     return items
 
 @api_router.post("/ai/generate-message")
-async def generate_message(body: AIMessageRequest, current_user=Depends(get_current_user)):
+@limiter.limit("10/minute")
+async def generate_message(request: Request, body: AIMessageRequest, current_user=Depends(get_current_user)):
     key = os.environ.get('GEMINI_API_KEY', GEMINI_API_KEY)
     if not key:
-        raise HTTPException(status_code=503, detail="AI not configured")
+        raise HTTPException(status_code=503, detail="AI writing is not configured yet. Please try again later.")
     
     occasion = body.custom_occasion if body.occasion_type == 'custom' and body.custom_occasion else body.occasion_type
     if body.tone == 'flipcards':
@@ -1698,18 +1700,31 @@ async def generate_message(body: AIMessageRequest, current_user=Depends(get_curr
         prompt = f"Write a {body.tone} {occasion} message for {body.person_name}. Keep it under 100 words, personal and warm. No quotes, just the message."
     
     try:
-        resp = http_requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key={key}",
-            json={"contents": [{"parts": [{"text": prompt}]}]},
-            timeout=20
-        )
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
+                headers={"x-goog-api-key": key},
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+            )
         resp.raise_for_status()
         data = resp.json()
         text = data["candidates"][0]["content"]["parts"][0]["text"]
-        return {"message": text.strip()}
-    except Exception as e:
-        logger.error(f"AI generate error: {e}")
-        raise HTTPException(status_code=500, detail="AI generation failed")
+        message = text.strip()
+        if not message:
+            raise ValueError("empty model response")
+        return {"message": message}
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code
+        logger.warning("AI provider returned HTTP %s", status)
+        if status == 429:
+            raise HTTPException(status_code=429, detail="AI is busy right now. Please wait a moment and try again.")
+        raise HTTPException(status_code=502, detail="AI writing is temporarily unavailable. Please try again.")
+    except (httpx.TimeoutException, httpx.RequestError):
+        logger.warning("AI provider request failed or timed out")
+        raise HTTPException(status_code=503, detail="AI writing took too long. Please try again.")
+    except (KeyError, IndexError, TypeError, ValueError):
+        logger.warning("AI provider returned an unusable response")
+        raise HTTPException(status_code=502, detail="AI could not create a message. Please try again.")
 
 app.include_router(api_router)
 
