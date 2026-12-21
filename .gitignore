@@ -26,11 +26,4 @@ frontend/build/
 .DS_Store
 *.zip
 *.log
-memory/test_credentials.md
-frontend/node_modules/.cache/default-development/0.pack
-frontend/node_modules/.cache/default-development/0.pack
-project.zip
-.emergent.zip
-.emergent.zip
-.emergent.zip
-frontend/node_modules/.cache/default-development/1.pack
+**/test_credentials.md

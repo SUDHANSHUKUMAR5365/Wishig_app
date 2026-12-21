@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from PIL import Image
 
-source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("memory/font-audit/preview-png")
+source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("docs/reviews/font-audit/preview-png")
 destination = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("frontend/public/font-previews")
 destination.mkdir(parents=True, exist_ok=True)
 count = 0

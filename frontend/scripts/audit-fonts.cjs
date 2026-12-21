@@ -172,7 +172,7 @@ async function main() {
   const width=Math.max(quad[0],quad[2],quad[4],quad[6])-x;
   const height=Math.max(quad[1],quad[3],quad[5],quad[7])-y+120;
   const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x,y,width,height,scale:1}});
-  const out=path.join(root,'memory','font-audit');
+  const out=path.join(root,'docs','reviews','font-audit');
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'distinct-fonts.png'),Buffer.from(shot.data,'base64'));
   const previewPng=path.join(out,'preview-png');fs.mkdirSync(previewPng,{recursive:true});

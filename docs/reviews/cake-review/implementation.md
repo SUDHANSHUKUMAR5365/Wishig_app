@@ -59,4 +59,4 @@ The main shared 3D dependency chunk is approximately 273 kB gzipped. The offline
 | Entrance, ending and scrapbook styles | `frontend/src/components/entrance/Entrance.jsx`, `frontend/src/components/entrance/entrance.css`, `frontend/src/components/scrapbook/materials.js`, `frontend/src/components/scrapbook/scrapbook.css` |
 | Persistence and portable export | `backend/server.py`, `backend/celebration_export.py`, `frontend/scripts/build-offline.cjs`, `frontend/craco.config.js` |
 | Dependencies | `frontend/package.json`, `frontend/package-lock.json`, `frontend/yarn.lock`. Added Three.js 0.180.0, React Three Fiber 9.3.0, Drei 10.7.6 and GSAP 3.13.0. |
-| Evidence | This report and browser screenshots in `memory/cake-review/` |
+| Evidence | This report and browser screenshots in `docs/reviews/cake-review/` |
