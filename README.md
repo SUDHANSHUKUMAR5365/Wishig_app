@@ -72,7 +72,7 @@ CORS_ORIGINS=http://localhost:3000
 
 Optional integrations can be configured when needed: `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `GEMINI_API_KEY`, and `FIREBASE_SERVICE_ACCOUNT_JSON`. The API can run without Firebase credentials or SMTP access; features that depend on those services need their own configuration.
 
-AI writing uses `gemini-3.5-flash-lite` by default. Set `GEMINI_MODEL` on the backend only when selecting another supported Gemini API model.
+AI writing uses Google's current stable `gemini-helium` model by default. Set `GEMINI_MODEL` on the backend only when selecting another supported Gemini API model. Model quotas are managed per Google project and still apply; no model provides unlimited requests.
 
 Start the API from the backend directory:
 
@@ -148,7 +148,7 @@ Build the frontend before exercising the ZIP exporter so the local backend can p
 | `REACT_APP_FRONTEND_URL` | Frontend | Public web app origin used when sharing |
 | `SMTP_*` | Backend | Optional email delivery |
 | `GEMINI_API_KEY` | Backend | Optional AI writing integration |
-| `GEMINI_MODEL` | Backend | Gemini model ID; defaults to `gemini-3.5-flash-lite` |
+| `GEMINI_MODEL` | Backend | Gemini model ID; defaults to `gemini-helium` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Backend | Optional server-side push notifications |
 | `REACT_APP_FIREBASE_*` | Frontend | Optional Firebase web and push configuration |
 

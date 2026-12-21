@@ -568,8 +568,9 @@ const CreateEvent = () => {
   const [createdEventId, setCreatedEventId] = useState(null);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-  const [isGeneratingFlipAI, setIsGeneratingFlipAI] = useState(false);
   const [aiTone, setAiTone] = useState('heartfelt');
+  const [aiOutputType, setAiOutputType] = useState('special_note');
+  const [aiPersonalDetails, setAiPersonalDetails] = useState('');
 
   // Refresh premium status on mount so locks/limits are accurate
   useEffect(() => {
@@ -612,7 +613,7 @@ const CreateEvent = () => {
     toast.success(`PIN generated: ${pin} — Save this!`);
   };
 
-  const generateAIMessage = async () => {
+  const generateAIContent = async (outputType = aiOutputType) => {
     if (!formData.person_name) { toast.error("Enter the person's name first"); return; }
     setIsGeneratingAI(true);
     try {
@@ -620,35 +621,29 @@ const CreateEvent = () => {
         person_name: formData.person_name,
         occasion_type: formData.occasion_type,
         custom_occasion: formData.custom_occasion,
+        event_date: formData.event_date?.toLocaleDateString(),
+        personal_details: aiPersonalDetails,
+        output_type: outputType,
         tone: aiTone,
       }, { headers: { Authorization: `Bearer ${token}` } });
-      setFormData(prev => ({ ...prev, special_note: res.data.message }));
-      toast.success('Message generated!');
+      if (outputType === 'flip_cards') {
+        const lines = res.data.message.split('\n').map(line => line.replace(/^\s*\d+[.\)\-]\s*/, '').trim()).filter(Boolean).slice(0, 6);
+        if (!lines.length) throw new Error('AI did not return any card messages');
+        while (lines.length < 6) lines.push('');
+        setFormData(prev => ({ ...prev, scratch_cards: prev.scratch_cards.map((card, index) => ({ ...card, back: lines[index] })) }));
+        setCurrentStep(6);
+        toast.success('Six card messages generated!');
+      } else if (outputType === 'easter_egg') {
+        setFormData(prev => ({ ...prev, easter_egg_message: res.data.message }));
+        toast.success('Secret surprise generated!');
+      } else {
+        setFormData(prev => ({ ...prev, special_note: res.data.message }));
+        toast.success('Personal message generated!');
+      }
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI generation failed');
     } finally {
       setIsGeneratingAI(false);
-    }
-  };
-
-  const generateAIFlipCards = async () => {
-    if (!formData.person_name) { toast.error("Enter the person's name first"); return; }
-    setIsGeneratingFlipAI(true);
-    try {
-      const res = await axios.post(`${API}/ai/generate-message`, {
-        person_name: formData.person_name,
-        occasion_type: formData.occasion_type,
-        custom_occasion: formData.custom_occasion,
-        tone: 'flipcards',
-      }, { headers: { Authorization: `Bearer ${token}` } });
-      const lines = res.data.message.split('\n').map(l => l.replace(/^\d+[.\)\-]\s*/, '').trim()).filter(Boolean).slice(0, 6);
-      while (lines.length < 6) lines.push('');
-      setFormData(prev => ({ ...prev, scratch_cards: prev.scratch_cards.map((card, i) => ({ ...card, back: lines[i] })) }));
-      toast.success('Flip cards generated!');
-    } catch (err) {
-      toast.error(err.response?.data?.detail || 'AI generation failed');
-    } finally {
-      setIsGeneratingFlipAI(false);
     }
   };
 
@@ -975,19 +970,42 @@ const CreateEvent = () => {
           <div className="space-y-6">
             <div>
               <Label className="text-white mb-3 block">Special Note</Label>
-              <div className="flex gap-2 mb-3">
-                <Select value={aiTone} onValueChange={setAiTone}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white h-10 flex-1"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-[#131B2F] border-white/10 text-white">
-                    <SelectItem value="heartfelt">💝 Heartfelt</SelectItem>
-                    <SelectItem value="funny">😄 Funny</SelectItem>
-                    <SelectItem value="poetic">🌸 Poetic</SelectItem>
-                    <SelectItem value="short">⚡ Short & Sweet</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button onClick={generateAIMessage} disabled={isGeneratingAI} className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37] border border-[#D4AF37]/30 shrink-0">
-                  {isGeneratingAI ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Wand2 className="w-4 h-4 mr-1" /> AI Write</>}
-                </Button>
+              <div className="rounded-xl border border-[#D4AF37]/20 bg-[#D4AF37]/5 p-3 mb-3 space-y-3">
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <label className="text-xs text-[#CBD5E1]">What should AI write?
+                    <Select value={aiOutputType} onValueChange={setAiOutputType}>
+                      <SelectTrigger className="mt-1 bg-white/5 border-white/10 text-white h-10 w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-[#131B2F] border-white/10 text-white">
+                        <SelectItem value="special_note">Personal celebration note</SelectItem>
+                        <SelectItem value="flip_cards">Six hidden card messages</SelectItem>
+                        <SelectItem value="easter_egg">Secret surprise message</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className="text-xs text-[#CBD5E1]">Writing style
+                    <Select value={aiTone} onValueChange={setAiTone}>
+                      <SelectTrigger className="mt-1 bg-white/5 border-white/10 text-white h-10 w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-[#131B2F] border-white/10 text-white">
+                        <SelectItem value="heartfelt">Heartfelt</SelectItem>
+                        <SelectItem value="funny">Funny</SelectItem>
+                        <SelectItem value="poetic">Poetic</SelectItem>
+                        <SelectItem value="short">Short and sweet</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
+                <label className="block text-xs text-[#CBD5E1]">Add a personal detail (optional)
+                  <Textarea value={aiPersonalDetails} maxLength={500} onChange={e => setAiPersonalDetails(e.target.value)}
+                    placeholder="A shared memory, their favorite thing, or what you appreciate about them..."
+                    className="mt-1 bg-white/5 border-white/10 text-white min-h-[76px] resize-y" />
+                </label>
+                <p className="text-[11px] text-[#94A3B8]">These details are sent to Google Gemini to draft the text. Skip anything private.</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[11px] text-[#94A3B8]">Uses their name, occasion, date, and the detail above.</p>
+                  <Button onClick={() => generateAIContent()} disabled={isGeneratingAI} className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37] border border-[#D4AF37]/30 shrink-0">
+                    {isGeneratingAI ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Wand2 className="w-4 h-4 mr-1" /> Generate</>}
+                  </Button>
+                </div>
               </div>
               <Textarea
                 data-testid="special-note-input"
@@ -1063,8 +1081,8 @@ const CreateEvent = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-[#94A3B8] text-sm">Write a clue on the front and a message underneath.</p>
-              <Button onClick={generateAIFlipCards} disabled={isGeneratingFlipAI} size="sm" className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37] border border-[#D4AF37]/30">
-                {isGeneratingFlipAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Wand2 className="w-3 h-3 mr-1" /> AI Fill Backs</>}
+              <Button onClick={() => generateAIContent('flip_cards')} disabled={isGeneratingAI} size="sm" className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37] border border-[#D4AF37]/30">
+                {isGeneratingAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Wand2 className="w-3 h-3 mr-1" /> AI Fill Backs</>}
               </Button>
             </div>
             {formData.scratch_cards.map((card,i) => (

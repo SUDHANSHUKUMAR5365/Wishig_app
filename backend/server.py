@@ -54,7 +54,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname
 logger = logging.getLogger(__name__)
 
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-helium').strip() or 'gemini-helium'
 
 # ─── Firebase Admin SDK init ──────────────────────────────────────────────────
 # Expects FIREBASE_SERVICE_ACCOUNT_JSON env var containing the full JSON string
@@ -1655,7 +1655,10 @@ class AIMessageRequest(BaseModel):
     person_name: str = Field(min_length=1, max_length=100)
     occasion_type: str = Field(min_length=1, max_length=80)
     custom_occasion: Optional[str] = Field(None, max_length=80)
-    tone: Literal["heartfelt", "funny", "poetic", "flipcards"] = "heartfelt"
+    event_date: Optional[str] = Field(None, max_length=32)
+    personal_details: Optional[str] = Field(None, max_length=500)
+    output_type: Literal["special_note", "flip_cards", "easter_egg"] = "special_note"
+    tone: Literal["heartfelt", "funny", "poetic", "short", "flipcards"] = "heartfelt"
 
 # --- Feedback ---
 @api_router.post("/feedback")
@@ -1694,17 +1697,31 @@ async def generate_message(request: Request, body: AIMessageRequest, current_use
         raise HTTPException(status_code=503, detail="AI writing is not configured yet. Please try again later.")
     
     occasion = body.custom_occasion if body.occasion_type == 'custom' and body.custom_occasion else body.occasion_type
-    if body.tone == 'flipcards':
-        prompt = f"Write exactly 6 short, heartfelt reasons why {body.person_name} is special for a {occasion} celebration. Each reason on a new line, numbered 1-6. Max 10 words each. Warm and personal."
+    details = (body.personal_details or "").strip()
+    date_line = f"Celebration date: {body.event_date}." if body.event_date else ""
+    output_type = "flip_cards" if body.tone == "flipcards" else body.output_type
+    if output_type == "flip_cards":
+        prompt = (f"Write exactly six short, heartfelt hidden-card messages for {body.person_name}'s {occasion}. "
+                  f"Tone: {body.tone if body.tone != 'flipcards' else 'heartfelt'}. {date_line} "
+                  f"Personal details: {details or 'none provided'}. Use only details given; never invent shared memories. "
+                  "Return exactly six numbered lines (1-6), each no more than 10 words.")
+    elif output_type == "easter_egg":
+        prompt = (f"Write one delightful secret surprise message addressed to {body.person_name} for their {occasion}. "
+                  f"Tone: {body.tone}. {date_line} Personal details: {details or 'none provided'}. "
+                  "Use only details given, no invented memories. Keep it under 25 words and return only the message.")
     else:
-        prompt = f"Write a {body.tone} {occasion} message for {body.person_name}. Keep it under 100 words, personal and warm. No quotes, just the message."
+        prompt = (f"Write a {body.tone} personal celebration note addressed to {body.person_name} for their {occasion}. "
+                  f"{date_line} Personal details: {details or 'none provided'}. Use only details given; never invent shared memories. "
+                  f"Keep it under {45 if body.tone == 'short' else 100} words and return only the note.")
     
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
                 headers={"x-goog-api-key": key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
+                json={"contents": [{"parts": [{"text": prompt}]}],
+                      "generationConfig": {"maxOutputTokens": 256,
+                                           "thinkingConfig": {"thinkingLevel": "minimal"}}},
             )
         resp.raise_for_status()
         data = resp.json()

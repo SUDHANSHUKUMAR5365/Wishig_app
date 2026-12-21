@@ -72,6 +72,23 @@ class AIGenerationTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(server.GEMINI_MODEL, url)
         self.assertNotIn("test-secret", url)
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "test-secret")
+        self.assertEqual(kwargs["json"]["generationConfig"]["maxOutputTokens"], 256)
+        self.assertEqual(kwargs["json"]["generationConfig"]["thinkingConfig"]["thinkingLevel"], "minimal")
+
+    async def test_personal_detail_and_output_type_reach_generation_prompt(self):
+        fake = FakeClient(FakeResponse())
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-secret"}), \
+             patch.object(server.httpx, "AsyncClient", return_value=fake):
+            response = await self.client.post("/api/ai/generate-message", json={
+                "person_name": "Ari", "occasion_type": "birthday", "event_date": "Dec 21, 2026",
+                "personal_details": "They taught me to play guitar", "output_type": "flip_cards", "tone": "short"
+            })
+
+        self.assertEqual(response.status_code, 200)
+        prompt = fake.calls[0][1]["json"]["contents"][0]["parts"][0]["text"]
+        self.assertIn("They taught me to play guitar", prompt)
+        self.assertIn("Dec 21, 2026", prompt)
+        self.assertIn("exactly six", prompt)
 
     async def test_rejects_unsupported_tone(self):
         response = await self.client.post("/api/ai/generate-message", json={
