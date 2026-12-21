@@ -25,6 +25,8 @@ frontend/build/
 # Misc
 .DS_Store
 *.zip
+*.log
+memory/test_credentials.md
 frontend/node_modules/.cache/default-development/0.pack
 frontend/node_modules/.cache/default-development/0.pack
 project.zip
