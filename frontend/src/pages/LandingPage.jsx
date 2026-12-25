@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles, Camera, QrCode, Cake, Music, PartyPopper,
   LogIn, UserPlus, LayoutDashboard, Lock, Wand2,
-  FlipHorizontal, Heart, Gamepad2, Mic, Scissors, Trophy,
-  Image, Archive,
+  FlipHorizontal, Heart, Gamepad2, Mic, Scissors, Trophy, Gift, CircleHelp,
+  Image, Archive, Film,
   Download, X, Smartphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -47,9 +47,9 @@ const LandingPage = () => {
   if (Capacitor.isNativePlatform()) return null;
 
   const features = [
-    {icon:Cake,title:'A cake made for them',desc:'Choose the frosting, stand, inscription and candles. Tap each flame or blow into the microphone, then cut and serve the first slice.'},
-    {icon:Lock,title:'An entrance that opens',desc:'Tap the diary, envelope, curtains or another themed object. Add an optional four-digit PIN before private memories appear.'},
-    {icon:Camera,title:'A memory album made personal',desc:'Choose from nine themed albums, arrange photos and captions, and keep the original photographs alongside stickers.'},
+    {icon:Cake,title:'A cake made for them',desc:'Choose the frosting, stand, inscription and candles. Tap each flame or blow into the microphone, then cut and serve the first slice.',image:'/landing/cake-preview.jpg',imageAlt:'A decorated celebration cake ready to serve'},
+    {icon:Lock,title:'An entrance that opens',desc:'Tap the diary, envelope, curtains or another themed object. Add an optional four-digit PIN before private memories appear.',image:'/landing/entrance-preview.webp',imageAlt:'A cinematic themed celebration entrance'},
+    {icon:Camera,title:'A memory album made personal',desc:'Choose from nine themed albums, arrange photos and captions, and keep the original photographs alongside stickers.',image:'/landing/album-preview.jpg',imageAlt:'A themed celebration photo album'},
     {icon:Wand2,title:'Colors and handwriting',desc:'Start with a suggested palette, customize individual colors, and choose from 101 fonts for the words that matter.'},
     {icon:FlipHorizontal,title:'Scratch-to-reveal notes',desc:'Write a clue on the front and a personal message underneath.'},
     {icon:Music,title:'Their voice and soundtrack',desc:'Record a voice letter, choose background music, and give a personal video its own moment.'},
@@ -60,12 +60,12 @@ const LandingPage = () => {
   ];
 
   const games = [
-    { emoji: '🎈', title: 'Balloon Pop',    desc: 'Pop all balloons to unlock rewards' },
-    { emoji: '🎁', title: 'Lucky Gift Box', desc: 'Find the winning gift box surprise' },
-    { emoji: '🎂', title: 'Catch The Cake', desc: 'Catch falling cakes with your basket' },
-    { emoji: '🍰', title: 'Cake Decoration',desc: 'Drag & drop decorations on the cake' },
-    { emoji: '🧠', title: 'Memory Match',   desc: 'Match pairs of birthday cards' },
-    { emoji: '❓', title: 'Birthday Quiz',  desc: 'Answer fun questions about the birthday person' },
+    { icon: PartyPopper, title: 'Balloon Pop',    desc: 'Pop all balloons to unlock rewards' },
+    { icon: Gift,        title: 'Lucky Gift Box', desc: 'Find the winning gift box surprise' },
+    { icon: Cake,        title: 'Catch The Cake', desc: 'Catch falling cakes with your basket' },
+    { icon: Wand2,       title: 'Cake Decoration',desc: 'Drag & drop decorations on the cake' },
+    { icon: Heart,       title: 'Memory Match',   desc: 'Match pairs of birthday cards' },
+    { icon: CircleHelp,  title: 'Birthday Quiz',  desc: 'Answer fun questions about the birthday person' },
   ];
 
   const journey = [
@@ -216,11 +216,19 @@ const LandingPage = () => {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 1 }}
-          className="mt-16 flex flex-wrap justify-center gap-3 max-w-xl"
+          className="mt-12 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 max-w-xl"
         >
-          {['🎂 Candles', '🎮 Games', '📸 Photos', '🎵 Music', '🎥 Video', '🔐 PIN Lock'].map((tag) => (
-            <span key={tag} className="glass px-4 py-2 rounded-full text-sm text-[#D4AF37] border border-[#D4AF37]/20">
-              {tag}
+          {[
+            { icon: Cake, label: 'Candles' },
+            { icon: Gamepad2, label: 'Games' },
+            { icon: Camera, label: 'Photos' },
+            { icon: Music, label: 'Music' },
+            { icon: Film, label: 'Video' },
+            { icon: Lock, label: 'PIN Lock' },
+          ].map(({ icon: Icon, label }) => (
+            <span key={label} className="inline-flex items-center gap-2 text-sm text-[#D4AF37]">
+              <Icon className="w-4 h-4" aria-hidden="true" />
+              {label}
             </span>
           ))}
         </motion.div>
@@ -246,11 +254,15 @@ const LandingPage = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.07 }}
-              className="glass rounded-2xl p-5 text-center hover:border-[#D4AF37]/40 transition-all duration-300 hover:-translate-y-1"
+              className={`glass rounded-2xl overflow-hidden hover:border-[#D4AF37]/40 transition-all duration-300 hover:-translate-y-1 ${feature.image ? 'text-left' : 'p-5 text-center'}`}
             >
-              <feature.icon className="w-8 h-8 text-[#D4AF37] mx-auto mb-3" />
-              <h3 className="font-heading text-sm text-white mb-1">{feature.title}</h3>
-              <p className="text-[#94A3B8] text-xs">{feature.desc}</p>
+              {feature.image && <img src={feature.image} alt={feature.imageAlt} loading="lazy" className="w-full h-28 object-cover" />}
+              <div className={feature.image ? 'p-4' : ''}>
+                {!feature.image && <feature.icon className="w-8 h-8 text-[#D4AF37] mx-auto mb-3" />}
+                {feature.image && <feature.icon className="w-5 h-5 text-[#D4AF37] mb-2" />}
+                <h3 className="font-heading text-sm text-white mb-1">{feature.title}</h3>
+                <p className="text-[#94A3B8] text-xs">{feature.desc}</p>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -261,7 +273,7 @@ const LandingPage = () => {
         <p className="text-slate-300 mb-6">Explore nine ways to tell the story. Cinematic Diary and Polaroid Memories are included on Standard; Premium unlocks every theme and supports up to 25 photos.</p>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">{Object.entries(memoryThemes).map(([id,design])=>
           <figure key={id} className="overflow-hidden rounded-xl bg-[#192237] border border-white/10"><img src={art(id,'preview.webp')} alt={`${design.name} theme preview`} loading="lazy" width="400" height="220" className="w-full aspect-video object-cover"/>
-            <figcaption className="flex items-center justify-between gap-2 px-3 py-3 text-white"><span>{design.name}</span>{id !== 'diary' && id !== 'polaroid' && <span className="text-[10px] uppercase tracking-wide text-[#D4AF37]">Premium</span>}</figcaption></figure>)}</div>
+          <figcaption className="flex items-center justify-between gap-2 px-3 py-3 text-white"><span>{design.name}</span>{id === 'diary' || id === 'polaroid' ? <span className="shrink-0 rounded border border-white/15 px-2 py-1 text-[10px] uppercase tracking-wide text-[#CBD5E1]">Included</span> : <span className="shrink-0 rounded border border-[#D4AF37]/30 px-2 py-1 text-[10px] uppercase tracking-wide text-[#D4AF37]">Premium</span>}</figcaption></figure>)}</div>
       </section>
 
       {/* ── Games Showcase Section ── */}
@@ -273,7 +285,7 @@ const LandingPage = () => {
           className="text-center mb-16"
         >
           <h2 className="font-heading text-3xl sm:text-4xl text-white mb-4">Interactive Birthday Games</h2>
-          <p className="text-[#94A3B8] text-sm max-w-lg mx-auto">Six unique games to make every birthday celebration unforgettable.</p>
+          <p className="text-[#94A3B8] text-sm max-w-lg mx-auto">Six unique games guests can play inside your celebration.</p>
         </motion.div>
 
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-3 gap-5">
@@ -288,14 +300,15 @@ const LandingPage = () => {
               className="glass rounded-2xl p-6 text-center cursor-default border border-white/5 hover:border-[#D4AF37]/30 transition-all duration-300"
             >
               <motion.div
-                className="text-4xl mb-3"
-                animate={{ rotate: [0, 5, -5, 0] }}
+                className="w-12 h-12 mb-3 mx-auto rounded-xl bg-[#D4AF37]/10 flex items-center justify-center"
+                animate={{ rotate: [0, 3, -3, 0] }}
                 transition={{ duration: 3 + index * 0.5, repeat: Infinity, ease: 'easeInOut' }}
               >
-                {game.emoji}
+                <game.icon className="w-6 h-6 text-[#D4AF37]" aria-hidden="true" />
               </motion.div>
               <h3 className="font-heading text-base text-white mb-2">{game.title}</h3>
               <p className="text-[#94A3B8] text-xs">{game.desc}</p>
+              <p className="mt-4 border-t border-white/10 pt-3 text-[10px] uppercase tracking-wider text-[#D4AF37]">Playable in your celebration</p>
             </motion.div>
           ))}
         </div>
@@ -375,14 +388,14 @@ const LandingPage = () => {
       </div>
 
       {/* ── How It Works ── */}
-      <div className="relative z-10 py-20 px-4">
+      <div className="relative z-10 py-14 px-4">
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          className="text-center mb-10"
         >
-          <h2 className="font-heading text-3xl sm:text-4xl text-white mb-4">How It Works</h2>
+          <h2 className="font-heading text-4xl sm:text-5xl text-white mb-3">How It Works</h2>
         </motion.div>
 
         <div className="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
@@ -428,13 +441,13 @@ const LandingPage = () => {
             <Button
               data-testid="footer-create-btn"
               onClick={() => navigate('/create')}
-              className="btn-gold px-10 py-6 text-lg rounded-full gold-glow-hover"
+              className="btn-gold h-12 px-10 py-0 text-base rounded-full gold-glow-hover"
             >
               Start Creating Now
             </Button>
             <a
               href={APK_URL}
-              className="inline-flex items-center justify-center gap-2 px-10 py-6 text-lg rounded-full border border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
+              className="inline-flex h-12 items-center justify-center gap-2 px-10 py-0 text-base rounded-full border border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
             >
               <Download className="w-5 h-5" /> Download App
             </a>
