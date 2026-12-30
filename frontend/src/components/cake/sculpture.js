@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import modelUrl from './patisserie.glb.gz';
 
-export async function loadPastry(url) {
+async function parsePastry(url) {
   const response=await fetch(url);
   if(!response.ok)throw Error('Cake asset unavailable');
   const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -16,6 +16,15 @@ export async function loadPastry(url) {
     node.material.dispose();
   }});
   return meshes;
+}
+let pastryPromise;
+export function preloadPastry() {
+  if(!pastryPromise)pastryPromise=parsePastry(modelUrl).catch(error=>{pastryPromise=null;throw error;});
+  return pastryPromise;
+}
+export async function loadPastry(url) {
+  const source=url===modelUrl?await preloadPastry():await parsePastry(url);
+  return Object.fromEntries(Object.entries(source).map(([name,geometry])=>[name,geometry.clone()]));
 }
 export {modelUrl};
 const gold='#d7ab59';

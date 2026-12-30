@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
 import {resolveCelebration} from '@/lib/celebrationStyle';
-import CakeCeremony from '@/components/cake/CakeCeremony';
+import CakeCeremony, { preloadCakeStage } from '@/components/cake/CakeCeremony';
 import { useAuth } from '@/lib/auth';
 import { resolveTypography, typographyToStyle } from '@/lib/typography';
 import { loadFonts } from '@/lib/fonts';
@@ -1547,7 +1547,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
   );
 
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
-  if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
+  if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} onPrepare={()=>{if(!alreadyBlown)preloadCakeStage().catch(()=>{});}} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
     grant.current=verifiedGrant;
     unstable_batchedUpdates(()=>{
       setEvent(content);

@@ -3,7 +3,9 @@ import * as T from 'three';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {PerspectiveCamera} from '@react-three/drei/core/PerspectiveCamera';
 import {gsap} from 'gsap';
-import {loadPastry,modelUrl,sculpture} from './sculpture';
+import {loadPastry,preloadPastry,modelUrl,sculpture} from './sculpture';
+
+export {preloadPastry as preloadCakeModel};
 
 function Candle({index,count,height,lit,phase,onTap,color,flameColor,still,smoke,glow}) {
   const fire=useRef(),wisp=useRef(),light=useRef();

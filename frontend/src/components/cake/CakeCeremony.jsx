@@ -6,7 +6,9 @@ import {resolveCake} from '../../lib/celebrationStyle';
 import {artBackground} from '../scrapbook/materials';
 import './cake.css';
 
-const Stage=lazy(()=>import('./CakeStage'));
+const loadStage=()=>import('./CakeStage');
+const Stage=lazy(loadStage);
+export function preloadCakeStage(){return loadStage().then(module=>module.preloadCakeModel());}
 class RenderBoundary extends Component {
   state={failed:false};
   static getDerivedStateFromError(){return {failed:true};}
@@ -50,8 +52,9 @@ export default function CakeCeremony({event,colors,greeting,audioRef,onComplete,
   const cake=useMemo(()=>resolveCake(event,colors),[event,colors]),still=useReducedMotion();
   const [phase,setPhase]=useState('arrival'),[lost,setLost]=useState([]),[failed,setFailed]=useState(false);
   const [mic,setMic]=useState(''),micRef=useRef(null),start=useRef(null);
-  const [ready,setReady]=useState(false),[micPrompt,setMicPrompt]=useState(false);
+  const [ready,setReady]=useState(false),[micPrompt,setMicPrompt]=useState(false),[showLoading,setShowLoading]=useState(false);
   useEffect(()=>{if(ready)return;const timer=setTimeout(()=>{setFailed(true);setReady(true);},10000);return ()=>clearTimeout(timer);},[ready]);
+  useEffect(()=>{if(ready){setShowLoading(false);return;}const timer=setTimeout(()=>setShowLoading(true),300);return ()=>clearTimeout(timer);},[ready]);
   const onReady=useCallback(()=>setReady(true),[]);
   const fail=useCallback(()=>{setFailed(true);setReady(true);},[]);
   useEffect(()=>{if(cake.font)loadFonts([cake.font]);},[cake.font]);
@@ -92,7 +95,7 @@ export default function CakeCeremony({event,colors,greeting,audioRef,onComplete,
   return <section className="cake-ceremony" data-phase={phase} style={{'--setting':'url("'+artBackground(event.memory_theme||'polaroid','setting.webp')+'")','--paper':colors.background,'--ink':colors.heading,'--copy':colors.text,'--metal':colors.accent,'--action':colors.button,'--edge':colors.border,'--light':colors.lighting}}>
     <header><small>{event.person_name}</small><h1 onClick={onTitleTap} style={{fontFamily:cake.font||event.typography?.heading?.fontFamily}}>{title}</h1></header>
     <div className="cake-set" onPointerDown={e=>{start.current=[e.clientX,e.clientY]}} onPointerUp={e=>{if(start.current && Math.hypot(e.clientX-start.current[0],e.clientY-start.current[1])>24)cut();start.current=null}} onClick={cut}>
-      {!ready && !failed && <div className="cake-standby">{alt}</div>}
+      {!ready && !failed && showLoading && <div className="cake-stage-loading" role="status"><span aria-hidden="true"/><span>Preparing your cake</span></div>}
       {failed?alt:<RenderBoundary fallback={alt} onError={fail}><Suspense fallback={null}><Stage {...{cake,colors,lost,phase,still}} onTap={tap} onReady={onReady} onFail={fail}/></Suspense></RenderBoundary>}
     </div>
     <footer><div aria-live="polite"><p>{phase==='wish'?mic||'Tap each flame, or blow out the candles together.':phase==='ready'?'Swipe across the cake to serve your slice.':phase==='final'?'Your slice is served.':phase==='cut'?'A little sweetness for you.':'Lighting your candles…'}</p></div>

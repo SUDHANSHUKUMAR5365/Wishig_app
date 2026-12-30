@@ -56,7 +56,7 @@ function Scene({theme,pose,children}) {
   return <PropContext.Provider value={{theme,pose,reduced}}><div className="physical-prop"><Object>{children}</Object></div></PropContext.Provider>;
 }
 
-export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
+export function Entrance({eventId,metadata,onEnter,onPrepare,offline,onExpired}) {
   const theme=entrances[metadata.memory_theme]?metadata.memory_theme:'polaroid';
   const openText=resolveTypography('opening',metadata.typography,theme);
   const pinText=resolveTypography('password',metadata.typography,theme);
@@ -73,6 +73,7 @@ export function Entrance({eventId,metadata,onEnter,offline,onExpired}) {
     request.current=new AbortController();
     try {
       const {data}=offline?{data:{event:offline}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal,timeout:30000});
+      onPrepare?.(data);
       audio.play('open');setPose('open');
       timer.current=setTimeout(()=>onEnter(data),reduced?100:1430);
     }catch(e){

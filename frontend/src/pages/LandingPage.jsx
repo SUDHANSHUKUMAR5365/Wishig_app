@@ -2,7 +2,7 @@ import {memoryThemes} from '@/lib/memoryThemes';
 import {art} from '@/components/scrapbook/materials';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import {
   Sparkles, Camera, QrCode, Cake, Music, PartyPopper,
   LogIn, UserPlus, LayoutDashboard, Lock, Wand2,
@@ -79,6 +79,7 @@ const LandingPage = () => {
   ];
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#0A0F1F] overflow-hidden relative">
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 backdrop-blur-md safe-top" style={{ backgroundColor: 'rgba(10,15,31,0.85)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', paddingBottom: '12px' }}>
@@ -143,56 +144,25 @@ const LandingPage = () => {
         )}
       </AnimatePresence>
 
-      {/* Animated background particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(30)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 bg-[#D4AF37] rounded-full"
-            initial={{ x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 800), y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 600), opacity: 0.3 }}
-            animate={{ y: [null, Math.random() * -200], opacity: [0.3, 0.8, 0.3] }}
-            transition={{ duration: 3 + Math.random() * 2, repeat: Infinity, repeatType: 'reverse' }}
-          />
-        ))}
-      </div>
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[70vh] pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 18%, rgba(212,175,55,.12), transparent 58%)' }} />
 
       {/* ── Hero Section ── */}
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-12 pt-24">
-        <motion.div
-          initial={{ opacity: 0, y: -30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="flex items-center gap-3 mb-8"
-        >
+        <div className="flex items-center gap-3 mb-8">
           <Sparkles className="w-10 h-10 text-[#D4AF37]" />
           <span className="font-heading text-2xl sm:text-3xl text-white tracking-wide">Celebration QR</span>
-        </motion.div>
+        </div>
 
-        <motion.h1
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="font-heading text-4xl sm:text-5xl lg:text-7xl text-center text-white mb-6 leading-tight"
-        >
+        <h1 className="font-heading text-4xl sm:text-5xl lg:text-7xl text-center text-white mb-6 leading-tight">
           Make a celebration<br />
           <span className="text-[#D4AF37]">only they could open</span>
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="text-[#94A3B8] text-base sm:text-lg text-center max-w-2xl mb-10 px-4"
-        >
+        <p className="text-[#94A3B8] text-base sm:text-lg text-center max-w-2xl mb-10 px-4">
           A personal celebration with a made-to-order cake, nine memory themes, voice letters, games and a keepsake QR code.
-        </motion.p>
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="flex flex-col sm:flex-row gap-4"
-        >
+        <div className="flex flex-col sm:flex-row gap-4">
           <Button
             data-testid="create-celebration-btn"
             onClick={() => navigate('/create')}
@@ -209,7 +179,7 @@ const LandingPage = () => {
           >
             View My Events
           </Button>
-        </motion.div>
+        </div>
 
         {/* Floating badge strip */}
         <motion.div
@@ -468,6 +438,7 @@ const LandingPage = () => {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   );
 };
 
