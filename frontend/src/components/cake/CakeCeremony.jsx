@@ -34,7 +34,7 @@ export function CakePreview({event,colors,cake,active=true}){
   const [failed,fail]=useState(false),onFail=useCallback(()=>fail(true),[]);
   const alt=<Illustration {...{cake,colors}} phase="wish" lost={[]} onTap={noop}/>;
   return <div className="cake-preview" aria-label="Live cake preview" style={{background:colors.background}}>
-    {failed?alt:<RenderBoundary fallback={alt} onError={onFail}><Suspense fallback={alt}><Stage {...{cake,colors,active}} phase="wish" lost={[]} onReady={noop} onFail={onFail} onTap={noop} still/></Suspense></RenderBoundary>}
+    {failed?alt:<RenderBoundary fallback={alt} onError={onFail}><Suspense fallback={null}><Stage {...{cake,colors,active}} phase="wish" lost={[]} onReady={noop} onFail={onFail} onTap={noop} still/></Suspense></RenderBoundary>}
     <span style={{fontFamily:cake.font,color:colors.heading}}>{cake.message||event.person_name}</span>
   </div>;
 }
@@ -53,17 +53,16 @@ export default function CakeCeremony({event,colors,greeting,audioRef,onComplete,
   const [phase,setPhase]=useState('arrival'),[lost,setLost]=useState([]),[failed,setFailed]=useState(false);
   const [mic,setMic]=useState(''),micRef=useRef(null),start=useRef(null);
   const [ready,setReady]=useState(false),[micPrompt,setMicPrompt]=useState(false),[showLoading,setShowLoading]=useState(false);
-  useEffect(()=>{if(ready)return;const timer=setTimeout(()=>{setFailed(true);setReady(true);},10000);return ()=>clearTimeout(timer);},[ready]);
   useEffect(()=>{if(ready){setShowLoading(false);return;}const timer=setTimeout(()=>setShowLoading(true),300);return ()=>clearTimeout(timer);},[ready]);
-  const onReady=useCallback(()=>setReady(true),[]);
-  const fail=useCallback(()=>{setFailed(true);setReady(true);},[]);
+  const onReady=useCallback(()=>{setReady(true);setPhase(p=>p==='arrival'?'wish':p);},[]);
+  const fail=useCallback(()=>{setFailed(true);onReady();},[onReady]);
   useEffect(()=>{if(cake.font)loadFonts([cake.font]);},[cake.font]);
   useEffect(()=>{const audio=audioRef.current;if(!audio)return;const volume=audio.volume;audio.volume=cake.music?volume*.27:0;return ()=>{audio.volume=volume};},[audioRef,cake.music]);
-  useEffect(()=>{let t;if(phase==='arrival'&&ready)t=setTimeout(()=>setPhase('wish'),still?80:2100);
-    if(phase==='cut')t=setTimeout(()=>setPhase('final'),still?170:cake.cut==='slow'?3000:2020);
+  useEffect(()=>{let t;
+    if(phase==='cut')t=setTimeout(()=>setPhase('final'),still?90:cake.cut==='slow'?2200:1220);
     return ()=>clearTimeout(t);},[phase,still,cake.cut,ready]);
   useEffect(()=>{if(phase==='wish'&&lost.length===cake.candles)setPhase('ready');},[lost,cake.candles,phase]);
-  useEffect(()=>{if(phase==='final'&&!still)confetti({particleCount:48,spread:65,origin:{y:.58},colors:[colors.particle,colors.accent,colors.decoration],disableForReducedMotion:true});},[phase,still,colors]);
+  useEffect(()=>{if(phase==='final'&&!still&&ready)confetti({particleCount:24,spread:65,origin:{y:.58},colors:[colors.particle,colors.accent,colors.decoration],disableForReducedMotion:true});},[phase,still,colors,ready]);
   const extinguish=()=>setLost(Array.from({length:cake.candles},(_,i)=>i));
   function tap(i){if(phase==='wish')setLost(old=>old.includes(i)?old:[...old,i]);}
   function stopMic(){const m=micRef.current;if(!m)return;micRef.current=null;cancelAnimationFrame(m.frame);m.stream?.getTracks().forEach(t=>t.stop());m.ctx?.close().catch(()=>{});}
@@ -88,19 +87,19 @@ export default function CakeCeremony({event,colors,greeting,audioRef,onComplete,
   }
   const cutting=useRef(false);
   function cut(){if(phase!=='ready'||cutting.current)return;cutting.current=true;if(cake.sound)cuttingSound();setPhase('cut');}
-  function reset(){stopMic();setMic('');cutting.current=false;setLost([]);if(failed){setFailed(false);setReady(false);}setPhase('arrival');}
+  function reset(){stopMic();setMicPrompt(false);setMic('');cutting.current=false;setLost([]);if(failed){setFailed(false);setReady(false);}setPhase(failed?'arrival':'wish');}
   const alt=<Illustration {...{cake,colors,lost,phase}} onTap={tap}/>;
   const inscription=cake.message || greeting+', '+event.person_name;
-  const title=phase==='final'?inscription:phase==='ready'?'Your wish is made':phase==='cut'?'The first slice':phase==='arrival'?greeting:'Make a Wish';
+  const title=phase==='final'?inscription:phase==='ready'?'Your wish is made':phase==='cut'?'The first slice':'Make a Wish';
   return <section className="cake-ceremony" data-phase={phase} style={{'--setting':'url("'+artBackground(event.memory_theme||'polaroid','setting.webp')+'")','--paper':colors.background,'--ink':colors.heading,'--copy':colors.text,'--metal':colors.accent,'--action':colors.button,'--edge':colors.border,'--light':colors.lighting}}>
     <header><small>{event.person_name}</small><h1 onClick={onTitleTap} style={{fontFamily:cake.font||event.typography?.heading?.fontFamily}}>{title}</h1></header>
-    <div className="cake-set" onPointerDown={e=>{start.current=[e.clientX,e.clientY]}} onPointerUp={e=>{if(start.current && Math.hypot(e.clientX-start.current[0],e.clientY-start.current[1])>24)cut();start.current=null}} onClick={cut}>
+    <div className="cake-set" data-ready={ready} onPointerDown={e=>{start.current=[e.clientX,e.clientY]}} onPointerUp={e=>{if(start.current && Math.hypot(e.clientX-start.current[0],e.clientY-start.current[1])>24)cut();start.current=null}} onClick={cut}>
       {!ready && !failed && showLoading && <div className="cake-stage-loading" role="status"><span aria-hidden="true"/><span>Preparing your cake</span></div>}
       {failed?alt:<RenderBoundary fallback={alt} onError={fail}><Suspense fallback={null}><Stage {...{cake,colors,lost,phase,still}} onTap={tap} onReady={onReady} onFail={fail}/></Suspense></RenderBoundary>}
     </div>
-    <footer><div aria-live="polite"><p>{phase==='wish'?mic||'Tap each flame, or blow out the candles together.':phase==='ready'?'Swipe across the cake to serve your slice.':phase==='final'?'Your slice is served.':phase==='cut'?'A little sweetness for you.':'Lighting your candles…'}</p></div>
-    {phase==='wish'&&<><button onClick={extinguish}>Blow out candles</button><button className="quiet" onClick={listen}>🎤 Use microphone</button></>}
-    {micPrompt&&<div className="mic-prompt-overlay" role="dialog" aria-modal="true"><div className="mic-prompt"><div className="mic-prompt-icon">🎤</div><h2>Blow out the candles!</h2><p>Tap <strong>Allow</strong> when your browser asks for microphone access, then blow gently into your device.</p><div className="mic-prompt-actions"><button onClick={startListening}>Allow &amp; Start</button><button className="quiet" onClick={()=>setMicPrompt(false)}>Cancel</button></div></div></div>}
+    <footer><div aria-live="polite"><p>{phase==='wish'||phase==='arrival'?mic||'Tap a flame or blow them all out.':phase==='ready'?'Swipe across the cake to serve your slice.':phase==='final'?'Your slice is served.':phase==='cut'?'A little sweetness for you.':''}</p></div>
+    {(phase==='wish'||phase==='arrival')&&<><button disabled={!ready} onClick={extinguish}>Blow out candles</button><button className="quiet" disabled={!ready} onClick={listen}>Use microphone</button></>}
+    {micPrompt&&phase==='wish'&&<div className="mic-prompt-overlay" role="dialog" aria-modal="true"><div className="mic-prompt"><div className="mic-prompt-icon">🎤</div><h2>Blow out the candles!</h2><p>Tap <strong>Allow</strong> when your browser asks for microphone access, then blow gently into your device.</p><div className="mic-prompt-actions"><button onClick={startListening}>Allow &amp; Start</button><button className="quiet" onClick={()=>setMicPrompt(false)}>Cancel</button></div></div></div>}
     {phase==='ready'&&<button onClick={cut}>Cut the cake</button>}
     {phase==='final'&&<><button onClick={onComplete}>Continue celebration</button><button className="quiet" onClick={reset}>Replay</button></>}
     {phase!=='final'&&<button className="cake-skip" onClick={()=>{stopMic();extinguish();setPhase('final')}}>Skip animation</button>}</footer>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Sparkles, Plus, Trash2, Eye, QrCode, Share2, Copy,
-  ChevronLeft, Calendar, ExternalLink, Download, Settings, User, Bell, X, Check, Crown, MessageCircle
+  ChevronLeft, Calendar, ExternalLink, Download, Settings, User, Bell, Check, Crown, MessageCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -218,9 +218,10 @@ const Dashboard = () => {
 
   const getCelebrationUrl = (eventId) => `${APP_URL}/celebrate/${eventId}`;
 
-  const copyLink = (eventId) => {
-    navigator.clipboard.writeText(getCelebrationUrl(eventId));
-    toast.success('Link copied to clipboard!');
+  const copyLink = async (eventId) => {
+    const link = getCelebrationUrl(eventId);
+    try { await navigator.clipboard.writeText(link); toast.success('Link copied to clipboard!'); }
+    catch { window.prompt('Copy the celebration link', link); }
   };
 
   const shareWhatsApp = (event) => {
@@ -238,16 +239,17 @@ const Dashboard = () => {
     const ctx = canvas.getContext('2d');
     const img = new Image();
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
+      canvas.width = 1000;
+      canvas.height = 1000;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const link = document.createElement('a');
       link.download = `celebration-qr-${selectedEvent.person_name}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     };
+    img.onerror = () => toast.error('Could not prepare the QR image. Copy the link instead.');
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
   };
 
@@ -278,10 +280,10 @@ const Dashboard = () => {
     <div className="min-h-screen bg-[#0A0F1F] px-4 safe-top" style={{ paddingTop: `calc(env(safe-area-inset-top, 0px) + 32px)`, paddingBottom: 32 }}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8 gap-2">
+        <div className="flex flex-wrap items-center justify-between mb-8 gap-2">
           {/* Left: Back */}
           <button
-            onClick={() => navigate('/')}
+            aria-label="Home" onClick={() => navigate('/')}
             className="text-[#94A3B8] hover:text-white transition-colors flex items-center gap-1 shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -296,9 +298,9 @@ const Dashboard = () => {
           </div>
 
           {/* Right: icon buttons only */}
-          <div className="flex gap-1 items-center shrink-0">
+          <div className="dashboard-tools flex max-[420px]:w-full max-[420px]:justify-between gap-1 items-center shrink-0">
             <button
-              onClick={() => { setShowNotifications(true); setUnreadCount(0); }}
+              aria-label="Notifications" onClick={() => { setShowNotifications(true); setUnreadCount(0); }}
               className="relative w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
             >
               <Bell className="w-4 h-4 text-[#94A3B8]" />
@@ -315,7 +317,7 @@ const Dashboard = () => {
               <Settings className="w-4 h-4 text-[#94A3B8]" />
             </button>
             <button
-              onClick={() => navigate('/profile')}
+              aria-label="Profile" onClick={() => navigate('/profile')}
               className="w-8 h-8 rounded-full overflow-hidden border border-[#D4AF37]/40 bg-white/5 flex items-center justify-center hover:border-[#D4AF37] transition-colors"
             >
               {user?.avatar_url
@@ -386,17 +388,17 @@ const Dashboard = () => {
                   key={event.id} id={'event-'+event.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="glass rounded-2xl overflow-hidden"
+                  transition={{ duration: .22, delay: Math.min(index, 5) * .035 }}
+                  className="event-card rounded-2xl overflow-hidden"
                 >
                   <div
-                    className="h-24 relative"
+                    className="min-h-24 relative"
                     style={{
                       background: `linear-gradient(135deg, ${theme.colors.primary}30, ${theme.colors.secondary}30)`,
                       backgroundColor: theme.colors.background
                     }}
                   >
-                    <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="min-h-24 p-4 text-center break-words">
                       <span className="font-heading text-2xl" style={{ color: theme.colors.primary }}>
                         {event.person_name}
                       </span>
@@ -404,7 +406,7 @@ const Dashboard = () => {
                   </div>
 
                   <div className="p-4">
-                    <CelebrationDownload event={event} token={token} owner/>
+
                     <div className="flex items-center gap-2 text-[#94A3B8] text-sm mb-2">
                       <Calendar className="w-4 h-4" />
                       <span>{format(new Date(event.event_date), 'PPP')}</span>
@@ -445,7 +447,7 @@ const Dashboard = () => {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" className="bg-white/10 text-white" onClick={()=>setAppearance(event)}>Appearance</Button>
+
                       <Button
                         onClick={() => navigate(`/celebrate/${event.id}`)}
                         className="flex-1 bg-white/5 hover:bg-white/10 text-white"
@@ -455,12 +457,11 @@ const Dashboard = () => {
                         <ExternalLink className="w-4 h-4 mr-1" />
                         View
                       </Button>
-                      <Button size="sm" title="Guest responses" aria-label="Guest responses" onClick={() => setResponseEvent(event)} className="bg-white/10 text-white"><MessageCircle size={16}/></Button>
                       <Button
                         onClick={() => { setSelectedEvent(event); setShowQRModal(true); }}
                         className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#D4AF37]"
                         size="sm"
-                        data-testid={`qr-event-${event.id}`}
+                        aria-label="Show QR code" data-testid={`qr-event-${event.id}`}
                       >
                         <QrCode className="w-4 h-4" />
                       </Button>
@@ -468,19 +469,28 @@ const Dashboard = () => {
                         onClick={() => shareWhatsApp(event)}
                         className="bg-green-500/20 hover:bg-green-500/30 text-green-500"
                         size="sm"
-                        data-testid={`share-event-${event.id}`}
+                        aria-label="Share on WhatsApp" data-testid={`share-event-${event.id}`}
                       >
                         <Share2 className="w-4 h-4" />
                       </Button>
+                    </div>
+                    <details className="mt-3 border-t border-white/10">
+                      <summary className="cursor-pointer py-3 text-sm">Manage event &amp; downloads</summary>
+                      <CelebrationDownload event={event} token={token} owner/>
+                      <div className="flex flex-wrap gap-2">
+                      <Button size="sm" className="bg-white/10 text-white" onClick={()=>setAppearance(event)}>Appearance</Button>
+                      <Button size="sm" title="Guest responses" aria-label="Guest responses" onClick={() => setResponseEvent(event)} className="bg-white/10 text-white"><MessageCircle size={16}/></Button>
                       <Button
                         onClick={() => { setEventToDelete(event); setShowDeleteModal(true); }}
                         className="bg-red-500/20 hover:bg-red-500/30 text-red-500"
                         size="sm"
-                        data-testid={`delete-event-${event.id}`}
+                        aria-label="Delete event" data-testid={`delete-event-${event.id}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
-                    </div>
+                      </div>
+                    </details>
+
                   </div>
                 </motion.div>
               );
@@ -514,7 +524,7 @@ const Dashboard = () => {
                     )}
                   </div>
                 )}
-                <div className="flex gap-2 w-full">
+                <div className="flex flex-wrap gap-2 w-full">
                   <Button onClick={() => copyLink(selectedEvent.id)} className="flex-1 bg-white/10 hover:bg-white/20 text-white" data-testid="copy-link-btn">
                     <Copy className="w-4 h-4 mr-2" /> Copy Link
                   </Button>

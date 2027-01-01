@@ -1,6 +1,7 @@
+import { MotionConfig } from 'framer-motion';
 import "@/index.css";
 import "@/App.css";
-import { useEffect } from "react";
+import { Component, lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -10,15 +11,15 @@ import { onForegroundMessage } from "@/lib/firebase";
 import { Capacitor } from "@capacitor/core";
 import WakeUpScreen from "@/components/WakeUpScreen";
 import LandingPage from "@/pages/LandingPage";
-import AuthPage from "@/pages/AuthPage";
-import CreateEvent from "@/pages/CreateEvent";
-import CelebrationExperience from "@/pages/CelebrationExperience";
-import Dashboard from "@/pages/Dashboard";
-import AdminPage from "@/pages/AdminPage";
-import ProfilePage from "@/pages/ProfilePage";
-import PremiumPage from "@/pages/PremiumPage";
-import SettingsPage from "@/pages/SettingsPage";
-import SupportPage from "@/pages/SupportPage";
+const AuthPage = lazy(() => import('@/pages/AuthPage'));
+const CreateEvent = lazy(() => import('@/pages/CreateEvent'));
+const CelebrationExperience = lazy(() => import('@/pages/CelebrationExperience'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
+const PremiumPage = lazy(() => import('@/pages/PremiumPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
+const SupportPage = lazy(() => import('@/pages/SupportPage'));
 
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
@@ -31,6 +32,18 @@ const AdminRoute = ({ children }) => {
   const { user } = useAuth();
   return user?.role === 'admin' ? children : <Navigate to="/dashboard" />;
 };
+
+class RouteBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <main className="p-8 text-center" role="alert">
+      <h1 className="font-heading text-2xl">This page could not open</h1>
+      <button className="btn-gold rounded-full px-5 mt-5" onClick={() => window.location.reload()}>Reload page</button>
+    </main>;
+  }
+}
 
 function AppRoutes() {
   const navigate = useNavigate();
@@ -63,6 +76,7 @@ function AppRoutes() {
 
   return (
     <div className="App min-h-screen bg-[#0A0F1F]">
+      <RouteBoundary><Suspense fallback={<main className="p-10 text-center" role="status">Opening…</main>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<AuthPage />} />
@@ -75,6 +89,7 @@ function AppRoutes() {
         <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
       </Routes>
+      </Suspense></RouteBoundary>
       <Toaster position="top-center" richColors />
     </div>
   );
@@ -88,7 +103,7 @@ function App() {
       <AuthProvider>
         <Router>
           <WakeUpScreen>
-            <AppRoutes />
+            <MotionConfig reducedMotion="user"><AppRoutes /></MotionConfig>
           </WakeUpScreen>
         </Router>
       </AuthProvider>

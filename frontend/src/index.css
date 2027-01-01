@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700&family=Press+Start+2P&family=Quicksand:wght@400;500;600;700&family=Dancing+Script:wght@400;500;600;700&family=Pacifico&family=Fredoka+One&family=Great+Vibes&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap');
-
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -336,3 +335,45 @@ button:focus {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
+
+:root {
+  --midnight:#070a12; --navy:#0d1321; --raised:#151c2c;
+  --champagne:#e8c878; --ivory:#f8f5ef; --muted-ink:#aab2c5;
+  --line:1px solid #e8efff21; --radius:20px; --gutter:clamp(18px,5vw,64px);
+  --depth:inset 0 1px #ffffff0c,0 14px 38px #0002;
+  --press:90ms; --hover:150ms; --panel:230ms; --ease-out:cubic-bezier(.16,1,.3,1);
+}
+.App,.landing{background-color:var(--midnight);color:var(--ivory)}
+.App .glass,.event-card{background:linear-gradient(140deg,var(--raised),var(--navy));border:var(--line);box-shadow:var(--depth);backdrop-filter:none;-webkit-backdrop-filter:none}
+.App .btn-gold{background:var(--champagne);color:var(--midnight);min-height:44px;box-shadow:inset 0 1px #fff6;transition:transform var(--press),background var(--hover)}
+.App .btn-gold:active{transform:scale(.975)}
+@media(hover:hover){.App .btn-gold:hover{background:#f6db98}}
+:focus-visible{outline:3px solid var(--champagne);outline-offset:3px;box-shadow:0 0 0 3px #070a12}
+.landing nav{border-bottom:var(--line);padding-inline:var(--gutter)}
+.landing nav button{min-height:44px}
+.invitation{display:grid;grid-template-columns:1.6fr 1fr;gap:var(--gutter);align-items:center;max-width:1270px;margin:auto;padding:clamp(112px,15vh,180px) var(--gutter) 40px}
+.invitation h1{font-size:clamp(44px,5.35vw,74px);line-height:1.08;letter-spacing:-.045em;text-wrap:balance}
+.invitation em,.occasion{color:var(--champagne)}
+.occasion{text-transform:uppercase;letter-spacing:.23em;font-size:12px;margin-bottom:24px}
+.intro{font-size:clamp(16px,1.4vw,20px);line-height:1.55;color:var(--muted-ink);max-width:44ch;margin:24px 0 32px}
+.invitation figure{width:100%;max-width:340px;justify-self:center;aspect-ratio: .73;overflow:hidden;border-radius:180px 180px var(--radius) var(--radius);box-shadow:0 0 0 6px var(--midnight),0 0 0 7px #e8c87866,0 18px 70px #e8c87819}
+.invitation img{height:100%;width:100%;object-fit:cover;object-position:center 47%}
+@media(max-width:767px){
+ .invitation{grid-template-columns:1fr;text-align:center;padding-top:calc(104px + env(safe-area-inset-top));gap:32px}
+ .invitation h1{font-size:clamp(32px,8.9vw,48px)}
+ .invitation .intro{margin:16px auto 22px}
+ .invitation .flex{justify-content:center;gap:4px}
+ .invitation figure{max-width:278px;aspect-ratio:1.22;border-radius:var(--radius)}
+ .invitation [data-testid=view-dashboard-btn]{border:none;background:transparent;color:var(--muted-ink)}
+ .landing nav{padding-inline:12px}
+ .landing nav button svg{display:none}
+ .wizard-actions{position:sticky;bottom:0;z-index:10;padding:10px 8px max(10px,env(safe-area-inset-bottom));background:#0d1321f5;border:var(--line);border-radius:var(--radius);gap:4px}
+ .wizard-actions button{padding-inline:10px;min-height:44px;white-space:normal;height:auto}
+}
+@media(max-width:370px){.landing nav .font-heading{font-size:15px}.landing nav button{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.App .btn-gold:active{transform:none}.App .btn-gold{transition:none}}
+
+.event-card button,.event-card summary{min-height:44px;min-width:44px}
+.event-card summary::marker{color:var(--champagne)}
+
+.dashboard-tools button{width:44px;height:44px}

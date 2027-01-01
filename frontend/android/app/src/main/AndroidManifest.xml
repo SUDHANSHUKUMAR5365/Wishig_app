@@ -49,6 +49,11 @@
     <!-- INTERNET: required for all API calls, Cloudinary uploads, Firebase, Google Fonts -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Capacitor requests audio capture only when a recording feature is activated. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
     <!-- READ_MEDIA_IMAGES: required for HTML <input accept="image/*"> file picker (API 33+) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 

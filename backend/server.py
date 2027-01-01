@@ -139,18 +139,20 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
+        if request.headers.get("authorization") or request.url.path.startswith(("/api/auth/", "/api/events")):
+            response.headers["Cache-Control"] = "no-store"
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['X-XSS-Protection'] = '1; mode=block'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-        response.headers['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
+        response.headers['Permissions-Policy'] = 'geolocation=(), microphone=(self), camera=()'
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; "
             "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://www.gstatic.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' data: https://fonts.gstatic.com; "
-            "img-src 'self' data: https://res.cloudinary.com https://lh3.googleusercontent.com; "
+            "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com; "
             "media-src 'self' https://res.cloudinary.com; "
             "connect-src 'self' https:; "
             "frame-ancestors 'none';"
@@ -764,6 +766,18 @@ async def upload_signature(folder: str = "uploads", scope: Optional[uuid.UUID] =
         "cloud_name": os.environ.get('CLOUDINARY_CLOUD_NAME'),
     }
 
+def verify_image(data):
+    from PIL import Image
+    from io import BytesIO
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if image.width * image.height > 32_000_000:
+                raise HTTPException(413, "Image exceeds 32 megapixels.")
+            image.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(400, "Choose a valid image file.")
+
+
 # --- Upload --- (authentication required)
 @api_router.post("/upload", response_model=FileUploadResponse)
 async def upload_file(file: UploadFile = File(...), folder: str = "uploads", current_user=Depends(get_current_user)):
@@ -781,6 +795,10 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
         if len(data) > MAX_SIZE:
             raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
         resource_type = "video" if file.content_type and file.content_type.startswith(("video", "audio")) else "image"
+        if folder in {"photos", "game_assets", "avatars"}:
+            if resource_type != "image":
+                raise HTTPException(400, "This folder only accepts images.")
+            await asyncio.to_thread(verify_image, data)
         # Cloudinary's Python SDK is synchronous. Running it on the async request
         # thread stalls unrelated API requests (including PIN verification) for
         # the full duration of a media upload.
@@ -795,7 +813,7 @@ async def upload_file(file: UploadFile = File(...), folder: str = "uploads", cur
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Upload error: {e}")
+        logger.error("Upload failed (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail="Upload failed")
 
 def check_album(premium, photos, theme):
@@ -804,6 +822,18 @@ def check_album(premium, photos, theme):
         raise HTTPException(status_code=403, detail=f"Your plan allows up to {limit} photographs.")
     if theme and not premium and theme not in STANDARD_MEMORY_THEMES:
         raise HTTPException(status_code=403, detail="Choose Cinematic Diary or Polaroid Memories, or upgrade for this theme.")
+
+
+def check_media_plan(premium, video_url, games, existing=None):
+    existing = existing or {}
+    if video_url and not premium and video_url != existing.get("video_url"):
+        raise HTTPException(403, "Video uploads are available for Premium members.")
+    previous = existing.get("games_config") or {}
+    for game_id, config in (games or {}).items():
+        if not isinstance(config, dict):
+            raise HTTPException(422, "Invalid game configuration.")
+        if not premium and game_id not in FREE_GAMES and config.get("enabled") and config != previous.get(game_id):
+            raise HTTPException(403, "This game is available for Premium members.")
 
 
 sticker_workers = asyncio.Semaphore(2)
@@ -858,15 +888,7 @@ async def create_event(input: EventCreate, current_user=Depends(get_current_user
     user_premium = current_user["role"] == "admin" or await is_premium(current_user["id"])
 
     check_album(user_premium, input.photos, input.memory_theme)
-    if not user_premium:
-        # Video restriction
-        if input.video_url:
-            raise HTTPException(status_code=403, detail="Video uploads are available for Premium members.")
-        # Game restriction
-        if input.games_config:
-            for game_id, cfg in input.games_config.items():
-                if cfg.get("enabled") and game_id not in FREE_GAMES:
-                    raise HTTPException(status_code=403, detail="This game is available for Premium members.")
+    check_media_plan(user_premium, input.video_url, input.games_config)
     stamp=storage.now()
     if input.publication_quote:
         try:
@@ -968,8 +990,9 @@ async def update_event(event_id: str, input: EventUpdate, current_user=Depends(g
     query = {"id": event_id} if current_user["role"] == "admin" else {"id": event_id, "user_id": current_user["id"]}
     existing=await storage.active(db,event_id,query)
     update_data = {k: v for k, v in input.model_dump().items() if v is not None}
-    if input.photos is not None or input.memory_theme is not None:
+    if any(value is not None for value in (input.photos, input.memory_theme, input.video_url, input.games_config)):
         premium = current_user["role"] == "admin" or await is_premium(existing["user_id"])
+        check_media_plan(premium, input.video_url, input.games_config, existing)
         check_album(premium, input.photos, input.memory_theme if input.memory_theme != existing.get("memory_theme") else None)
     check_media_owner(update_data,existing['user_id'],existing)
     if storage.resources(existing).keys()-storage.resources({**existing,**update_data}).keys():

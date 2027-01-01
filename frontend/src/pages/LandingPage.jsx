@@ -7,7 +7,7 @@ import {
   Sparkles, Camera, QrCode, Cake, Music, PartyPopper,
   LogIn, UserPlus, LayoutDashboard, Lock, Wand2,
   FlipHorizontal, Heart, Gamepad2, Mic, Scissors, Trophy, Gift, CircleHelp,
-  Image, Archive, Film,
+  Image, Archive,
   Download, X, Smartphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,7 @@ const LandingPage = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="min-h-screen bg-[#0A0F1F] overflow-hidden relative">
+    <div className="landing min-h-screen overflow-hidden relative">
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 backdrop-blur-md safe-top" style={{ backgroundColor: 'rgba(10,15,31,0.85)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', paddingBottom: '12px' }}>
         <div className="flex items-center gap-2">
@@ -147,22 +147,12 @@ const LandingPage = () => {
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[70vh] pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 18%, rgba(212,175,55,.12), transparent 58%)' }} />
 
       {/* ── Hero Section ── */}
-      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-12 pt-24">
-        <div className="flex items-center gap-3 mb-8">
-          <Sparkles className="w-10 h-10 text-[#D4AF37]" />
-          <span className="font-heading text-2xl sm:text-3xl text-white tracking-wide">Celebration QR</span>
-        </div>
-
-        <h1 className="font-heading text-4xl sm:text-5xl lg:text-7xl text-center text-white mb-6 leading-tight">
-          Make a celebration<br />
-          <span className="text-[#D4AF37]">only they could open</span>
-        </h1>
-
-        <p className="text-[#94A3B8] text-base sm:text-lg text-center max-w-2xl mb-10 px-4">
-          A personal celebration with a made-to-order cake, nine memory themes, voice letters, games and a keepsake QR code.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4">
+      <section className="invitation relative z-10">
+        <div>
+          <p className="occasion">A private invitation</p>
+          <h1 className="font-heading">One little code.<br/><em>A whole celebration.</em></h1>
+          <p className="intro">Bring their photos, your voice and a candlelit cake together in a QR code they can open anywhere.</p>
+          <div className="flex flex-wrap items-center gap-3">
           <Button
             data-testid="create-celebration-btn"
             onClick={() => navigate('/create')}
@@ -175,34 +165,15 @@ const LandingPage = () => {
             data-testid="view-dashboard-btn"
             onClick={() => navigate('/dashboard')}
             variant="outline"
-            className="px-8 py-6 text-lg rounded-full border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10"
+            className="px-4 py-6 rounded-full border-white/20 text-white hover:bg-white/10"
           >
             View My Events
           </Button>
         </div>
 
-        {/* Floating badge strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
-          className="mt-12 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 max-w-xl"
-        >
-          {[
-            { icon: Cake, label: 'Candles' },
-            { icon: Gamepad2, label: 'Games' },
-            { icon: Camera, label: 'Photos' },
-            { icon: Music, label: 'Music' },
-            { icon: Film, label: 'Video' },
-            { icon: Lock, label: 'PIN Lock' },
-          ].map(({ icon: Icon, label }) => (
-            <span key={label} className="inline-flex items-center gap-2 text-sm text-[#D4AF37]">
-              <Icon className="w-4 h-4" aria-hidden="true" />
-              {label}
-            </span>
-          ))}
-        </motion.div>
-      </div>
+        </div>
+        <figure><img src="/landing/cake-preview.jpg" alt="A custom birthday cake from the celebration studio" fetchPriority="high" /></figure>
+      </section>
 
       {/* ── Features Section ── */}
       <div className="relative z-10 py-20 px-4">
@@ -223,7 +194,7 @@ const LandingPage = () => {
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.07 }}
+              transition={{ duration: .24, delay: Math.min(index, 5) * .035 }}
               className={`glass rounded-2xl overflow-hidden hover:border-[#D4AF37]/40 transition-all duration-300 hover:-translate-y-1 ${feature.image ? 'text-left' : 'p-5 text-center'}`}
             >
               {feature.image && <img src={feature.image} alt={feature.imageAlt} loading="lazy" className="w-full h-28 object-cover" />}
@@ -265,14 +236,12 @@ const LandingPage = () => {
               initial={{ opacity: 0, scale: 0.9 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
+              transition={{ duration: .24, delay: Math.min(index, 5) * .035 }}
               whileHover={{ scale: 1.04, y: -4 }}
               className="glass rounded-2xl p-6 text-center cursor-default border border-white/5 hover:border-[#D4AF37]/30 transition-all duration-300"
             >
               <motion.div
                 className="w-12 h-12 mb-3 mx-auto rounded-xl bg-[#D4AF37]/10 flex items-center justify-center"
-                animate={{ rotate: [0, 3, -3, 0] }}
-                transition={{ duration: 3 + index * 0.5, repeat: Infinity, ease: 'easeInOut' }}
               >
                 <game.icon className="w-6 h-6 text-[#D4AF37]" aria-hidden="true" />
               </motion.div>
@@ -303,7 +272,7 @@ const LandingPage = () => {
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.08 }}
+              transition={{ duration: .24, delay: Math.min(index, 5) * .035 }}
               className="flex items-center gap-4"
             >
               <div className="flex flex-col items-center">
@@ -346,7 +315,7 @@ const LandingPage = () => {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
+              transition={{ duration: .24, delay: Math.min(index, 5) * .035 }}
               className="glass rounded-2xl p-6 text-center hover:border-[#D4AF37]/30 transition-all"
             >
               <div className="text-3xl mb-2">{item.emoji}</div>
@@ -379,7 +348,7 @@ const LandingPage = () => {
               initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.2 }}
+              transition={{ duration: .24, delay: Math.min(index, 5) * .035 }}
               className="text-center flex-1"
             >
               <div className="w-16 h-16 rounded-full bg-[#D4AF37]/20 flex items-center justify-center mx-auto mb-4 gold-glow">

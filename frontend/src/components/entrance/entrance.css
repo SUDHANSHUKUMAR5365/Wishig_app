@@ -9,7 +9,7 @@
 .prop-layer,.object-hit{position:absolute;inset:0;width:100%;height:100%}.prop-layer{pointer-events:none;object-fit:contain;user-select:none}
 .object-hit{z-index:4;cursor:pointer;background:transparent;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .object-hit:focus-visible,.entrance-sound:focus-visible,.pin-line button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
-.prop-insert{position:absolute;display:grid;place-items:center;inset:24% 19%;color:#463528;background:#f5e9d0 var(--paper) center/cover;box-shadow:1px 4px 6px #24170e35;transform:scale(.1);opacity:0;transition:transform .7s cubic-bezier(.2,.75,.25,1),opacity .25s}
+.prop-insert{position:absolute;display:grid;place-items:center;inset:24% 19%;color:#463528;background:#f5e9d0 var(--paper) center/cover;box-shadow:1px 4px 6px #24170e35;transform:scale(.1);opacity:0;transition:transform .32s cubic-bezier(.2,.75,.25,1),opacity .25s}
 [data-pose=peek] .prop-insert,[data-pose=reject] .prop-insert,[data-pose=open] .prop-insert{opacity:1;transform:var(--revealed,none)}
 .prop-insert form{width:100%;text-align:center;padding:7px}.prop-insert label{display:block;font:600 clamp(11px,1.5vw,16px)/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.035em}.prop-insert label span{display:block;font:600 10px/1.6 system-ui;letter-spacing:.06em;text-transform:uppercase}
 .pin-line{display:flex;justify-content:center;align-items:center;gap:3px}.pin-line input{color:inherit;background:transparent;border:none;border-bottom:1px solid currentColor;width:5ch;min-width:60px;font-size:18px;letter-spacing:.2em;text-align:center;border-radius:0}.pin-line button{min-width:38px;min-height:40px;display:grid;place-items:center}.pin-line button:disabled{opacity:.38}
@@ -24,7 +24,7 @@
 .insert-plaque{inset:40% 22% 27%;background:#d4b580;border:4px ridge #99743f;--revealed:translateZ(24px)}
 .entrance-ending{text-align:center;padding:24px;display:grid;justify-items:center;gap:22px}.entrance-ending h3{font-size:clamp(28px,4vw,46px)}.entrance-ending .object-space{width:min(65vw,300px);min-width:0}
 [data-pose=open] .prop-insert:empty{background-image:var(--setting);background-size:cover}
-.entrance[data-pose=open] .physical-prop{animation:prop-through .48s .96s both;--travel:translateZ(65px) scale(1.16)}
+.entrance[data-pose=open] .physical-prop{animation:prop-through .30s .18s both;--travel:translateZ(65px) scale(1.16)}
 .exit-stage{--scene-travel:scale(1.52)}.exit-beam{--scene-travel:translateX(-22%) scale(1.22)}.exit-unfold{--scene-travel:translateY(-12%) rotate(-6deg) scale(1.14)}.exit-develop{--scene-travel:translateY(12%) scale(1.16)}.exit-lift{--scene-travel:translateY(-20%)}.exit-cut{--scene-travel:scale(1.04)}.exit-orbit{--scene-travel:rotate(22deg) scale(1.4)}.exit-walk{--scene-travel:scale(1.72)}
 @keyframes prop-through{to{transform:var(--scene-travel,var(--travel));opacity:0}}
 @media(max-height:540px){.entrance{padding:36px 14px 16px;gap:5px}.entrance h1{font-size:32px}.object-space{width:min(57vh,63vw)}}

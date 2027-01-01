@@ -35,8 +35,8 @@ const AuthPage = () => {
     try {
       const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
       const payload = mode === 'login'
-        ? { email: form.email, password: form.password }
-        : { name: form.name, email: form.email, password: form.password };
+        ? { email: form.email.trim(), password: form.password }
+        : { name: form.name.trim(), email: form.email.trim(), password: form.password };
       const res = await axios.post(`${API}${endpoint}`, payload);
       // Fetch full profile to get premium/vip fields
       let fullUser = res.data.user;
@@ -107,7 +107,7 @@ const AuthPage = () => {
     if (!form.email) { toast.error('Enter your email'); return; }
     setLoading(true);
     try {
-      await axios.post(`${API}/auth/forgot-password`, { email: form.email });
+      await axios.post(`${API}/auth/forgot-password`, { email: form.email.trim() });
       setOtpSent(true);
       toast.success('OTP sent to your email!');
     } catch (err) {
@@ -121,7 +121,7 @@ const AuthPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios.post(`${API}/auth/reset-password`, { email: form.email, otp: form.otp, new_password: form.newPassword });
+      await axios.post(`${API}/auth/reset-password`, { email: form.email.trim(), otp: form.otp, new_password: form.newPassword });
       toast.success('Password reset successfully!');
       setShowForgotPassword(false);
       setOtpSent(false);
@@ -138,7 +138,7 @@ const AuthPage = () => {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-2xl p-8 w-full max-w-sm"
+        className="glass rounded-2xl p-5 sm:p-8 w-full max-w-sm my-8"
       >
         <button onClick={() => navigate('/')} className="flex items-center gap-1 text-[#94A3B8] hover:text-white text-sm mb-6">
           <ArrowLeft className="w-4 h-4" /> Back to Home
@@ -158,7 +158,7 @@ const AuthPage = () => {
               <Label className="text-white mb-2 block text-sm">Email</Label>
               <Input
                 type="email"
-                value={form.email}
+                aria-label="Email" autoComplete="email" value={form.email}
                 onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
                 placeholder="you@gmail.com"
                 required
@@ -175,7 +175,7 @@ const AuthPage = () => {
                 <div>
                   <Label className="text-white mb-2 block text-sm">OTP Code</Label>
                   <Input
-                    value={form.otp}
+                    aria-label="Verification code" autoComplete="one-time-code" value={form.otp}
                     onChange={e => setForm(p => ({ ...p, otp: e.target.value }))}
                     placeholder="6-digit code"
                     required
@@ -187,7 +187,7 @@ const AuthPage = () => {
                   <Label className="text-white mb-2 block text-sm">New Password</Label>
                   <Input
                     type="password"
-                    value={form.newPassword}
+                    aria-label="New password" autoComplete="new-password" value={form.newPassword}
                     onChange={e => setForm(p => ({ ...p, newPassword: e.target.value }))}
                     placeholder="••••••••"
                     required
@@ -234,7 +234,7 @@ const AuthPage = () => {
                 <div>
                   <Label className="text-white mb-2 block text-sm">Full Name</Label>
                   <Input
-                    value={form.name}
+                    aria-label="Full name" autoComplete="name" value={form.name}
                     onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                     placeholder="Your name"
                     required
@@ -246,7 +246,7 @@ const AuthPage = () => {
                 <Label className="text-white mb-2 block text-sm">Gmail</Label>
                 <Input
                   type="email"
-                  value={form.email}
+                  aria-label="Email" autoComplete="email" value={form.email}
                   onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
                   placeholder="you@gmail.com"
                   required
@@ -258,14 +258,14 @@ const AuthPage = () => {
                 <div className="relative">
                   <Input
                     type={showPass ? 'text' : 'password'}
-                    value={form.password}
+                    aria-label="Password" autoComplete={mode==='login'?'current-password':'new-password'} value={form.password}
                     onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                     placeholder="••••••••"
                     required
                     className="bg-white/5 border-white/10 text-white h-11 pr-10"
                   />
-                  <button type="button" onClick={() => setShowPass(!showPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40">
+                  <button type="button" aria-label={showPass?"Hide password":"Show password"} onClick={() => setShowPass(!showPass)}
+                    className="absolute right-0 inset-y-0 w-11 h-11 grid place-items-center text-white/70">
                     {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>

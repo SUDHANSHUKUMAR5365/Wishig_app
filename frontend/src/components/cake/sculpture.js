@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import modelUrl from './patisserie.glb.gz';
 
 async function parsePastry(url) {
-  const response=await fetch(url);
+  const response=await fetch(url, {signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(30000) : undefined});
   if(!response.ok)throw Error('Cake asset unavailable');
   const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const {scene}=await new GLTFLoader().parseAsync(bytes,'');

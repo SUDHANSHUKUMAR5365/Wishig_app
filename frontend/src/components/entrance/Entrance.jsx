@@ -69,13 +69,14 @@ export function Entrance({eventId,metadata,onEnter,onPrepare,offline,onExpired})
   useEffect(()=>{if(pose==='peek')field.current?.focus({preventScroll:true});},[pose]);
   async function unlock(){
     if(busy.current)return;
+    onPrepare?.();
     audio.activate();busy.current=true;setWaiting(true);setError('');
     request.current=new AbortController();
     try {
       const {data}=offline?{data:{event:offline}}:await axios.post(api+eventId+'/open',{pin},{signal:request.current.signal,timeout:30000});
-      onPrepare?.(data);
+
       audio.play('open');setPose('open');
-      timer.current=setTimeout(()=>onEnter(data),reduced?100:1430);
+      timer.current=setTimeout(()=>onEnter(data),reduced?0:480);
     }catch(e){
       if(axios.isCancel(e))return;
       const failure=classifyEntranceError(e);

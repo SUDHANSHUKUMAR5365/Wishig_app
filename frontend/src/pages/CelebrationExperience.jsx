@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { unstable_batchedUpdates } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
-import { Play, X, Sparkles, MessageSquare, Award, LogIn, Check, RotateCcw, Undo2, Download } from 'lucide-react';
+import { Sparkles, Award, LogIn, Check, RotateCcw, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -50,78 +50,27 @@ const VIPBadge = () => (
 
 // ─── VoiceTimer ───────────────────────────────────────────────────────────────
 const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
-  const audioRef = useRef(null);
-  const [timeLeft, setTimeLeft] = useState(null);
-  const [started, setStarted] = useState(false);
-  const doneRef = useRef(false);
-
-  const finish = useCallback(() => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onComplete();
-  }, [onComplete]);
-
-  useEffect(() => {
-    const t = setTimeout(finish, 30000);
-    return () => clearTimeout(t);
-  }, [finish]);
-
-  useEffect(() => {
-    if (!voiceUrl) { const t = setTimeout(finish, 2000); return () => clearTimeout(t); }
-  }, [voiceUrl, finish]);
-
-  const handleLoaded = () => {
-    if (audioRef.current) setTimeLeft(Math.ceil(audioRef.current.duration) || 10);
-  };
-
-  const start = () => {
-    setStarted(true);
-    if (audioRef.current) audioRef.current.play().catch(() => finish());
-  };
-
-  useEffect(() => {
-    if (!started || timeLeft === null) return;
-    if (timeLeft <= 0) { finish(); return; }
-    const t = setTimeout(() => setTimeLeft(p => p - 1), 1000);
-    return () => clearTimeout(t);
-  }, [started, timeLeft, finish]);
-
-  if (!voiceUrl) return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center z-50" style={{ backgroundColor: theme.colors.background }}>
-      <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
-        <Sparkles className="w-16 h-16 mb-6" style={{ color: theme.colors.primary }} />
-      </motion.div>
-      <p className="text-xl font-heading text-center" style={{ color: theme.colors.text }}>Something special is waiting...</p>
-    </div>
-  );
-
+  const [failed,setFailed] = useState(false);
   return (
-    <div className="album-intro fixed inset-0 flex flex-col items-center justify-center z-50 px-6" style={{ backgroundColor: theme.colors.background }}>
-      <audio ref={audioRef} src={voiceUrl} onLoadedMetadata={handleLoaded} onEnded={finish} onError={finish} />
-      <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
-        <Sparkles className="w-16 h-16 mb-6" style={{ color: theme.colors.primary }} />
-      </motion.div>
-      <p className="text-xl font-heading mb-8 text-center" style={{ color: theme.colors.text }}>A special message for you...</p>
-      {!started ? (
-        <Button onClick={start} className="btn-gold px-8 py-4 text-lg rounded-full">
-          <Play className="w-5 h-5 mr-2" /> Play Message
-        </Button>
-      ) : (
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-24 h-24 rounded-full border-4 flex items-center justify-center" style={{ borderColor: theme.colors.primary }}>
-            <span className="text-4xl font-bold" style={{ color: theme.colors.primary }}>{timeLeft ?? '...'}</span>
-          </div>
-          <p className="text-sm" style={{ color: theme.colors.text + '99' }}>Cake coming soon...</p>
-          <button onClick={finish} className="text-xs underline mt-2" style={{ color: theme.colors.text + '50' }}>Skip</button>
-        </div>
-      )}
-    </div>
+    <section className="album-intro fixed inset-0 flex flex-col items-center justify-center gap-6 z-50 px-6"
+      style={{backgroundColor:theme.colors.background,color:theme.colors.text}}>
+      <h1 className="text-3xl font-heading text-center">A voice letter for you</h1>
+      {failed ? <p role="alert">This recording could not play.</p> :
+        <audio className="w-full max-w-sm" aria-label="Voice letter" controls preload="metadata"
+          src={voiceUrl} onEnded={onComplete} onError={()=>setFailed(true)}/>}
+      <button className="min-h-11 px-4 underline" onClick={onComplete}>Continue to cake</button>
+    </section>
   );
 };
 
 // ─── Game 1: BalloonPopGame ───────────────────────────────────────────────────
 const BALLOON_SPEEDS = { easy: 5, medium: 3.2, hard: 2 };
 const BALLOON_COLORS = ['#FF6B6B','#4ECDC4','#FFD700','#A78BFA','#F472B6','#34D399','#60A5FA','#FB923C'];
+
+function GameConfetti(props) {
+  const reduced = useReducedMotion();
+  return reduced ? null : <ReactConfetti {...props} recycle={false} numberOfPieces={32}/>;
+}
 
 function useGameTimeouts() {
   const timers = useRef(new Set());
@@ -176,7 +125,7 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
     if (newScore >= target) {
       setDone(true);
       setShowConfetti(true);
-      schedule(onComplete, 2200);
+      schedule(onComplete, 460);
     }
   }, [total, target, onComplete, schedule]);
 
@@ -184,7 +133,7 @@ const BalloonPopGame = ({ settings, difficulty, theme, onComplete }) => {
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3 flex items-center gap-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -270,13 +219,13 @@ const LuckyGiftBox = ({ settings, theme, onComplete }) => {
     if (i === winIndex) {
       setWon(true);
       setShowConfetti(true);
-      schedule(onComplete, 2800);
+      schedule(onComplete, 750);
     }
   };
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: `linear-gradient(135deg, ${theme.colors.primary}12, ${theme.colors.secondary}08)`, border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       <div className="px-5 pt-5 pb-3 text-center">
         <div className="text-4xl mb-1">🎁</div>
@@ -410,7 +359,7 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
               setScore(scoreRef.current);
               cakesRef.current = [];
               setCakes([]);
-              completionTimer = setTimeout(() => onCompleteRef.current(), 2400);
+              completionTimer = setTimeout(() => onCompleteRef.current(), 650);
               return;
             }
           } else {
@@ -450,7 +399,7 @@ const CatchTheCake = ({ settings, difficulty, theme, onComplete }) => {
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -591,7 +540,7 @@ const CakeDecoration = ({ settings, theme, onComplete }) => {
   const finish = () => {
     setFinished(true);
     setShowConfetti(true);
-    schedule(onComplete, 2800);
+    schedule(onComplete, 750);
   };
 
   const undo = () => setPlaced(prev => prev.slice(0, -1));
@@ -599,7 +548,7 @@ const CakeDecoration = ({ settings, theme, onComplete }) => {
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700', '#fff']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
         <div className="flex items-center justify-between">
@@ -730,7 +679,7 @@ const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
         if (newMatched.length === cards.length) {
           setDone(true);
           setShowConfetti(true);
-          schedule(onComplete, 2400);
+          schedule(onComplete, 650);
         }
       } else {
         setCombo(0);
@@ -745,7 +694,7 @@ const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -856,7 +805,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
     setAnswered(true);
     if (q.correctIndex != null && i === q.correctIndex) {
       setScore(s => s + 1);
-      confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, colors: [theme.colors.primary, '#FFD700'] });
+      confetti({ disableForReducedMotion:true, particleCount: 60, spread: 60, origin: { y: 0.6 }, colors: [theme.colors.primary, '#FFD700'] });
     }
   };
 
@@ -864,7 +813,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
     if (current + 1 >= questions.length) {
       setDone(true);
       setShowConfetti(true);
-      schedule(onComplete, 2800);
+      schedule(onComplete, 750);
     } else {
       setCurrent(c => c + 1);
       setSelected(null);
@@ -887,7 +836,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ border: `1.5px solid ${theme.colors.primary}25` }}>
-      {showConfetti && <ReactConfetti recycle={false} numberOfPieces={100} colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
+      {showConfetti && <GameConfetti colors={[theme.colors.primary, theme.colors.secondary, '#FFD700']} style={{ position: 'fixed', top: 0, left: 0, zIndex: 999, pointerEvents: 'none' }} />}
 
       {/* Header */}
       <div className="px-4 py-3" style={{ backgroundColor: theme.colors.primary + '18' }}>
@@ -967,7 +916,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
 const buildGameQueue = (gamesConfig) => {
   if (!gamesConfig) return [];
   return Object.entries(gamesConfig)
-    .filter(([, cfg]) => cfg?.enabled)
+    .filter(([id, cfg]) => cfg?.enabled && ['balloon_pop','lucky_gift','gift_hunt','catch_cake','cake_decoration','memory_match','birthday_quiz'].includes(id))
     .sort(([, a], [, b]) => (a.order ?? 99) - (b.order ?? 99))
     .map(([id, cfg]) => ({ id, settings: cfg.settings || {}, difficulty: cfg.difficulty || 'medium' }));
 };
@@ -987,7 +936,7 @@ const GameFlowEngine = ({ gamesConfig, theme, onAllComplete, saveResponse }) => 
     const next = currentIdx + 1;
     if (next >= queue.length) {
       setAllDone(true);
-      setTimeout(onAllComplete, 800);
+      onAllComplete();
     } else {
       setCurrentIdx(next);
     }
@@ -1050,6 +999,7 @@ const GameFlowEngine = ({ gamesConfig, theme, onAllComplete, saveResponse }) => 
 };
 
 const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
+  const schedule = useGameTimeouts();
   const [wish, setWish] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
@@ -1061,8 +1011,8 @@ const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
     catch { toast.error('Could not save your wish. Please try again.'); return; }
     finally { setSaving(false); }
     setSubmitted(true);
-    confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff'] });
-    setTimeout(() => onWishMade(wish.trim()), 1200);
+    confetti({ disableForReducedMotion:true, particleCount: 20, spread: 80, origin: { y: 0.6 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff'] });
+    schedule(() => onWishMade(wish.trim()), 280);
   };
 
   return (
@@ -1142,21 +1092,25 @@ const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
 
 // ─── GiftReveal ───────────────────────────────────────────────────────────────
 const GiftReveal = ({ theme, onComplete, styleId }) => {
+  const reduced = useReducedMotion();
+  const complete = useRef(onComplete);
+  complete.current = onComplete;
   const [stage, setStage] = useState('idle'); // idle | shaking | opening | done
 
   useEffect(() => {
-    const t1 = setTimeout(() => setStage('shaking'), 300);
-    const t2 = setTimeout(() => setStage('opening'), 1800);
+    if (reduced) { complete.current(); return; }
+    const t1 = setTimeout(() => setStage('shaking'), 60);
+    const t2 = setTimeout(() => setStage('opening'), 300);
     const t3 = setTimeout(() => {
-      confetti({ particleCount: 250, spread: 180, origin: { y: 0.5 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff', '#FFD700'] });
+      confetti({ disableForReducedMotion:true, particleCount: 24, spread: 180, origin: { y: 0.5 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff', '#FFD700'] });
       setStage('done');
-    }, 2800);
-    const t4 = setTimeout(onComplete, 4200);
+    }, 550);
+    const t4 = setTimeout(() => complete.current(), 850);
     return () => [t1, t2, t3, t4].forEach(clearTimeout);
-  }, [onComplete, theme.colors.primary, theme.colors.secondary]);
+  }, [reduced, theme.colors.primary, theme.colors.secondary]);
 
   if (styleId) return <div className="album-intro album-curtain fixed inset-0 z-50 grid place-content-center text-center">
-    <motion.img src={art(styleId,'keepsake.webp')} alt="" initial={{y:30,rotate:-9}} animate={{y:0,rotate:2}} transition={{duration:.9}}/>
+    <motion.img src={art(styleId,'keepsake.webp')} alt="" initial={{y:30,rotate:-9}} animate={{y:0,rotate:2}} transition={{duration:.42}}/>
     <h2>{memoryThemes[styleId].name}</h2>
   </div>;
 
@@ -1194,7 +1148,7 @@ const GiftReveal = ({ theme, onComplete, styleId }) => {
           stage === 'opening' ? { scale: [1, 1.15, 0.95, 1.3], y: [0, -20, 0, -10] } :
           stage === 'done' ? { scale: 1.4, opacity: [1, 0] } : {}
         }
-        transition={{ duration: stage === 'shaking' ? 1.2 : 0.6 }}
+        transition={{ duration: stage === 'shaking' ? .24 : .25 }}
       >
         <svg width="120" height="130" viewBox="0 0 120 130" aria-label="Gift box">
           {/* Box */}
@@ -1230,64 +1184,16 @@ const GiftReveal = ({ theme, onComplete, styleId }) => {
 };
 
 // ─── WishRecall ───────────────────────────────────────────────────────────────
-const WishRecall = ({ wish, theme, textStyle, onComplete }) => {
-  const [showMessage, setShowMessage] = useState(false);
-  const [displayed, setDisplayed] = useState('');
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowMessage(true), 800);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    if (!showMessage || !wish) return;
-    let i = 0;
-    const t = setInterval(() => {
-      if (i <= wish.length) { setDisplayed(wish.slice(0, i)); i++; }
-      else { clearInterval(t); setTimeout(onComplete, 1500); }
-    }, 30);
-    return () => clearInterval(t);
-  }, [showMessage, wish, onComplete]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl p-8 text-center"
-      style={{ background: `linear-gradient(135deg, ${theme.colors.primary}15, ${theme.colors.secondary}10)`, border: `1.5px solid ${theme.colors.primary}40` }}
-    >
-      <motion.div
-        className="text-4xl mb-4"
-        animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.1, 1] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      >🌠</motion.div>
-      <p className="text-sm mb-4" style={{ color: theme.colors.text + '99' }}>You wished for...</p>
-      <AnimatePresence>
-        {showMessage && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="font-heading text-xl leading-relaxed"
-            style={{ color: theme.colors.primary, ...textStyle }}
-          >
-            "{displayed}<span className="animate-pulse" style={{ color: theme.colors.primary }}>|</span>"
-          </motion.p>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-};
+const WishRecall = ({ wish, theme, textStyle }) => (
+  <section className="rounded-2xl p-6 text-center" style={{ backgroundColor: theme.colors.primary + '12', color: theme.colors.text }}>
+    <p className="text-sm mb-3">You wished for…</p>
+    <p className="font-heading text-xl break-words" style={textStyle}>“{wish}”</p>
+  </section>
+);
 
 // ─── LoveLetter ───────────────────────────────────────────────────────────────
 const LoveLetter = ({ note, theme, msgStyle, headingStyle }) => {
-  const [displayed, setDisplayed] = useState('');
   const isDark = theme.colors.text === '#FFFFFF';
-  useEffect(() => {
-    if (!note) return;
-    let i = 0;
-    const t = setInterval(() => { if (i <= note.length) { setDisplayed(note.slice(0, i)); i++; } else clearInterval(t); }, 25);
-    return () => clearInterval(t);
-  }, [note]);
   if (!note) return null;
   const cardBg = isDark ? theme.colors.primary + '12' : '#fffdf0';
   const textColor = isDark ? theme.colors.text : '#3a2a1a';
@@ -1299,49 +1205,12 @@ const LoveLetter = ({ note, theme, msgStyle, headingStyle }) => {
         💝 A message for you...
       </p>
       <p className="leading-relaxed" style={{ ...baseStyle, ...msgStyle }}>
-        {displayed}<span className="animate-pulse" style={{ color: theme.colors.primary }}>|</span>
+        {note}
       </p>
     </div>
   );
 };
 
-// ─── HeartsCanvas ─────────────────────────────────────────────────────────────
-const HeartsCanvas = ({ color }) => {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const count = window.innerWidth < 768 ? 8 : 16;
-    const hearts = Array.from({ length: count }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      size: 8 + Math.random() * 10, speedY: 0.4 + Math.random() * 0.8,
-      opacity: 0.08 + Math.random() * 0.2,
-    }));
-    let raf;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      hearts.forEach(h => {
-        h.y -= h.speedY;
-        if (h.y < -30) { h.y = canvas.height + 30; h.x = Math.random() * canvas.width; }
-        ctx.save(); ctx.translate(h.x, h.y); ctx.scale(h.size / 30, h.size / 30);
-        ctx.beginPath(); ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(-15, -15, -25, 10, 0, 25);
-        ctx.bezierCurveTo(25, 10, 15, -15, 0, 0);
-        ctx.fillStyle = color + Math.floor(h.opacity * 255).toString(16).padStart(2, '0');
-        ctx.fill(); ctx.restore();
-      });
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(raf);
-  }, [color]);
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }} />;
-};
-
-// ─── MusicPlayer ──────────────────────────────────────────────────────────────
 // ─── FeedbackCard ─────────────────────────────────────────────────────────────
 const FeedbackCard = ({ eventId, theme }) => {
   const [stars, setStars] = useState(0);
@@ -1356,7 +1225,7 @@ const FeedbackCard = ({ eventId, theme }) => {
     try {
       await axios.post(`${API}/feedback`, { event_id: eventId, stars, message });
       setSubmitted(true);
-      confetti({ particleCount: 80, spread: 60, origin: { y: 0.8 }, colors: ['#D4AF37', '#FFD700'] });
+      confetti({ disableForReducedMotion:true, particleCount: 80, spread: 60, origin: { y: 0.8 }, colors: ['#D4AF37', '#FFD700'] });
     } catch { /* silent */ }
     finally { setSubmitting(false); }
   };
@@ -1397,24 +1266,6 @@ const FeedbackCard = ({ eventId, theme }) => {
   );
 };
 
-// ─── SpecialNote ──────────────────────────────────────────────────────────────
-const SpecialNote = ({ note, theme }) => {
-  const [displayed, setDisplayed] = useState('');
-  useEffect(() => {
-    if (!note) return;
-    let i = 0;
-    const t = setInterval(() => { if (i <= note.length) { setDisplayed(note.slice(0, i)); i++; } else clearInterval(t); }, 30);
-    return () => clearInterval(t);
-  }, [note]);
-  if (!note) return null;
-  return (
-    <div className="glass rounded-xl p-6" style={{ borderColor: theme.colors.primary + '30' }}>
-      <MessageSquare className="w-8 h-8 mb-4" style={{ color: theme.colors.primary }} />
-      <p className="text-white text-lg leading-relaxed">{displayed}<span className="animate-pulse">|</span></p>
-    </div>
-  );
-};
-
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
 export const CelebrationJourney = ({eventId,offline}) => {
   const [metadata,setMetadata]=useState(offline ? {locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
@@ -1423,7 +1274,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const audioRef = useRef(null);
   const videoRef = useRef(null);
   const visitId = useMemo(makeVisitId, [eventId]);
-  const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, grant.current ? {headers:{Authorization:"Bearer "+grant.current}} : undefined);
+  const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, {timeout:30000,headers:grant.current ? {Authorization:'Bearer '+grant.current} : {}});
   const navigate = useNavigate();
   const { token, user, isPremium, isVip } = useAuth();
   const [event, setEvent] = useState(null);
@@ -1453,10 +1304,6 @@ export const CelebrationJourney = ({eventId,offline}) => {
   // Renamed: giftsComplete → rewardsComplete to track gallery
   const [rewardsComplete, setRewardsComplete] = useState(false);
 
-  // Wish recall & completion
-  const [wishRecallComplete, setWishRecallComplete] = useState(false);
-  const [journeyComplete, setJourneyComplete] = useState(false);
-
   const [showEasterEgg, setShowEasterEgg] = useState(false);
   const [easterEggDismissed, setEasterEggDismissed] = useState(false);
   const [, setTapCount] = useState(0);
@@ -1478,19 +1325,12 @@ export const CelebrationJourney = ({eventId,offline}) => {
     if(event)loadFonts(['heading','name','message','caption','final'].map(slot=>resolveTypography(slot,event.typography,themeId).fontFamily));
   }, [event,themeId]);
 
-  // Auto-advance wish recall when no wish was made
-  useEffect(() => {
-    if (rewardsComplete && !birthdayWish && !wishRecallComplete) {
-      setWishRecallComplete(true);
-    }
-  }, [rewardsComplete, birthdayWish, wishRecallComplete]);
-
   // Easter egg auto-show after journey complete
   useEffect(() => {
     if (rewardsComplete && event?.easter_egg_message && !easterEggDismissed) {
       const t = setTimeout(() => {
         setShowEasterEgg(true);
-        confetti({ particleCount: 200, spread: 180, colors: ['#D4AF37', '#FFD700', '#FFF8DC'] });
+        confetti({ disableForReducedMotion:true, particleCount: 36, spread: 180, colors: ['#D4AF37', '#FFD700', '#FFF8DC'] });
       }, event?.special_note ? 4000 : 1000);
       return () => clearTimeout(t);
     }
@@ -1499,7 +1339,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
   useEffect(() => {
     if(offline)return;
     const controller=new AbortController();
-    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal})
+    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal,timeout:30000})
       .then(r=>setMetadata(r.data))
       .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e)){toast.error('Celebration unavailable');navigate('/');}})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -1522,12 +1362,18 @@ export const CelebrationJourney = ({eventId,offline}) => {
       tapTimeoutRef.current = setTimeout(() => setTapCount(0), 1000);
       if (n >= 3 && event?.easter_egg_message) {
         setShowEasterEgg(true);
-        confetti({ particleCount: 200, spread: 180, colors: ['#D4AF37', '#FFD700', '#FFF8DC'] });
+        confetti({ disableForReducedMotion:true, particleCount: 36, spread: 180, colors: ['#D4AF37', '#FFD700', '#FFF8DC'] });
         return 0;
       }
       return n;
     });
   }, [event]);
+
+  useEffect(() => {
+    if (metadata && !alreadyBlown) preloadCakeStage().catch(() => {
+      // The stage retries the model on mount and handles module errors in its boundary.
+    });
+  }, [metadata, alreadyBlown]);
 
   const getGreeting = () => {
     if (!event) return '';
@@ -1567,7 +1413,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
       )}
 
       {/* Auth bar */}
-      {!offline && <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
+      {!offline && phase!=='cake' && <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
         {token && (isPremium || isVip) && (
           <div className="flex gap-1">
             {isPremium && <PremiumBadge />}
@@ -1599,7 +1445,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
       {/* Scroll phase — the full journey */}
       {phase === 'scroll' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen journey-ground" style={{ backgroundColor: theme.colors.background }}>
-          {!memoryStyle && <HeartsCanvas color={theme.colors.primary} />}
+
 
           <div className="journey-column max-w-2xl mx-auto px-4 pb-24 pt-12 space-y-12 relative z-10">
 
@@ -1670,13 +1516,13 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* ── NEW: Wish Recall (before Secret Message) ── */}
             <AnimatePresence>
-              {rewardsComplete && birthdayWish && !wishRecallComplete && (
+              {rewardsComplete && birthdayWish && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
                   <WishRecall
                     wish={birthdayWish}
                     theme={theme}
                     textStyle={ts('message')}
-                    onComplete={() => setWishRecallComplete(true)}
+
                   />
                 </motion.div>
               )}
@@ -1686,7 +1532,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* Love Letter / Secret Message */}
             <AnimatePresence>
-              {(wishRecallComplete || (rewardsComplete && !birthdayWish)) && event?.special_note && (
+              {rewardsComplete && event?.special_note && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
                   {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
                 </motion.div>
@@ -1704,8 +1550,8 @@ export const CelebrationJourney = ({eventId,offline}) => {
                 <motion.div
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: event?.video_url ? 2 : 0.5 }}
-                  onAnimationComplete={() => setTimeout(() => setJourneyComplete(true), 5000)}
+                  transition={{ duration: .24 }}
+
                 >
                   <EntranceEnding palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
                 </motion.div>
@@ -1714,7 +1560,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* End Screen — Try Yours */}
             <AnimatePresence>
-              {journeyComplete && (
+              {giftsComplete && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
                   className="text-center py-10">
                   {event.download_policy?.recipients && !offline && <CelebrationDownload event={event} token={grant.current} wish={birthdayWish}/>}
@@ -1726,8 +1572,8 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
             {/* Feedback */}
             <AnimatePresence>
-              {journeyComplete && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 }}>
+              {giftsComplete && (
+                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
                   {!offline && <FeedbackCard eventId={eventId} theme={theme} />}
                 </motion.div>
               )}

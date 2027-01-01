@@ -1,3 +1,5 @@
+import {useVoiceDraft} from '@/lib/useVoiceDraft';
+import {photoQueue, thumbnail} from '@/lib/photoQueue';
 import MemoryScene from '@/components/MemoryScene';
 import {resolveCelebration} from '@/lib/celebrationStyle';
 import CelebrationStudio from '@/components/cake/CelebrationStudio';
@@ -8,7 +10,7 @@ import {
   ChevronLeft, ChevronRight, User, Calendar, Image, Video,
   MessageSquare, Mic, Music, Palette, Check, Loader2, Upload,
   X, Sparkles, Copy, ExternalLink, Heart, Wand2,
-  Play, Pause, Gamepad2, GripVertical, ToggleLeft, ToggleRight, Lock,
+  Play, Pause, Gamepad2, ToggleLeft, ToggleRight, Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -549,7 +551,7 @@ const occasionTypes = [
 // ─── CreateEvent ──────────────────────────────────────────────────────────────
 const CreateEvent = () => {
   const navigate = useNavigate();
-  const { token, user, isPremium, isVip, updateUser } = useAuth();
+  const { token, isPremium, updateUser } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [publication,setPublication]=useState(null);
   const [refreshDate,setRefreshDate]=useState(0);
@@ -581,6 +583,7 @@ const CreateEvent = () => {
 
   const photoInputRef = useRef(null);
   const videoInputRef = useRef(null);
+  const voice = useVoiceDraft();
   const voiceInputRef = useRef(null);
   const songInputRef = useRef(null);
 
@@ -614,7 +617,7 @@ const CreateEvent = () => {
   };
 
   const generateAIContent = async (outputType = aiOutputType) => {
-    if (!formData.person_name) { toast.error("Enter the person's name first"); return; }
+    if (!formData.person_name.trim()) { toast.error("Enter the person's name first"); return; }
     setIsGeneratingAI(true);
     try {
       const res = await axios.post(`${API}/ai/generate-message`, {
@@ -627,7 +630,7 @@ const CreateEvent = () => {
         tone: aiTone,
       }, { headers: { Authorization: `Bearer ${token}` } });
       if (outputType === 'flip_cards') {
-        const lines = res.data.message.split('\n').map(line => line.replace(/^\s*\d+[.\)\-]\s*/, '').trim()).filter(Boolean).slice(0, 6);
+        const lines = res.data.message.split('\n').map(line => line.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean).slice(0, 6);
         if (!lines.length) throw new Error('AI did not return any card messages');
         while (lines.length < 6) lines.push('');
         setFormData(prev => ({ ...prev, scratch_cards: prev.scratch_cards.map((card, index) => ({ ...card, back: lines[index] })) }));
@@ -652,6 +655,7 @@ const CreateEvent = () => {
   const uploadFile = useCallback(async (file, folder, includeDimensions = false) => {
     if (!ALLOWED_FOLDERS.includes(folder)) throw new Error('Invalid upload folder');
     const { data: sig } = await axios.get(`${API}/upload/signature`, {
+      timeout: 30000,
       params: { folder,scope },
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -665,63 +669,71 @@ const CreateEvent = () => {
     const { data } = await axios.post(
       `https://api.cloudinary.com/v1_1/${sig.cloud_name}/${resourceType}/upload`,
       fd,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
+      { timeout: 300000 }
     );
     return includeDimensions ? {url:data.secure_url, width:data.width, height:data.height} : data.secure_url;
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const photoBatch = useRef(false);
+  const previews = useRef(new Set());
+  const [queue] = useState(() => photoQueue(API, token, scope, (url, patch) => {
+    setFormData(prev => ({ ...prev, photos: prev.photos.map(p => p.url === url ? {...p, ...patch} : p) }));
+  }));
+  useEffect(() => {
+    const urls = previews.current;
+    return () => { queue.dispose(); urls.forEach(url => URL.revokeObjectURL(url)); };
+  }, [queue]);
+  useEffect(() => {
+    for (const url of previews.current) {
+      if (!formData.photos.some(p => p.url === url)) {
+        URL.revokeObjectURL(url);
+        previews.current.delete(url);
+      }
+    }
+  }, [formData.photos]);
+  const pending = formData.photos.filter(p => p.pending);
+  const uploading = pending.some(p => p.pending !== 'Failed');
+  const mediaBusy = Boolean(voice.state || voice.file) || pending.length > 0 || Object.values(uploadProgress).includes('uploading');
+  useEffect(() => {
+    if (createdEventId || (!mediaBusy && !formData.person_name && !formData.photos.length)) return;
+    const warn = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [createdEventId, mediaBusy, formData.person_name, formData.photos.length]);
   const photoLimit = isPremium ? PREMIUM_PHOTO_LIMIT : FREE_PHOTO_LIMIT;
   const canChooseTheme = id => isPremium || id === 'diary' || id === 'polaroid';
   const handlePhotoUpload = async e => {
     const files = Array.from(e.target.files);
     e.target.value = '';
-    if (!files.length || photoBatch.current) return;
+    if (!files.length) return;
     const remaining = photoLimit - formData.photos.length;
     if (files.length > remaining) {
       toast.error(`Choose up to ${remaining} more photos. This selection has ${files.length}.`);
       return;
     }
-    photoBatch.current = true;
-    setUploadProgress(prev => ({ ...prev, photos: { completed: 0, total: files.length } }));
-    const failed = [];
-    let completed = 0;
-    try {
-      // Overlap a few independent files to shorten large batches while keeping
-      // mobile memory, uplink bandwidth, and the backend's worker pools bounded.
-      let nextIndex = 0;
-      const uploadNext = async () => {
-        while (nextIndex < files.length) {
-          const file = files[nextIndex++];
-          try {
-            const original = await uploadFile(file, 'photos', true);
-            const data = new FormData();
-            data.append('file', file);
-            let metadata = {};
-            try {
-              const response = await axios.post(`${API}/photos/sticker?scope=${scope}`, data, { headers: { Authorization: `Bearer ${token}` } });
-              metadata = response.data;
-            } catch { /* The uploaded original remains available as a framed photograph. */ }
-            setFormData(prev => ({ ...prev, photos: [...prev.photos, { ...original, ...metadata, caption: '' }] }));
-          } catch { failed.push(file.name); }
-          finally {
-            completed += 1;
-            setUploadProgress(prev => ({ ...prev, photos: { completed, total: files.length } }));
-          }
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(3, files.length) }, uploadNext));
-      if (failed.length) toast.error('Could not upload: ' + failed.join(', '));
-      if (failed.length < files.length) toast.success(`${files.length - failed.length} photo(s) uploaded!`);
-    } finally {
-      photoBatch.current = false;
-      setUploadProgress(prev => ({ ...prev, photos: null }));
+    if (files.some(file => !file.type.startsWith('image/') || !file.size || file.size > 10 * 1024 * 1024)) {
+      toast.error('Choose image files up to 10 MB each.');
+      return;
     }
+    const slots = files.map(file => ({ url: URL.createObjectURL(file), caption: '', pending: 'Queued' }));
+    setFormData(prev => ({ ...prev, photos: [...prev.photos, ...slots] }));
+    slots.forEach(({url}, i) => {
+      previews.current.add(url);
+      queue.add(url, files[i]);
+    });
   };
+
+  const movePhoto = (index, offset) => setFormData(prev => {
+    const photos = [...prev.photos];
+    const [photo] = photos.splice(index, 1);
+    photos.splice(index + offset, 0, photo);
+    return {...prev, photos};
+  });
 
   const handleVideoUpload = async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
+    e.target.value = '';
+    if (!file || !isPremium) return;
+    if (!file.type.startsWith('video/') || file.size > 100*1024*1024) return toast.error('Choose video up to 100 MB.');
     setUploadProgress(prev => ({ ...prev, video: 'uploading' }));
     try {
       const url = await uploadFile(file, 'videos');
@@ -731,13 +743,14 @@ const CreateEvent = () => {
     finally { setUploadProgress(prev => ({ ...prev, video: null })); }
   };
 
-  const handleVoiceUpload = async (e) => {
-    const file = e.target.files[0];
+  const handleVoiceUpload = async () => {
+    const file = voice.file;
     if (!file) return;
     setUploadProgress(prev => ({ ...prev, voice: 'uploading' }));
     try {
       const url = await uploadFile(file, 'voice');
       setFormData(prev => ({ ...prev, voice_message_url: url }));
+      voice.discard();
       toast.success('Voice message uploaded!');
     } catch { toast.error('Failed to upload voice message'); }
     finally { setUploadProgress(prev => ({ ...prev, voice: null })); }
@@ -745,7 +758,9 @@ const CreateEvent = () => {
 
   const handleSongUpload = async (e) => {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('audio/') || file.size > 50*1024*1024) return toast.error('Choose audio up to 50 MB.');
     setUploadProgress(prev => ({ ...prev, song: 'uploading' }));
     try {
       const url = await uploadFile(file, 'songs');
@@ -759,11 +774,11 @@ const CreateEvent = () => {
 
   const handleSubmit = async () => {
     if(!publication){toast.error("Check the expiration date before publishing.");return;}
-    if (photoBatch.current) { toast.info('Wait for your photos to finish uploading.'); return; }
+    if (mediaBusy || isSubmitting) { toast.info('Finish or remove pending uploads first.'); return; }
     if (formData.photos.length > photoLimit || !canChooseTheme(formData.memory_theme)) {
       toast.error('Check the photo count and memory theme for your plan.'); return;
     }
-    if (!formData.person_name) { toast.error("Please enter the person's name"); setCurrentStep(1); return; }
+    if (!formData.person_name.trim()) { toast.error("Please enter the person's name"); setCurrentStep(1); return; }
     const cards = formData.scratch_cards.map((c, i) => ({ front: c.front.trim() || 'Memory ' + (i+1), back: c.back.trim() }));
     if (formData.scratch_cards.some(c => c.front.trim() && !c.back.trim())) {
       toast.error('Add a back message to each named scratch card.'); setCurrentStep(6); return;
@@ -772,7 +787,7 @@ const CreateEvent = () => {
     setIsSubmitting(true);
     try {
       const eventData = {
-        ...formData,upload_scope:scope,publication_quote:publication?.quote,
+        ...formData,person_name:formData.person_name.trim(),upload_scope:scope,publication_quote:publication?.quote,
         event_date: formData.event_date.toISOString(),
         lock_pin: formData.lock_pin || null,
         lock_hint: formData.lock_hint || null,
@@ -817,7 +832,7 @@ const CreateEvent = () => {
             </div>
             <div>
               <Label className="text-white mb-3 block">Occasion Type</Label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {occasionTypes.map((type) => (
                   <button
                     key={type.id}
@@ -862,7 +877,7 @@ const CreateEvent = () => {
           <div className="space-y-6">
             <div>
               <Label className="text-white mb-3 block">Event Date</Label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {[
                   { label: 'Day', value: String(selDay), items: days.map(d => ({ v: String(d), l: d })), onChange: v => updateDate(selYear, selMonth, Number(v)) },
                   { label: 'Month', value: String(selMonth), items: months.map((m, i) => ({ v: String(i), l: m })), onChange: v => updateDate(selYear, Number(v), selDay) },
@@ -899,34 +914,40 @@ const CreateEvent = () => {
                 <Label className="text-white">Upload Photos</Label>
                 <span className={`text-sm font-medium ${formData.photos.length >= photoLimit ? 'text-red-400' : 'text-[#94A3B8]'}`}>{formData.photos.length}/{photoLimit}</span>
               </div>
-              <div
-                onClick={() => !photoBatch.current && formData.photos.length < photoLimit && photoInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${formData.photos.length >= photoLimit ? 'border-red-500/30 cursor-not-allowed opacity-50' : 'border-white/20 cursor-pointer hover:border-[#D4AF37]/50'}`}
+              <button type="button" disabled={formData.photos.length >= photoLimit}
+                onClick={() => formData.photos.length < photoLimit && photoInputRef.current?.click()}
+                className={`w-full border-2 border-dashed rounded-xl p-5 text-center transition-colors ${formData.photos.length >= photoLimit ? 'border-red-500/30 cursor-not-allowed opacity-50' : 'border-white/20 cursor-pointer hover:border-[#D4AF37]/50'}`}
               >
-                {uploadProgress.photos ? (
+                {uploading ? (
                   <div aria-live="polite" className="text-center">
                     <Loader2 className="w-10 h-10 text-[#D4AF37] mx-auto mb-2 animate-spin" />
                     <p className="text-white">Uploading photos</p>
-                    <p className="text-[#94A3B8] text-sm">{uploadProgress.photos.completed} of {uploadProgress.photos.total} complete</p>
+                    <p className="text-[#94A3B8] text-sm">{formData.photos.length - pending.length} of {formData.photos.length} complete</p>
                   </div>
                 ) : (
                   <>
                     <Upload className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" />
-                    <p className="text-white mb-1">{formData.photos.length >= photoLimit ? 'Maximum photos reached' : 'Click to upload photos'}</p>
+                    <p className="text-white mb-1">{formData.photos.length >= photoLimit ? 'Maximum photos reached' : 'Choose photos'}</p>
                     <p className="text-[#94A3B8] text-sm">PNG, JPG up to 10MB each · Max {photoLimit} photos</p>
                   </>
                 )}
-              </div>
+              </button>
               <input ref={photoInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" data-testid="photo-upload-input" />
             </div>
             {formData.photos.length > 0 && (
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {formData.photos.map((photo, index) => (
-                  <div key={index} className="min-w-0">
-                    <div className="relative aspect-square bg-white/5"><img src={photo.keep_original ? photo.url : photo.sticker_url || photo.url} alt={'Photo ' + (index+1)} className="w-full h-full object-contain" />
-                    <button aria-label={'Remove photo '+(index+1)} onClick={() => removePhoto(index)} className="absolute top-2 right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                  <div key={photo.url} className="min-w-0">
+                    <div className="relative aspect-square bg-white/5"><img loading="lazy" decoding="async" src={thumbnail(photo.keep_original ? photo.url : photo.sticker_url || photo.url)} alt={'Photo ' + (index+1)} className="w-full h-full object-contain" />
+                    <button aria-label={'Remove photo '+(index+1)} onClick={() => {queue.cancel(photo.url);removePhoto(index);}} className="absolute top-0 right-0 w-11 h-11 bg-black/60 grid place-items-center rounded-full flex items-center justify-center">
                       <X className="w-4 h-4 text-white" />
                     </button></div>
+                    {photo.pending === 'Failed' ? <button className="min-h-11 text-rose-200" onClick={()=>queue.retry(photo.url)}>Retry photo {index+1}</button> :
+                      photo.pending && <small>{photo.pending}</small>}
+                    <div className="flex justify-between">
+                      <button className="w-11 h-11 disabled:opacity-30" aria-label={'Move photo '+(index+1)+' earlier'} disabled={!index} onClick={()=>movePhoto(index,-1)}>←</button>
+                      <button className="w-11 h-11 disabled:opacity-30" aria-label={'Move photo '+(index+1)+' later'} disabled={index===formData.photos.length-1} onClick={()=>movePhoto(index,1)}>→</button>
+                    </div>
                     {photo.sticker_url && <label className="flex gap-1 items-center text-xs text-white mt-1">
                       <input type="checkbox" checked={!!photo.keep_original} onChange={e=>{
                         const keep_original=e.target.checked;
@@ -951,7 +972,7 @@ const CreateEvent = () => {
                 <p className="text-[#D4AF37] text-sm">Upgrade to Premium to unlock videos.</p>
               </div>
             ) : (
-              <div onClick={() => videoInputRef.current?.click()} className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
+              <button type="button" disabled={!!uploadProgress.video} onClick={() => videoInputRef.current?.click()} className="w-full border-2 border-dashed border-white/20 rounded-xl p-8 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
                 {uploadProgress.video === 'uploading' ? (
                   <Loader2 className="w-12 h-12 text-[#D4AF37] mx-auto animate-spin" />
                 ) : formData.video_url ? (
@@ -959,7 +980,7 @@ const CreateEvent = () => {
                 ) : (
                   <><Video className="w-12 h-12 text-[#94A3B8] mx-auto mb-3" /><p className="text-white mb-1">Click to upload video</p><p className="text-[#94A3B8] text-sm">MP4, MOV up to 100MB</p></>
                 )}
-              </div>
+              </button>
             )}
             <input ref={videoInputRef} type="file" accept="video/*" onChange={handleVideoUpload} className="hidden" data-testid="video-upload-input" />
           </div>
@@ -969,6 +990,29 @@ const CreateEvent = () => {
         return (
           <div className="space-y-6">
             <div>
+              <fieldset className="mb-6 space-y-3" disabled={uploadProgress.voice==='uploading'}>
+                <legend className="font-medium">Voice letter</legend>
+                <p className="text-sm text-slate-300">Record up to three minutes or choose audio. Listen before attaching it.</p>
+                <input ref={voiceInputRef} type="file" accept="audio/*" hidden onChange={e=>{
+                  const file=e.target.files[0];
+                  e.target.value='';
+                  if(!file)return;
+                  if(!file.type.startsWith('audio/')||file.size>50*1024*1024)return toast.error('Choose audio up to 50 MB.');
+                  voice.setFile(file);
+                }}/>
+                {voice.state && <p role="status">{voice.state}</p>}
+                {(voice.preview || formData.voice_message_url) && <audio aria-label="Voice letter preview" className="w-full" controls preload="metadata" src={voice.preview || formData.voice_message_url}/>}
+                <div className="flex flex-wrap gap-2">
+                  {!voice.state && !voice.file && <>
+                    {window.MediaRecorder && navigator.mediaDevices?.getUserMedia && <Button className="min-h-11" onClick={voice.start}><Mic size={16}/> Record</Button>}
+                    <Button className="min-h-11" onClick={()=>voiceInputRef.current.click()}>Choose audio</Button>
+                    {formData.voice_message_url && <button onClick={()=>setFormData(p=>({...p,voice_message_url:''}))}>Remove voice letter</button>}
+                  </>}
+                  {voice.state==='Recording' && <Button onClick={voice.stop}>Stop recording</Button>}
+                  {voice.file && <Button className="btn-gold" onClick={handleVoiceUpload}>{uploadProgress.voice?'Uploading…':'Attach voice letter'}</Button>}
+                  {(voice.state || voice.file) && <button className="min-h-11" onClick={voice.discard}>Discard</button>}
+                </div>
+              </fieldset>
               <Label className="text-white mb-3 block">Special Note</Label>
               <div className="rounded-xl border border-[#D4AF37]/20 bg-[#D4AF37]/5 p-3 mb-3 space-y-3">
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -1104,7 +1148,7 @@ const CreateEvent = () => {
           <div className="space-y-6">
             <div>
               <Label className="text-white mb-3 block">Upload Song</Label>
-              <div onClick={() => songInputRef.current?.click()} className="border-2 border-dashed border-white/20 rounded-xl p-6 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
+              <button type="button" disabled={!!uploadProgress.song} onClick={() => songInputRef.current?.click()} className="w-full border-2 border-dashed border-white/20 rounded-xl p-6 text-center cursor-pointer hover:border-[#D4AF37]/50 transition-colors">
                 {uploadProgress.song === 'uploading' ? (
                   <Loader2 className="w-10 h-10 text-[#D4AF37] mx-auto animate-spin" />
                 ) : formData.song_url ? (
@@ -1115,7 +1159,7 @@ const CreateEvent = () => {
                 ) : (
                   <><Music className="w-10 h-10 text-[#94A3B8] mx-auto mb-2" /><p className="text-white text-sm mb-1">Tap to upload a song</p><p className="text-[#94A3B8] text-xs">MP3, WAV up to 50MB</p></>
                 )}
-              </div>
+              </button>
               <input ref={songInputRef} type="file" accept="audio/*" onChange={handleSongUpload} className="hidden" data-testid="song-upload-input" />
             </div>
             {formData.song_url && (
@@ -1170,7 +1214,10 @@ const CreateEvent = () => {
   };
 
   const celebrationUrl = createdEventId ? `${APP_URL}/celebrate/${createdEventId}` : '';
-  const copyLink = () => { navigator.clipboard.writeText(celebrationUrl); toast.success('Link copied!'); };
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(celebrationUrl); toast.success('Link copied!'); }
+    catch { window.prompt('Copy the celebration link', celebrationUrl); }
+  };
 
   if (maintenanceMode) return (
     <div className="min-h-screen bg-[#0A0F1F] flex items-center justify-center px-4">
@@ -1185,7 +1232,7 @@ const CreateEvent = () => {
 
   if (createdEventId) return (
     <div className="min-h-screen bg-[#0A0F1F] flex items-center justify-center px-4">
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="glass rounded-2xl p-8 max-w-sm w-full text-center">
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="glass rounded-2xl p-4 sm:p-8 max-w-sm w-full text-center">
         <Sparkles className="w-12 h-12 text-[#D4AF37] mx-auto mb-4" />
         <h2 className="font-heading text-2xl text-white mb-2">Celebration Ready! 🎉</h2>
         <p className="text-[#94A3B8] mb-6 text-sm">Share this QR code or link</p>
@@ -1215,10 +1262,14 @@ const CreateEvent = () => {
           </div>
         </div>
 
-        {/* Progress Steps */}
+        <p className="mb-3 text-sm text-slate-300" aria-live="polite">Step {currentStep} of {steps.length} · {steps[currentStep-1].title}</p>
+        {currentStep!==5 && (voice.state || voice.file) && <button className="block min-h-11 text-amber-200" onClick={()=>setCurrentStep(5)}>Return to voice letter · {voice.state || 'Review draft'}</button>}
+        {pending.length>0 && <button className="mb-3 min-h-11 text-amber-200" onClick={()=>setCurrentStep(3)}>{pending.length} photos pending · {uploading?'View uploads':'Retry or remove failed photos'}</button>}
         <div className="flex justify-between mb-8 overflow-x-auto pb-2">
           {steps.map((step) => (
             <button
+              aria-label={step.title} aria-current={step.id===currentStep?'step':undefined}
+              ref={node=>{if(node && step.id===currentStep)node.parentElement.scrollLeft=node.offsetLeft-node.parentElement.offsetLeft-node.parentElement.clientWidth/2+26;}}
               key={step.id}
               onClick={() => setCurrentStep(step.id)}
               className={`flex flex-col items-center min-w-[52px] ${step.id === currentStep ? 'text-[#D4AF37]' : step.id < currentStep ? 'text-green-500' : 'text-[#94A3B8]'}`}
@@ -1233,7 +1284,7 @@ const CreateEvent = () => {
 
         <div className="glass rounded-2xl p-6 mb-6">
           <AnimatePresence mode="wait">
-            <motion.div key={currentStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+            <motion.div key={currentStep} initial={{ opacity: .75, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .16 }}>
               <h2 className="font-heading text-2xl text-white mb-6">{steps[currentStep - 1].title}</h2>
               {renderStepContent()}
             </motion.div>
@@ -1241,12 +1292,12 @@ const CreateEvent = () => {
         </div>
 
         {isLastStep && <p className="mb-4 text-sm" role="status">{publication ? 'Online storage ends '+new Date(publication.expires_at).toLocaleString()+'. Download before this date to keep a permanent copy.' : <button onClick={()=>setRefreshDate(n=>n+1)}>Check expiration date</button>}</p>}
-        <div className="flex justify-between">
+        <div className="wizard-actions flex justify-between">
           <Button onClick={prevStep} disabled={currentStep === 1} variant="outline" className="border-white/10 text-white hover:bg-white/5 disabled:opacity-50" data-testid="prev-step-btn">
             <ChevronLeft className="w-5 h-5 mr-2" /> Previous
           </Button>
           {isLastStep ? (
-            <Button onClick={handleSubmit} disabled={isSubmitting || !!uploadProgress.photos || !publication} className="btn-gold px-8" data-testid="create-event-btn">
+            <Button onClick={handleSubmit} disabled={isSubmitting || mediaBusy || !publication} className="btn-gold px-8" data-testid="create-event-btn">
               {isSubmitting ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Creating...</> : <>Create Celebration <Sparkles className="w-5 h-5 ml-2" /></>}
             </Button>
           ) : (
