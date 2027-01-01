@@ -76,7 +76,7 @@
 .scrapbook .stack-sticker{width:5%;left:0;bottom:0}.journal-desk:after{width:6%;height:18%}.journal-print:before,.mounted-print:before{top:-12px;height:13px}
 .parcel-table>div,.opened-letter,.print-stack{min-width:0;width:100%}.opened-letter{padding-top:34px}
 @media(prefers-reduced-motion:reduce){.scrapbook *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
-.album-tools button,.album-link{color:var(--button)}.album-heading h3,.album-video h3{color:var(--ink)}
+.album-tools button,.album-link{color:var(--ink)}.album-heading h3,.album-video h3{color:var(--ink)}
 .scrap-note .note-sheet{background-color:var(--base);color:var(--type);background-blend-mode:soft-light}.scrap-note .note-sheet h3{color:var(--ink)}
 
 .album-zone{min-width:0}.scrapbook .sticker-caption{flex:none;min-width:0;max-height:3.5em;overflow:auto;line-height:1.12}

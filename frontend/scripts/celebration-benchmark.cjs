@@ -33,7 +33,7 @@ const shot=name=>p.screenshot({path:out+'/'+name+'.jpg',quality:78})
 await p.goto(origin);await sleep(1300);await shot('landing');console.log(await p.evaluate(()=>[performance.timing.loadEventEnd-performance.timing.navigationStart,window.lcp,performance.memory.usedJSHeapSize]))
 for(const w of [320,360,375,390,412,430,768,1024,1440,1920]){await p.setViewportSize({width:w,height:844});if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log('overflow',w)}
 await p.setViewportSize({width:390,height:844})
-await p.goto(origin+'/celebrate/demo');await p.locator('.object-hit').click();await p.locator('.cake-set').waitFor();await shot('loading')
+await p.goto(origin+'/celebrate/demo');await p.locator('.object-hit').click();await p.getByRole('button',{name:'Make a wish'}).click();await p.locator('.cake-set').waitFor();await shot('loading')
 await p.getByText('Blow out candles',{exact:true}).waitFor();await sleep(700);await shot('cake')
 console.log(await p.evaluate(()=>[framesQA.length,framesQA.filter(x=>x[1]).length,framesQA.find(x=>x[2])?.[0]-framesQA[0][0],framesQA.at(-1)[0]-framesQA[0][0]]))
 await p.getByText('Blow out candles',{exact:true}).click();await p.getByText('Cut the cake',{exact:true}).click();await p.getByText('Continue celebration',{exact:true}).click()

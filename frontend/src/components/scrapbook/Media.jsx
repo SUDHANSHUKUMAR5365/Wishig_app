@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Pause, Volume2, VolumeX, Download } from 'lucide-react';
 import { albumVars } from './materials';
 
@@ -31,8 +31,8 @@ export function Soundtrack({ src, audioRef, videoRef }) {
 export function VideoMemory({src,styleId,theme,audioRef,videoRef}) {
   const resume=useRef(false);
   const [failed,setFailed]=useState(false);
-  const restore=()=>{if(resume.current){resume.current=false;audioRef.current?.play().catch(()=>{});}};
-  useEffect(()=>()=>{resume.current=false;},[src]);
+  const restore=useCallback(()=>{if(resume.current){resume.current=false;audioRef.current?.play().catch(()=>{});}},[audioRef]);
+  useEffect(()=>restore,[src,restore]);
   return <section className="album-video" style={albumVars(styleId || 'cinematic',theme)}>
     <h3>Video memory</h3>
     <video ref={videoRef} controls playsInline preload="metadata" src={src}

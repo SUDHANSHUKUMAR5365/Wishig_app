@@ -1,3 +1,4 @@
+import hashlib
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Response, Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
@@ -353,6 +354,8 @@ class CakeSettings(BaseModel):
 
 
 class EventCreate(BaseModel):
+    pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: ColorOverrides = Field(default_factory=dict)
     cake: CakeSettings = Field(default_factory=CakeSettings)
     typography: TextSlots = Field(default_factory=dict)
@@ -383,6 +386,8 @@ class EventCreate(BaseModel):
     games_config: Optional[dict] = None
 
 class Event(BaseModel):
+    pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: ColorOverrides = Field(default_factory=dict)
     cake: CakeSettings = Field(default_factory=CakeSettings)
     typography: TextSlots = Field(default_factory=dict)
@@ -417,6 +422,8 @@ class Event(BaseModel):
     view_count: int = 0
 
 class EventUpdate(BaseModel):
+    pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: Optional[ColorOverrides] = None
     cake: Optional[CakeSettings] = None
     typography: Optional[TextSlots] = None
@@ -1492,11 +1499,8 @@ async def download_celebration(event_id:str, body:ExportOptions, request:Request
         except JWTError:
             raise HTTPException(403,"The creator has not granted this download.")
     authorize(event)
-    wishes=[]
-    if owner:
-        async for row in db.event_responses.find({"event_id":event_id},{"wish":1}):
-            if row.get("wish"):wishes.append(row["wish"])
-    elif body.wish:wishes.append(body.wish)
+    # Only the requesting guest's submitted text may travel with the copy.
+    wishes=[body.wish] if not owner and body.wish else []
     async with export_workers:
         try:
             path=await asyncio.to_thread(make_package,event,wishes,owner and body.confirm_media)
@@ -1507,13 +1511,19 @@ async def download_celebration(event_id:str, body:ExportOptions, request:Request
                     exc.stage,exc.asset_ref or "-",str(exc),exc.safe_traceback)
             else:
                 logger.warning("Offline export unavailable: stage=unknown error=%s",type(exc).__name__)
-            raise HTTPException(503,"An asset could not be packaged. Check the uploaded media and try again.")
+            if isinstance(exc,ExportFailure) and exc.stage.startswith(("release","offline","theme","font")):
+                raise HTTPException(503,"The offline player or theme is unavailable. Retry after the site finishes updating.")
+            raise HTTPException(503,"A photo, video or audio file could not be packaged. Check the original media and retry.")
     try:
         current=await storage.active(db,event_id)
         authorize(current)
         if current.get("updated_at")!=event.get("updated_at"):raise HTTPException(409,"Celebration changed. Download again.")
+        def digest():
+            with path.open("rb") as stream:
+                return hashlib.file_digest(stream,"sha256").hexdigest()
+        checksum=await asyncio.to_thread(digest)
         return FileResponse(path,filename="Celebration.zip",media_type="application/zip",
-            headers={"Cache-Control":"no-store"},background=BackgroundTask(path.unlink,missing_ok=True))
+            headers={"Cache-Control":"no-store","X-Archive-SHA256":checksum},background=BackgroundTask(path.unlink,missing_ok=True))
     except BaseException:
         path.unlink(missing_ok=True)
         raise
@@ -1780,6 +1790,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_origins=_cors_origins,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    expose_headers=["X-Archive-SHA256","Content-Disposition"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 

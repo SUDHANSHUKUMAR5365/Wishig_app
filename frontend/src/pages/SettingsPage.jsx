@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Settings } from 'lucide-react';
@@ -32,10 +32,10 @@ export default function SettingsPage() {
   };
 
   return <main className="min-h-screen px-4 py-12 text-white max-w-xl mx-auto">
-    <Link to={isAdmin ? '/admin' : '/dashboard'} className="inline-flex text-slate-400 items-center"><ChevronLeft size={18}/> Back</Link>
+    <Link to={isAdmin ? '/admin' : '/dashboard'} className="inline-flex min-h-11 text-slate-400 items-center"><ChevronLeft size={18}/> Back</Link>
     <h1 className="my-6 font-heading text-3xl flex items-center gap-3"><Settings className="text-yellow-500"/>Settings</h1>
     <div className={section}>
-      {[[isAdmin ? '/admin' : '/profile', isAdmin ? 'Manage celebrations' : 'Edit profile'], ...(!isAdmin ? [['/premium', 'Membership and payments']] : []), ['/support', 'Help and support tickets']].map(([url,label]) =>
+      {[[isAdmin ? '/admin' : '/profile', isAdmin ? 'Manage celebrations' : 'Edit profile'], ...(!isAdmin ? [['/premium', 'Membership and payments']] : []), ['/how-to-create', 'How to Create'], ['/support', 'Help and support tickets']].map(([url,label]) =>
         <Link className={row} key={url} to={url}>{label}<ChevronRight size={16}/></Link>)}
     </div>
     <section className="glass mb-5 overflow-hidden rounded-2xl border border-amber-200/15 bg-gradient-to-br from-amber-200/[0.08] via-white/[0.035] to-fuchsia-300/[0.06] p-5 shadow-xl shadow-black/10 sm:p-6">

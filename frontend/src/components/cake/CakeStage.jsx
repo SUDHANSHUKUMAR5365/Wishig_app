@@ -5,7 +5,20 @@ import {PerspectiveCamera} from '@react-three/drei/core/PerspectiveCamera';
 import {gsap} from 'gsap';
 import {loadPastry,preloadPastry,modelUrl,sculpture} from './sculpture';
 
-export {preloadPastry as preloadCakeModel};
+let available=false;
+function checkWebGL(){
+  if(available)return true;
+  try {
+    const context=document.createElement('canvas').getContext('webgl2');
+    if(!context)return false;
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+    available=true;
+    return true;
+  } catch {return false;}
+}
+export function preloadCakeModel(){
+  return checkWebGL()?preloadPastry():Promise.resolve();
+}
 
 function Candle({index,count,height,lit,phase,onTap,color,flameColor,still,smoke,glow}) {
   const fire=useRef(),wisp=useRef(),light=useRef();
@@ -94,7 +107,7 @@ function SetPiece({shapes,cake,colors,phase,lost,onTap,still,weak,onReady}){
   return <>
     <PerspectiveCamera ref={camera} makeDefault fov={portrait?42:35} near={.1} far={25} position={[.45,1.9,3.9]}/>
     <hemisphereLight args={[colors.ambientLighting,'#96756b',1.35]}/>
-    <directionalLight ref={keyLight} position={[-2.5,4,3]} color={colors.lighting} intensity={3.1} castShadow={!weak} shadow-mapSize={[1024,1024]} shadow-bias={-.001} shadow-normalBias={.012} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2} shadow-camera-bottom={-2} shadow-radius={3}/>
+    <directionalLight ref={keyLight} position={[-2.5,4,3]} color={colors.lighting} intensity={3.1} castShadow={!weak} shadow-mapSize={[768,768]} shadow-bias={-.001} shadow-normalBias={.012} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2} shadow-camera-bottom={-2} shadow-radius={3}/>
     <directionalLight position={[2,2,-2]} color={colors.ambientLighting} intensity={2.5}/>
     <group ref={sweep}><primitive object={model.root}/>
     {Array.from({length:cake.candles},(_,i)=><Candle key={i} index={i} count={cake.candles} height={model.top} glow={glow} phase={phase} lit={!lost.includes(i)} smoke={lost.includes(i)&&phase!=='final'&&phase!=='cut'} onTap={onTap} color={colors.candle} flameColor={colors.glow} still={still}/>)}</group>
@@ -116,17 +129,10 @@ export default function CakeStage({onFail,active=true,...props}){
   useEffect(()=>{const update=()=>setVisible(active&&!document.hidden);update();document.addEventListener('visibilitychange',update);return()=>document.removeEventListener('visibilitychange',update)},[active]);
 
   // Fiber configures the renderer asynchronously, outside React's error boundary.
-  const [supported]=useState(()=>{
-    try {
-      const context=document.createElement('canvas').getContext('webgl2');
-      if(!context)return false;
-      context.getExtension('WEBGL_lose_context')?.loseContext();
-      return true;
-    } catch {return false;}
-  });
+  const [supported]=useState(checkWebGL);
   useEffect(()=>{if(!supported)onFail();},[supported,onFail]);
   if(!supported)return null;
-  return <Canvas shadows={!weak} dpr={[1,weak?1:1.5]} frameloop={visible?'always':'never'} gl={{alpha:true,antialias:!weak,powerPreference:'low-power'}}
+  return <Canvas shadows={!weak} dpr={[1,weak?1:1.35]} frameloop={visible?'always':'never'} gl={{alpha:true,antialias:!weak,powerPreference:'low-power'}}
     onCreated={({gl})=>{gl.domElement.addEventListener('webglcontextlost',onFail,{once:true})}}>
     <AdaptiveResolution onSlow={()=>setWeak(true)}/>{shapes && <SetPiece shapes={shapes} weak={weak} {...props}/>}</Canvas>;
 }

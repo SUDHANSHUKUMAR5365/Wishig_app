@@ -1,3 +1,4 @@
+import {Cover,Lightbox} from './StoryBook';
 import {CaptionStyle} from './scrapbook/PhotoComposition';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download } from 'lucide-react';
@@ -11,17 +12,23 @@ const galleries = {diary:lazy(()=>import('./scrapbook/Diary')), cinematic:galler
   letters:gallery('Letters'), polaroid:gallery('PrintStack'), gift:gallery('Parcel'), movie:gallery('Premiere'),
   universe:gallery('Constellation'), museum:gallery('Museum')};
 
-export default function MemoryScene({styleId,theme,photos=[],name,captionStyle,onComplete}) {
+export default function MemoryScene({styleId,theme,photos=[],name,captionStyle,onComplete,cover=false,pacing,nameStyle}) {
+  const [opened,open]=useState(!cover),[view,show]=useState(false);
+  const root=useRef(null);
+  useEffect(()=>{if(cover && photos.length)root.current?.scrollIntoView({block:'center'});},[cover,opened,photos.length]);
   const [finished,finish]=useState(false);
   const scenes=useMemo(()=>composeAlbum(styleId,photos),[styleId,photos]);
   const complete=useRef(onComplete);
   complete.current=onComplete;
   useEffect(()=>{if(!photos.length)complete.current();},[photos.length]);
   if(!photos.length)return null;
+  if(!opened)return <div ref={root}><Cover id={styleId} name={name} nameStyle={nameStyle} theme={theme} onOpen={()=>open(true)}/></div>;
   const Gallery=galleries[styleId];
   const done=()=>{if(!finished){finish(true);complete.current();}};
-  return <section className={'scrapbook album-'+styleId} style={albumVars(styleId,theme)}>
+  return <section ref={root} className={'scrapbook album-'+styleId} style={albumVars(styleId,theme)}>
     <AlbumHeading id={styleId} name={name}/>
+    <button type="button" className="album-show" onClick={()=>show(true)}>View slideshow</button>
+    {view && <Lightbox photos={photos} pace={pacing} captionStyle={captionStyle} onClose={()=>show(false)}/>}
     <CaptionStyle.Provider value={captionStyle}><Suspense fallback={<p role="status">Opening album…</p>}><Gallery photos={scenes} name={name} finish={done} onComplete={done}/></Suspense></CaptionStyle.Provider>
     <div className="album-end">{finished && <span><Check size={15}/> Album complete</span>}
       <details><summary><Download size={14}/> Download photos</summary>

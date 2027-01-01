@@ -53,3 +53,20 @@ test('temporary interruptions retry and signed or local images keep their URL', 
   expect(thumbnail('blob:demo')).toBe('blob:demo');
   expect(thumbnail('https://res.cloudinary.com/demo/image/upload/v123/a.jpg')).toContain('w_360');
 });
+
+test('capable browsers bound large batches to four originals', async () => {
+  Object.defineProperty(navigator, 'hardwareConcurrency', { configurable:true, value:8 });
+  Object.defineProperty(navigator, 'deviceMemory', { configurable:true, value:8 });
+  const queue = photoQueue('/api', 'fixture', 'scope', jest.fn());
+  try {
+    axios.post.mockImplementation(()=>new Promise(()=>{}));
+    for(let i=0;i<6;i++)queue.add('slot'+i,new File(['x'], i+'.png'));
+    await tick();
+    expect(axios.post).toHaveBeenCalledTimes(4);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+  } finally {
+    queue.dispose();
+    delete navigator.hardwareConcurrency;
+    delete navigator.deviceMemory;
+  }
+});

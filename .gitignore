@@ -27,3 +27,5 @@ frontend/build/
 *.zip
 *.log
 **/test_credentials.md
+
+/output/phase34/

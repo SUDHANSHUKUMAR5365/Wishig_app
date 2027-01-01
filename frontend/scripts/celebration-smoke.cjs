@@ -78,6 +78,7 @@ fs.mkdirSync(out,{recursive:true});
       await page.locator('#entrance-pin').fill('0123');
       await click('Unlock celebration');
       await shot(mode+'-entrance');
+      await click('Make a wish');
       await page.locator('.cake-set').waitFor();
       await shot(mode+'-first');
       await page.getByText('Blow out candles',{exact:true}).waitFor();
@@ -105,9 +106,11 @@ fs.mkdirSync(out,{recursive:true});
         const response = page.waitForRequest(r=>r.url().endsWith('/responses'));
         await page.getByRole('button',{name:/Make My Wish/}).click();
         assert.equal((await response).postDataJSON().wish,'A quiet morning');
+        await click('Open album for Mira');
         await click('Finish album');
         await page.getByText('A letter for Mira').waitFor();
-        await page.getByText('Create your own celebration').waitFor();
+        await click('Continue');
+        await page.getByText('Replay Celebration').waitFor();
         await page.emulateMedia({reducedMotion:'no-preference'});
       }
     }

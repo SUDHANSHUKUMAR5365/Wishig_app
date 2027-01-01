@@ -31,7 +31,7 @@ webpack(config,async (err,stats)=>{
   const css=fs.readFileSync(path.join(cssDir,fs.readdirSync(cssDir).find(n=>n.endsWith('.css'))),'utf8');
   fs.writeFileSync(path.join(out,'player.css'),css.replace(/@import\s*(?:url\([^)]*\)|"[^"]*"|'[^']*')\s*;/g,''));
   const art=path.resolve('public/scrapbook');
-  const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.relative(art,path.join(dir,entry.name)).split(path.sep).join('/')]);
+  const walk=(dir,root=dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name),root):[path.relative(root,path.join(dir,entry.name)).split(path.sep).join('/')]);
   const memories=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(source,'lib/memoryThemes.js')).toString('base64'));
   const palettes=Object.fromEntries(Object.entries(memories.memoryThemes).map(([id,style])=>[id,style.colors[0]]));
   const typographyCode=fs.readFileSync(path.join(source,'lib/typography.js'),'utf8');
@@ -40,7 +40,14 @@ webpack(config,async (err,stats)=>{
   for(const id of Object.keys(typography.THEME_FONT_DEFAULTS)){
     defaults[id]=Object.fromEntries(typography.TYPOGRAPHY_SLOTS.map(slot=>[slot.id,typography.resolveTypography(slot.id,{},id).fontFamily]));
   }
-  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:1,art:walk(art),defaults,palettes}));
+  const hashes={};
+  for(const [prefix,dir] of [['scrapbook',art],['fonts',path.resolve('public/fonts')],['offline',out]]){
+    for(const file of walk(dir)){
+      if(file==='manifest.json')continue;
+      hashes[prefix+'/'+file]=require('crypto').createHash('sha256').update(fs.readFileSync(path.join(dir,file))).digest('hex');
+    }
+  }
+  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({version:2,art:walk(art),defaults,palettes,hashes}));
 
   console.log('Offline player ready at '+out);
 });

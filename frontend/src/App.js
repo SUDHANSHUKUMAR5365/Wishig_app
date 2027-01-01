@@ -18,6 +18,7 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const PremiumPage = lazy(() => import('@/pages/PremiumPage'));
+const HowToCreate = lazy(()=>import('@/pages/HowToCreate'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const SupportPage = lazy(() => import('@/pages/SupportPage'));
 
@@ -86,6 +87,7 @@ function AppRoutes() {
         <Route path="/admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
         <Route path="/premium" element={<ProtectedRoute><PremiumPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/how-to-create" element={<HowToCreate/>}/>
         <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
         <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
       </Routes>

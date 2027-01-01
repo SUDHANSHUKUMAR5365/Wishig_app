@@ -601,7 +601,7 @@ const CreateEvent = () => {
     voice_message_url: '',
     song_url: '',
     easter_egg_message: '',
-    timeline: [],
+    timeline: [], pacing:'cinematic', welcome_message:'',
     scratch_cards: Array.from({ length: 6 }, () => ({ front: '', back: '' })),
     lock_pin: '',
     lock_hint: '',
@@ -942,6 +942,10 @@ const CreateEvent = () => {
                     <button aria-label={'Remove photo '+(index+1)} onClick={() => {queue.cancel(photo.url);removePhoto(index);}} className="absolute top-0 right-0 w-11 h-11 bg-black/60 grid place-items-center rounded-full flex items-center justify-center">
                       <X className="w-4 h-4 text-white" />
                     </button></div>
+                    <input className="photo-caption" aria-label={'Caption for photo '+(index+1)} placeholder="Add caption" value={photo.caption||''} onChange={e=>{
+                      const caption=e.target.value;
+                      setFormData(p=>({...p,photos:p.photos.map((row,i)=>i===index?{...row,caption}:row)}));
+                    }}/>
                     {photo.pending === 'Failed' ? <button className="min-h-11 text-rose-200" onClick={()=>queue.retry(photo.url)}>Retry photo {index+1}</button> :
                       photo.pending && <small>{photo.pending}</small>}
                     <div className="flex justify-between">
@@ -990,6 +994,18 @@ const CreateEvent = () => {
         return (
           <div className="space-y-6">
             <div>
+              <label className="story-field">Welcome message
+                <textarea rows={3} maxLength={1600} placeholder="A few words before the candles…" value={formData.welcome_message} onChange={e=>setFormData(prev=>({...prev,welcome_message:e.target.value}))}/>
+              </label>
+              <details className="story-history"><summary>Shared history · {formData.timeline.length} moments</summary>
+                {formData.timeline.map((row,i)=><fieldset key={i}>
+                  {['year','title','description'].map(key=><label key={key} className="story-field">{key}
+                    <input value={row[key]} onChange={e=>setFormData(prev=>({...prev,timeline:prev.timeline.map((r,j)=>j===i?{...r,[key]:e.target.value}:r)}))}/>
+                  </label>)}
+                  <button onClick={()=>setFormData(prev=>({...prev,timeline:prev.timeline.filter((_,j)=>j!==i)}))}>Remove moment</button>
+                </fieldset>)}
+                <button onClick={()=>setFormData(prev=>({...prev,timeline:[...prev.timeline,{year:'',title:'',description:''}]}))}>+ Add moment</button>
+              </details>
               <fieldset className="mb-6 space-y-3" disabled={uploadProgress.voice==='uploading'}>
                 <legend className="font-medium">Voice letter</legend>
                 <p className="text-sm text-slate-300">Record up to three minutes or choose audio. Listen before attaching it.</p>
@@ -1065,7 +1081,7 @@ const CreateEvent = () => {
                 data-testid="easter-egg-input"
                 value={formData.easter_egg_message}
                 onChange={(e) => setFormData(prev => ({ ...prev, easter_egg_message: e.target.value }))}
-                placeholder="Hidden message revealed on 3 taps..."
+                placeholder="A surprise after your letter..."
                 className="bg-white/5 border-white/10 text-white h-12"
               />
             </div>
@@ -1172,14 +1188,17 @@ const CreateEvent = () => {
         );
 
       case 8:
-        return <><div className="grid sm:grid-cols-2 gap-3">
+        return <><label className="story-field">Slideshow pace
+          <select value={formData.pacing} onChange={e=>setFormData(prev=>({...prev,pacing:e.target.value}))}>
+            <option value="quick">Quick · 4 seconds</option><option value="cinematic">Cinematic · 7 seconds</option><option value="relaxed">Relaxed · 10 seconds</option>
+          </select></label><div className="grid sm:grid-cols-2 gap-3">
           {Object.entries(memoryThemes).map(([id, design]) => <button type="button" key={id} disabled={!canChooseTheme(id)} aria-pressed={formData.memory_theme === id}
             onClick={() => setFormData(prev => ({ ...prev, memory_theme: id }))}
             className="text-left rounded-xl p-4 border bg-white/5 aria-pressed:border-yellow-400 border-white/15">
             <img loading="lazy" className="h-24 w-full object-cover mb-2" src={art(id,'preview.webp')} alt=""/><strong className="block text-white mt-2">{design.name}{!canChooseTheme(id) && " · Premium"}</strong>
             <span className="text-sm text-slate-300">{design.description}</span>
           </button>)}
-        </div>{formData.photos.length>0 && <details className="album-preview mt-5"><summary className="text-white cursor-pointer">Preview your photo album</summary><MemoryScene key={formData.memory_theme} styleId={formData.memory_theme} theme={resolveCelebration(formData)} photos={formData.photos} name={formData.person_name} onComplete={()=>{}}/></details>}</>;
+        </div>{formData.photos.length>0 && <details className="album-preview mt-5"><summary className="text-white cursor-pointer">Preview your photo album</summary><MemoryScene cover pacing={formData.pacing} key={formData.memory_theme} styleId={formData.memory_theme} theme={resolveCelebration(formData)} photos={formData.photos} name={formData.person_name} onComplete={()=>{}}/></details>}</>;
       case 9: {
         return <CelebrationStudio event={formData} update={setFormData}/>;
       }
@@ -1253,7 +1272,7 @@ const CreateEvent = () => {
     <div className="min-h-screen bg-[#0A0F1F] px-4 pb-8" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 32px)' }}>
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center justify-between mb-8">
-          <button onClick={() => navigate('/')} className="text-[#94A3B8] hover:text-white transition-colors flex items-center gap-2">
+          <button onClick={() => navigate('/')} className="text-[#94A3B8] hover:text-white transition-colors flex min-h-11 items-center gap-2">
             <ChevronLeft className="w-5 h-5" /> Back
           </button>
           <div className="flex items-center gap-2">
@@ -1272,7 +1291,7 @@ const CreateEvent = () => {
               ref={node=>{if(node && step.id===currentStep)node.parentElement.scrollLeft=node.offsetLeft-node.parentElement.offsetLeft-node.parentElement.clientWidth/2+26;}}
               key={step.id}
               onClick={() => setCurrentStep(step.id)}
-              className={`flex flex-col items-center min-w-[52px] ${step.id === currentStep ? 'text-[#D4AF37]' : step.id < currentStep ? 'text-green-500' : 'text-[#94A3B8]'}`}
+              className={`flex flex-col items-center justify-center min-h-11 min-w-[52px] ${step.id === currentStep ? 'text-[#D4AF37]' : step.id < currentStep ? 'text-green-500' : 'text-[#94A3B8]'}`}
             >
               <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-1 transition-all ${step.id === currentStep ? 'bg-[#D4AF37] text-[#0A0F1F]' : step.id < currentStep ? 'bg-green-500/20 text-green-500' : 'bg-white/5'}`}>
                 {step.id < currentStep ? <Check className="w-4 h-4" /> : <step.icon className="w-4 h-4" />}

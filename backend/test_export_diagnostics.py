@@ -74,6 +74,19 @@ class ExportDiagnosticsTest(unittest.TestCase):
         self.assertEqual(caught.exception.stage, stage)
         return caught.exception
 
+    def test_remote_spa_fallback_is_not_a_player(self):
+        def fallback(url, destination, limit):
+            destination.write_bytes(b"  <!DOCTYPE html><html>Application shell</html>")
+        with patch.dict("os.environ", {"OFFLINE_BUILD_DIR": str(self.root / "missing"),
+                                       "OFFLINE_ASSET_ORIGIN": "https://fixture.invalid"}), patch.object(archive, "receive", fallback):
+            with self.assertRaisesRegex(ValueError, "HTML fallback"):
+                REAL_STATIC_FILE("offline/player.js", self.root)
+
+    def test_mixed_release_is_rejected(self):
+        with patch.object(archive, "static_file", self._static_file):
+            with self.assertRaisesRegex(ValueError, "versions differ"):
+                archive.release_file("offline/player.js", self.root, {"offline/player.js": "0" * 64})
+
     def _with_photo(self, url="https://res.cloudinary.com/test/image/upload/v1/celebration-qr/photos/demo/photo.jpg"):
         event = dict(self.event)
         event["photos"] = [{"url": url}]

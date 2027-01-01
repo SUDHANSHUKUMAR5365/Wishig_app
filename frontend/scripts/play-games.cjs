@@ -1,0 +1,23 @@
+const {sleep}=require('./guide-capture.cjs');
+module.exports=async(page,click,shot)=>{
+ const first=s=>page.locator(s).first();
+ await page.getByLabel('Open gift 1',{exact:true}).waitFor();
+ await shot('games/lucky');
+ await page.locator('[aria-label^="Open gift "]').evaluateAll(nodes=>nodes.forEach(e=>e.click()));
+ const arena=first('div[style*="cursor: none"]');
+ await arena.scrollIntoViewIfNeeded();await shot('games/catch');
+ const cake=arena.locator('div.absolute.text-3xl').first();
+ const item=await cake.boundingBox();const box=await arena.boundingBox();
+ await page.mouse.move(item.x+item.width/2,box.y+box.height*.8);
+ const decoration=first('.cursor-grab'),target=first('div[style*="dashed"]');
+ await decoration.scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();await shot('games/decorate');
+ const a=await decoration.boundingBox(),b=await target.boundingBox();
+ await page.mouse.move(a.x+12,a.y+12);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:16});await page.mouse.up();
+ await click(/Finish Cake/);
+ const cards=page.locator('[aria-label^="Flip card "]');
+ await cards.first().waitFor();await shot('games/memory');
+ const faces=await cards.allTextContents(),order=[...new Set(faces)].flatMap(face=>faces.map((v,i)=>v===face?i+1:null).filter(Boolean));
+ for(const i of order)await click('Flip card '+i);
+ await page.getByRole('button',{name:/The sea/}).waitFor();await shot('games/quiz');
+ await page.getByRole('button',{name:/The sea/}).click();await click(/Finish Quiz/);
+};

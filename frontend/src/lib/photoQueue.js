@@ -44,7 +44,20 @@ export function photoQueue(api, token, scope, update) {
     }
     return signature;
   }
+  // Release the network slot as soon as the original is saved. Bound sticker work separately.
+  // A four-photo selection can finish in one batch on capable devices.
+  const fast = (navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8 && !navigator.connection?.saveData;
+  const capacity = fast ? 4 : 3;
+  let framing = 0;
+  const frames = [];
+  async function frame(task) {
+    if (framing >= (fast ? 3 : 2)) await new Promise(resolve => frames.push(resolve));
+    framing++;
+    try { return await task(); }
+    finally { framing--; frames.shift()?.(); pump(); }
+  }
   async function run({ url, file, controller: { signal } }) {
+    let released=false;
     const status = value => { if (!signal.aborted) update(url, { pending: value }); };
     status('Uploading');
     try {
@@ -66,11 +79,16 @@ export function photoQueue(api, token, scope, update) {
       if (signal.aborted) return;
       if (!original.secure_url) throw new Error('Missing photo URL');
       status('Framing');
+      released=true;
+      finish();
       let metadata = {};
       try {
+        metadata=await frame(async()=>{
+        if(signal.aborted)return {};
         const data = new FormData();
         data.append('file', await derivative, file.name);
-        metadata = (await axios.post(api + '/photos/sticker?scope=' + scope, data, { headers, signal, timeout: 30000 })).data;
+        return (await axios.post(api + '/photos/sticker?scope=' + scope, data, { headers, signal, timeout: 30000 })).data;
+        });
       } catch {
         if (signal.aborted) return;
         status('Using original');
@@ -83,15 +101,15 @@ export function photoQueue(api, token, scope, update) {
     } catch (error) {
       if ([400,401,403].includes(error.response?.status)) signature = null;
       status('Failed');
-    }
+    } finally { if (!released) finish(); }
   }
   function finish() { active--; pump(); }
   function pump() {
-    while (active < 3 && waiting.length) {
+    while (active < capacity && frames.length < 2 && waiting.length) {
       const job = waiting.shift();
       if (job.controller.signal.aborted) continue;
       active++;
-      run(job).finally(finish);
+      run(job);
     }
   }
   function cancel(url) {

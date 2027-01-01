@@ -10,13 +10,13 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { unstable_batchedUpdates } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
-import { Sparkles, Award, LogIn, Check, RotateCcw, Undo2 } from 'lucide-react';
+import { Sparkles, Award, RotateCcw, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
 import {resolveCelebration} from '@/lib/celebrationStyle';
 import CakeCeremony, { preloadCakeStage } from '@/components/cake/CakeCeremony';
-import { useAuth } from '@/lib/auth';
+import {StoryPage,History} from '@/components/StoryBook';
 import { resolveTypography, typographyToStyle } from '@/lib/typography';
 import { loadFonts } from '@/lib/fonts';
 import confetti from 'canvas-confetti';
@@ -34,19 +34,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-
-// ─── User Badges ─────────────────────────────────────────────────────────────
-const PremiumBadge = () => (
-  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40">
-    <Check className="w-3 h-3" /> Premium
-  </span>
-);
-
-const VIPBadge = () => (
-  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-400/40">
-    👑 VIP Friend
-  </span>
-);
 
 // ─── VoiceTimer ───────────────────────────────────────────────────────────────
 const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
@@ -243,7 +230,7 @@ const LuckyGiftBox = ({ settings, theme, onComplete }) => {
             return (
               <motion.button
                 key={i}
-                onClick={() => open(i)}
+                aria-label={'Open gift '+(i+1)} onClick={() => open(i)}
                 disabled={isOpen}
                 whileTap={!isOpen ? { scale: 0.88 } : {}}
                 animate={isWinner
@@ -719,7 +706,7 @@ const MemoryMatch = ({ settings, difficulty, theme, onComplete }) => {
             const isFaceUp = flipped.includes(i) || matched.includes(i);
             const isMatched = matched.includes(i);
             return (
-              <div key={card.id} onClick={() => flip(i)} className="cursor-pointer" style={{ perspective: '700px' }}>
+              <div role="button" tabIndex={0} aria-label={isFaceUp?'Card '+(i+1)+' revealed':'Flip card '+(i+1)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip(i);}}} key={card.id} onClick={() => flip(i)} className="cursor-pointer" style={{ perspective: '700px' }}>
                 <motion.div
                   animate={{ rotateY: isFaceUp ? 180 : 0 }}
                   transition={{ duration: 0.38, ease: 'easeInOut' }}
@@ -775,7 +762,7 @@ const GiftHuntSkip = ({ onComplete }) => {
 };
 
 // ─── Game 7: BirthdayQuiz ────────────────────────────────────────────────────────
-const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
+const BirthdayQuiz = ({ offline, settings, theme, onComplete, saveResponse }) => {
   const schedule = useGameTimeouts();
   const questions = settings?.questions || [];
   const [current, setCurrent] = useState(0);
@@ -855,7 +842,7 @@ const BirthdayQuiz = ({ settings, theme, onComplete, saveResponse }) => {
           <AnimatePresence mode="wait">
             <motion.div key={current} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.28 }}>
               <p className="font-heading text-lg mb-5 text-center" style={{ color: theme.colors.text }}>{q.question}</p>
-              <p className="text-center text-xs mb-3">{saving ? 'Saving answer...' : 'Your answer will be visible to the creator.'}</p>
+              <p className="text-center text-xs mb-3">{saving ? 'Saving answer...' : offline ? 'This answer stays in this replay.' : 'Your answer will be visible to the creator.'}</p>
               <div className="space-y-3">
                 {q.options.map((opt, i) => (
                   <motion.button
@@ -922,7 +909,7 @@ const buildGameQueue = (gamesConfig) => {
 };
 
 // Renders the active game in the queue. Calls onAllComplete when queue is done.
-const GameFlowEngine = ({ gamesConfig, theme, onAllComplete, saveResponse }) => {
+const GameFlowEngine = ({ offline, gamesConfig, theme, onAllComplete, saveResponse }) => {
   const queue = useMemo(() => buildGameQueue(gamesConfig), [gamesConfig]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [allDone, setAllDone] = useState(false);
@@ -991,14 +978,14 @@ const GameFlowEngine = ({ gamesConfig, theme, onAllComplete, saveResponse }) => 
           <MemoryMatch settings={current.settings} difficulty={current.difficulty} theme={theme} onComplete={advance} />
         )}
         {current.id === 'birthday_quiz' && (
-          <BirthdayQuiz saveResponse={saveResponse} settings={current.settings} theme={theme} onComplete={advance} />
+          <BirthdayQuiz offline={offline} saveResponse={saveResponse} settings={current.settings} theme={theme} onComplete={advance} />
         )}
       </motion.div>
     </AnimatePresence>
   );
 };
 
-const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
+const BirthdayWishStep = ({ offline, theme, onWishMade, saveResponse }) => {
   const schedule = useGameTimeouts();
   const [wish, setWish] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -1043,7 +1030,7 @@ const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
           Make a Birthday Wish ✨
         </h3>
         <p className="text-sm" style={{ color: theme.colors.text + 'BB' }}>
-          Your wish will be shared with the celebration creator. Make a wish ✨
+          {offline?'This wish stays in this replay only.':'Your wish will be shared with the celebration creator. Make a wish ✨'}
         </p>
       </div>
 
@@ -1086,99 +1073,6 @@ const BirthdayWishStep = ({ theme, onWishMade, saveResponse }) => {
           <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>Wish sent to the stars!</p>
         </motion.div>
       )}
-    </motion.div>
-  );
-};
-
-// ─── GiftReveal ───────────────────────────────────────────────────────────────
-const GiftReveal = ({ theme, onComplete, styleId }) => {
-  const reduced = useReducedMotion();
-  const complete = useRef(onComplete);
-  complete.current = onComplete;
-  const [stage, setStage] = useState('idle'); // idle | shaking | opening | done
-
-  useEffect(() => {
-    if (reduced) { complete.current(); return; }
-    const t1 = setTimeout(() => setStage('shaking'), 60);
-    const t2 = setTimeout(() => setStage('opening'), 300);
-    const t3 = setTimeout(() => {
-      confetti({ disableForReducedMotion:true, particleCount: 24, spread: 180, origin: { y: 0.5 }, colors: [theme.colors.primary, theme.colors.secondary, '#fff', '#FFD700'] });
-      setStage('done');
-    }, 550);
-    const t4 = setTimeout(() => complete.current(), 850);
-    return () => [t1, t2, t3, t4].forEach(clearTimeout);
-  }, [reduced, theme.colors.primary, theme.colors.secondary]);
-
-  if (styleId) return <div className="album-intro album-curtain fixed inset-0 z-50 grid place-content-center text-center">
-    <motion.img src={art(styleId,'keepsake.webp')} alt="" initial={{y:30,rotate:-9}} animate={{y:0,rotate:2}} transition={{duration:.42}}/>
-    <h2>{memoryThemes[styleId].name}</h2>
-  </div>;
-
-  return (
-    <motion.div
-      className="album-intro fixed inset-0 flex flex-col items-center justify-center z-50"
-      style={{ backgroundColor: theme.colors.background }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
-      {/* Glow ring */}
-      <motion.div
-        className="absolute rounded-full"
-        style={{ width: 200, height: 200, background: `radial-gradient(circle, ${theme.colors.primary}40 0%, transparent 70%)` }}
-        animate={stage !== 'idle' ? { scale: [1, 1.8, 1.2], opacity: [0.6, 1, 0.4] } : {}}
-        transition={{ duration: 1.5, repeat: stage === 'done' ? 0 : Infinity }}
-      />
-
-      {/* Sparkle particles */}
-      {stage !== 'idle' && ['top-1/4 left-1/4', 'top-1/3 right-1/4', 'bottom-1/3 left-1/3', 'bottom-1/4 right-1/3'].map((pos, i) => (
-        <motion.div
-          key={i}
-          className={`absolute ${pos} text-2xl pointer-events-none`}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: [0, 1, 0], scale: [0, 1.5, 0], rotate: [0, 180] }}
-          transition={{ duration: 1, delay: i * 0.2, repeat: 2 }}
-        >✨</motion.div>
-      ))}
-
-      {/* Gift box SVG */}
-      <motion.div
-        animate={
-          stage === 'shaking' ? { rotate: [-8, 8, -8, 8, 0], y: [0, -5, 0] } :
-          stage === 'opening' ? { scale: [1, 1.15, 0.95, 1.3], y: [0, -20, 0, -10] } :
-          stage === 'done' ? { scale: 1.4, opacity: [1, 0] } : {}
-        }
-        transition={{ duration: stage === 'shaking' ? .24 : .25 }}
-      >
-        <svg width="120" height="130" viewBox="0 0 120 130" aria-label="Gift box">
-          {/* Box */}
-          <rect x="10" y="55" width="100" height="70" rx="6" fill={theme.colors.primary} />
-          <rect x="10" y="45" width="100" height="20" rx="4" fill={theme.colors.accent || theme.colors.secondary} />
-          {/* Ribbon vertical */}
-          <rect x="53" y="45" width="14" height="80" rx="3" fill={theme.colors.secondary} opacity="0.8" />
-          {/* Ribbon horizontal */}
-          <rect x="10" y="52" width="100" height="13" rx="3" fill={theme.colors.secondary} opacity="0.8" />
-          {/* Bow left */}
-          <ellipse cx="38" cy="42" rx="22" ry="12" fill={theme.colors.secondary} transform="rotate(-30 38 42)" opacity="0.9" />
-          {/* Bow right */}
-          <ellipse cx="82" cy="42" rx="22" ry="12" fill={theme.colors.secondary} transform="rotate(30 82 42)" opacity="0.9" />
-          {/* Bow center */}
-          <circle cx="60" cy="45" r="8" fill={theme.colors.accent || theme.colors.primary} />
-          {/* Glow lines */}
-          <line x1="25" y1="70" x2="95" y2="70" stroke="white" strokeWidth="1.5" strokeOpacity="0.2" />
-          <line x1="25" y1="90" x2="95" y2="90" stroke="white" strokeWidth="1.5" strokeOpacity="0.15" />
-        </svg>
-      </motion.div>
-
-      <motion.p
-        className="mt-8 font-heading text-2xl text-center px-6"
-        style={{ color: theme.colors.primary }}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: stage === 'done' ? 1 : 0, y: stage === 'done' ? 0 : 20 }}
-        transition={{ duration: 0.5 }}
-      >
-        Your gifts are here! 🎁
-      </motion.p>
     </motion.div>
   );
 };
@@ -1267,7 +1161,11 @@ const FeedbackCard = ({ eventId, theme }) => {
 };
 
 // ─── Main CelebrationExperience ───────────────────────────────────────────────
-export const CelebrationJourney = ({eventId,offline}) => {
+export function CelebrationJourney(props){
+  const [play,replay]=useState(0);
+  return <Journey key={play} {...props} restart={()=>{window.scrollTo(0,0);replay(n=>n+1);}} replaying={play>0}/>;
+}
+const Journey = ({eventId,offline,restart,replaying}) => {
   const [metadata,setMetadata]=useState(offline ? {locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
   const [expired,setExpired]=useState(false);
   const grant=useRef(null);
@@ -1276,11 +1174,14 @@ export const CelebrationJourney = ({eventId,offline}) => {
   const visitId = useMemo(makeVisitId, [eventId]);
   const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, {timeout:30000,headers:grant.current ? {Authorization:'Bearer '+grant.current} : {}});
   const navigate = useNavigate();
-  const { token, user, isPremium, isVip } = useAuth();
+  const [chapter,advance]=useState(0);
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(!offline);
 
-  const alreadyBlown = sessionStorage.getItem(`candles_${eventId}`) === 'true';
+  const [alreadyBlown]=useState(()=>{
+    try{return !offline && !replaying && sessionStorage.getItem('candles_'+eventId)==='true';}
+    catch{return false;}
+  });
   const [phase, setPhase] = useState('entrance');
 
   // Games: gamesComplete gates the wish/gift flow that follows
@@ -1299,13 +1200,13 @@ export const CelebrationJourney = ({eventId,offline}) => {
   // New: wish flow
   const [birthdayWish, setBirthdayWish] = useState('');
   const [wishComplete, setWishComplete] = useState(false);
-  const [giftRevealed, setGiftRevealed] = useState(false);
+
 
   // Renamed: giftsComplete → rewardsComplete to track gallery
   const [rewardsComplete, setRewardsComplete] = useState(false);
 
   const [showEasterEgg, setShowEasterEgg] = useState(false);
-  const [easterEggDismissed, setEasterEggDismissed] = useState(false);
+
   const [, setTapCount] = useState(0);
   const tapTimeoutRef = useRef(null);
 
@@ -1325,17 +1226,6 @@ export const CelebrationJourney = ({eventId,offline}) => {
     if(event)loadFonts(['heading','name','message','caption','final'].map(slot=>resolveTypography(slot,event.typography,themeId).fontFamily));
   }, [event,themeId]);
 
-  // Easter egg auto-show after journey complete
-  useEffect(() => {
-    if (rewardsComplete && event?.easter_egg_message && !easterEggDismissed) {
-      const t = setTimeout(() => {
-        setShowEasterEgg(true);
-        confetti({ disableForReducedMotion:true, particleCount: 36, spread: 180, colors: ['#D4AF37', '#FFD700', '#FFF8DC'] });
-      }, event?.special_note ? 4000 : 1000);
-      return () => clearTimeout(t);
-    }
-  }, [rewardsComplete, event, easterEggDismissed]);
-
   useEffect(() => {
     if(offline)return;
     const controller=new AbortController();
@@ -1347,11 +1237,11 @@ export const CelebrationJourney = ({eventId,offline}) => {
   }, [eventId,navigate,offline]);
 
   useEffect(()=>{
-    if(event?.song_url && !event.voice_message_url)audioRef.current?.play().catch(()=>{});
-  },[event]);
+    if(event?.song_url && phase==='cake')audioRef.current?.play().catch(()=>{});
+  },[event,phase]);
 
   const handleBlowComplete = () => {
-    sessionStorage.setItem(`candles_${eventId}`, 'true');
+    try{if(!offline) sessionStorage.setItem('candles_'+eventId,'true');}catch{/* Playback also works without storage. */}
     setPhase('scroll');
   };
 
@@ -1397,39 +1287,32 @@ export const CelebrationJourney = ({eventId,offline}) => {
     grant.current=verifiedGrant;
     unstable_batchedUpdates(()=>{
       setEvent(content);
-      setPhase(alreadyBlown?'scroll':content.voice_message_url?'voiceTimer':'cake');
+      setPhase(alreadyBlown?'scroll':'welcome');
     });
   }}/> : null;
-  const giftsComplete = rewardsComplete;
+  const chapters=[event.timeline?.length && 'history',event.video_url && 'video',event.special_note && 'letter',event.easter_egg_message && 'surprise','end'].filter(Boolean);
+  const current=rewardsComplete?chapters[chapter]:null;
+  const next=()=>advance(n=>n+1);
+  const begin=()=>setPhase(event.voice_message_url?'voiceTimer':'cake');
   const memoryStyle = memoryThemes[event?.memory_theme] ? event.memory_theme : null;
   const cards = event?.scratch_cards?.length ? event.scratch_cards : (event?.flip_cards || []).map((back,i) => ({ front: 'Memory ' + (i+1), back }));
 
   return (
-    <MotionConfig reducedMotion="user"><div className={memoryStyle ? "min-h-screen relative themed-celebration" : "min-h-screen relative"} style={memoryStyle ? albumVars(memoryStyle,palette) : { backgroundColor: theme.colors.background }}>
+    <MotionConfig reducedMotion="user"><div className={memoryStyle ? "min-h-screen relative themed-celebration" : "min-h-screen relative"} style={{backgroundColor:theme.colors.background,...albumVars(memoryStyle||"polaroid",palette)}}>
 
       {/* Music */}
-      {event?.song_url && (
+      {event?.song_url && phase!=='voiceTimer' && (
         <Soundtrack key={event.song_url} src={event.song_url} audioRef={audioRef} videoRef={videoRef}/>
       )}
 
-      {/* Auth bar */}
-      {!offline && phase!=='cake' && <div className="fixed top-3 right-3 z-50 flex items-center gap-2">
-        {token && (isPremium || isVip) && (
-          <div className="flex gap-1">
-            {isPremium && <PremiumBadge />}
-            {isVip && <VIPBadge />}
-          </div>
-        )}
-        {token ? (
-          <Button size="sm" onClick={() => navigate('/dashboard')} className="bg-black/40 hover:bg-black/60 text-white backdrop-blur border border-white/10">
-            <Sparkles className="w-3 h-3 mr-1 text-[#D4AF37]" /> {user?.name?.split(' ')[0]}
-          </Button>
-        ) : (
-          <Button size="sm" onClick={() => navigate('/login')} className="bg-black/40 hover:bg-black/60 text-white backdrop-blur border border-white/10">
-            <LogIn className="w-3 h-3 mr-1" /> Sign In
-          </Button>
-        )}
+      {phase==='welcome' && <div style={albumVars(memoryStyle||'polaroid',theme)}>
+        <StoryPage label={getGreeting()} action={event.welcome_message?'Open your message':event.voice_message_url?'Listen to your letter':'Make a wish'} onNext={event.welcome_message?()=>setPhase('message'):begin}>
+          <h1 className="recipient-title" style={ts('name')}>{event.person_name}</h1>
+        </StoryPage>
       </div>}
+      {phase==='message' && <StoryPage label="For you" action={event.voice_message_url?'Listen to your letter':'Make a wish'} onNext={begin}>
+        <p style={ts('message')}>{event.welcome_message}</p>
+      </StoryPage>}
 
       {/* VoiceTimer phase */}
       <AnimatePresence>
@@ -1449,12 +1332,6 @@ export const CelebrationJourney = ({eventId,offline}) => {
 
           <div className="journey-column max-w-2xl mx-auto px-4 pb-24 pt-12 space-y-12 relative z-10">
 
-            {/* Greeting */}
-            <div className="journey-greeting text-center pt-4">
-              <h1 className="font-heading text-4xl mb-2" style={{ color: theme.colors.heading, ...ts('heading') }}>{getGreeting()}</h1>
-              <h2 className="font-heading text-3xl" style={{ color: theme.colors.text || '#fff', ...ts('name') }}>{event?.person_name}!</h2>
-            </div>
-
             {/* Scratch cards */}
             {cards.length > 0 && (
               <div>
@@ -1467,7 +1344,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
             {!gamesComplete && (
               <div>
                 <h3 className="font-heading text-xl mb-4 text-center" style={{ color: theme.colors.text || '#fff' }}>🎮 Time to Play!</h3>
-                <GameFlowEngine saveResponse={saveResponse}
+                <GameFlowEngine offline={!!offline} saveResponse={saveResponse}
                   gamesConfig={event?.games_config}
                   theme={theme}
                   onAllComplete={() => setGamesComplete(true)}
@@ -1479,7 +1356,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
             <AnimatePresence>
               {gamesComplete && !wishComplete && (
                 <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <BirthdayWishStep saveResponse={saveResponse}
+                  <BirthdayWishStep offline={!!offline} saveResponse={saveResponse}
                     theme={theme}
                     onWishMade={(w) => {
                       setBirthdayWish(w);
@@ -1490,95 +1367,39 @@ export const CelebrationJourney = ({eventId,offline}) => {
               )}
             </AnimatePresence>
 
-            {/* ── NEW: Gift Reveal (after wish, before reward gallery) ── */}
-            <AnimatePresence>
-              {wishComplete && !giftRevealed && (
-                <GiftReveal styleId={memoryStyle}
-                  theme={theme}
-                  onComplete={() => setGiftRevealed(true)}
-                />
-              )}
-            </AnimatePresence>
-
             {/* Rewards / Photo Gallery (unlocked after gift reveal) */}
             <AnimatePresence>
-              {giftRevealed && (
+              {wishComplete && (
                 <motion.div className="album-zone" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
                   {!memoryStyle && <div className="rounded-xl p-4 mb-4 text-center" style={{ backgroundColor: theme.colors.primary + '15', border: `1px solid ${theme.colors.primary}40` }}>
                     <Award className="w-8 h-8 mx-auto mb-2" style={{ color: theme.colors.primary }} />
                     <p className="font-heading text-lg" style={{ color: theme.colors.primary }}>Reward Unlocked! Open your gifts 🎁</p>
                   </div>}
-                  <MemoryScene styleId={memoryStyle || 'polaroid'} theme={palette} photos={event.photos}
+                  <MemoryScene cover pacing={event.pacing} nameStyle={event.typography?.name} styleId={memoryStyle || 'polaroid'} theme={palette} photos={event.photos}
                     name={event.person_name} captionStyle={ts('caption')} onComplete={() => setRewardsComplete(true)}/>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* ── NEW: Wish Recall (before Secret Message) ── */}
-            <AnimatePresence>
-              {rewardsComplete && birthdayWish && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  <WishRecall
-                    wish={birthdayWish}
-                    theme={theme}
-                    textStyle={ts('message')}
-
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-
-
-            {/* Love Letter / Secret Message */}
-            <AnimatePresence>
-              {rewardsComplete && event?.special_note && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}>
-                  {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Video */}
-            <AnimatePresence>
-              {giftsComplete && event?.video_url && <VideoMemory src={event.video_url} styleId={memoryStyle} theme={palette} audioRef={audioRef} videoRef={videoRef}/>}
-            </AnimatePresence>
-
-            {/* ── NEW: Completion Screen (after video / after final content) ── */}
-            <AnimatePresence>
-              {giftsComplete && (
-                <motion.div
-                  initial={{ opacity: 0, y: 40 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: .24 }}
-
-                >
-                  <EntranceEnding palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* End Screen — Try Yours */}
-            <AnimatePresence>
-              {giftsComplete && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-                  className="text-center py-10">
-                  {event.download_policy?.recipients && !offline && <CelebrationDownload event={event} token={grant.current} wish={birthdayWish}/>}
-                  {!offline && <button onClick={()=>navigate('/create')} className="mt-6 underline">Create your own celebration</button>}
-                  {offline?.saved_wishes?.length>0 && <details><summary>Saved wishes</summary>{offline.saved_wishes.map((wish,i)=><p key={i}>{wish}</p>)}</details>}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Feedback */}
-            <AnimatePresence>
-              {giftsComplete && (
-                <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
-                  {!offline && <FeedbackCard eventId={eventId} theme={theme} />}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
+            {current==='history' && <History entries={event.timeline} onNext={next}/>}
+            {current==='video' && <StoryPage action="Continue" onNext={next}>
+              <VideoMemory src={event.video_url} styleId={memoryStyle||'polaroid'} theme={palette} audioRef={audioRef} videoRef={videoRef}/>
+            </StoryPage>}
+            {current==='letter' && <StoryPage action={event.easter_egg_message?'Open your surprise':'Continue'} onNext={next}>
+              {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
+            </StoryPage>}
+            {current==='surprise' && <StoryPage label="One last thing" action="Keep this moment" onNext={next}>
+              <p style={ts('final')}>{event.easter_egg_message}</p>
+            </StoryPage>}
+            {current==='end' && <>
+              <StoryPage label={event.person_name} action="Replay Celebration" onNext={restart}>
+                <EntranceEnding palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
+                {birthdayWish && <WishRecall wish={birthdayWish} theme={theme} textStyle={ts('message')}/>}
+                {event.download_policy?.recipients && !offline && <CelebrationDownload event={event} token={grant.current} wish={birthdayWish}/>}
+                {offline?.saved_wishes?.length>0 && <details><summary>Saved wishes</summary>{offline.saved_wishes.map((wish,i)=><p key={i}>{wish}</p>)}</details>}
+              </StoryPage>
+              {!offline && <FeedbackCard eventId={eventId} theme={theme}/>}
+            </>}
           </div>
         </motion.div>
       )}
@@ -1597,7 +1418,7 @@ export const CelebrationJourney = ({eventId,offline}) => {
               <Sparkles className="w-16 h-16 mx-auto mb-4" style={{ color: theme.colors.primary }} />
               <h3 className="font-heading text-2xl mb-4" style={{ color: theme.colors.primary }}>Secret Message! 🤫</h3>
               <p className="text-lg" style={{ color: theme.colors.text }}>{event?.easter_egg_message}</p>
-              <Button onClick={() => { setShowEasterEgg(false); setEasterEggDismissed(true); }}
+              <Button onClick={() => { setShowEasterEgg(false); }}
                 className="mt-6" style={{ backgroundColor: theme.colors.primary, color: theme.colors.background }}
                 data-testid="close-easter-egg-btn">
                 Close

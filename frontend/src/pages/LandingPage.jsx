@@ -97,7 +97,7 @@ const LandingPage = () => {
             </>
           ) : (
             <>
-              <a href={APK_URL} className="hidden sm:flex items-center gap-1 text-[#D4AF37] text-sm hover:underline">
+              <a href={APK_URL} className="hidden sm:flex min-h-11 items-center gap-1 text-[#D4AF37] text-sm hover:underline">
                 <Download className="w-4 h-4" /> App
               </a>
               <Button size="sm" onClick={() => navigate('/login')} variant="outline" className="border-white/10 text-white hover:bg-white/5">
@@ -386,7 +386,7 @@ const LandingPage = () => {
             </Button>
             <a
               href={APK_URL}
-              className="inline-flex h-12 items-center justify-center gap-2 px-10 py-0 text-base rounded-full border border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-2 px-5 sm:px-10 py-0 text-base rounded-full border border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-colors"
             >
               <Download className="w-5 h-5" /> Download App
             </a>

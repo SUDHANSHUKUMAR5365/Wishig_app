@@ -1,0 +1,136 @@
+{
+  "what": [
+    [
+      0,
+      "A personal welcome",
+      "Scan the QR code, open the invitation and listen to a voice letter."
+    ],
+    [
+      12,
+      "Make a wish",
+      "Tap the flames or use the microphone, then cut the first slice."
+    ],
+    [
+      24,
+      "Games and secrets",
+      "Reveal a scratch card and play Balloon Pop. Premium adds five games."
+    ],
+    [
+      36,
+      "A handmade album",
+      "Open the cover and browse at your pace. Standard includes two themes and four photos. Premium includes nine themes and 25 photos."
+    ],
+    [
+      48,
+      "Shared history",
+      "Revisit milestones and watch a personal video if the creator added one with Premium."
+    ],
+    [
+      58,
+      "A letter and a surprise",
+      "Read the letter and open the final surprise when you are ready."
+    ],
+    [
+      68,
+      "A keepsake to replay",
+      "Replay anytime. If the creator allows downloads, extract the ZIP and open index.html."
+    ]
+  ],
+  "how": [
+    [
+      0,
+      "Open the dashboard",
+      "Sign in and use the plus button to start a celebration."
+    ],
+    [
+      8,
+      "Choose a recipient",
+      "Enter their name and choose the occasion."
+    ],
+    [
+      16,
+      "Set the date",
+      "Select the celebration date in the calendar."
+    ],
+    [
+      24,
+      "Choose photographs",
+      "Select up to four photos on Standard or 25 on Premium."
+    ],
+    [
+      32,
+      "Arrange the album",
+      "Use the arrows and add captions. If a sticker is available, toggle the full photo."
+    ],
+    [
+      40,
+      "Add a video",
+      "Premium creators can upload a personal clip."
+    ],
+    [
+      48,
+      "Record a voice letter",
+      "Allow microphone access, record, stop and listen before attaching."
+    ],
+    [
+      56,
+      "Write a message",
+      "Add a welcome, shared milestones, a letter and a final surprise."
+    ],
+    [
+      64,
+      "Choose privacy",
+      "Set an optional PIN. Allow downloads only for media you can share. A saved ZIP has no PIN."
+    ],
+    [
+      72,
+      "Hide a note",
+      "Write the prompt and the secret beneath the scratch card."
+    ],
+    [
+      80,
+      "Choose music",
+      "Upload a song you have permission to use."
+    ],
+    [
+      88,
+      "Pick a theme",
+      "Select an album design and a slideshow pace."
+    ],
+    [
+      96,
+      "Decorate the cake",
+      "Open Colors and choose the design, candles and frosting."
+    ],
+    [
+      104,
+      "Preview the experience",
+      "Check the cake, opening, colours and photo presentation in the studio."
+    ],
+    [
+      112,
+      "Choose games",
+      "Enable Balloon Pop on Standard or explore all six games with Premium."
+    ],
+    [
+      120,
+      "Choose typography",
+      "Preview the fonts. Finish or remove pending uploads."
+    ],
+    [
+      128,
+      "Create the QR code",
+      "Review the expiry date and select Create Celebration."
+    ],
+    [
+      136,
+      "Share the celebration",
+      "Copy the link or open the QR menu in the dashboard to save the code."
+    ],
+    [
+      144,
+      "Keep an offline copy",
+      "Select Download Celebration, confirm your rights and save the ZIP. Extract everything before opening index.html."
+    ]
+  ]
+}

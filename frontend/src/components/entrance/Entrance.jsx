@@ -12,7 +12,7 @@ import './entrance.css';
 
 const api=process.env.REACT_APP_BACKEND_URL+'/api/events/';
 function useFoley(theme) {
-  const [muted,setMuted]=useState(()=>sessionStorage.getItem('entrance-muted')==='true');
+  const [muted,setMuted]=useState(()=>{try{return sessionStorage.getItem('entrance-muted')==='true';}catch{return false;}});
   const context=useRef(null), source=useRef(null), cache=useRef(new Map()), sequence=useRef(0);
   useEffect(()=>()=>{sequence.current++;context.current?.close().catch(()=>{});},[]);
   function activate(){
@@ -45,7 +45,7 @@ function useFoley(theme) {
     }catch {cache.current.delete(cue);}
   }
   function toggle(){
-    sequence.current++;source.current?.stop();sessionStorage.setItem('entrance-muted',String(!muted));setMuted(!muted);
+    sequence.current++;source.current?.stop();try{sessionStorage.setItem('entrance-muted',String(!muted));}catch{/* Private file storage may be disabled. */}setMuted(!muted);
   }
   return {muted,toggle,activate,play};
 }
