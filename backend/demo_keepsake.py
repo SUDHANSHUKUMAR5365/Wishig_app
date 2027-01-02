@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import tempfile
+import wave
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
@@ -31,7 +32,7 @@ def address(folder, name):
 
 
 def demo():
-    return dict(id=ID, user_id="fixture", person_name="Mira", occasion_type="birthday",
+    return dict(id=ID, user_id="fixture", sender_name="Alex", person_name="Mira", occasion_type="birthday",
                 event_date="2027-01-01", created_at=server.storage.now().isoformat(),
                 theme="auto", memory_theme="polaroid", pacing="cinematic",
                 welcome_message="Do you remember the summer we decided to collect sunsets?",
@@ -61,6 +62,13 @@ async def generate():
     previous=OUTPUT/"earlier-runs"
     previous.mkdir(exist_ok=True)
     event=demo()
+    dual=os.getenv("CHECK_BOTH_ROLES")=="1"
+    if dual:
+        # A synthetic, silent PCM file exercises transfers larger than 64 MiB.
+        with wave.open(str(MEDIA/"long.wav"),"wb") as pcm:
+            pcm.setparams((2,2,44100,0,"NONE","not compressed"))
+            for _ in range(66):
+                pcm.writeframes(bytes(1024*1024))
     (MEDIA/"event.json").write_text(json.dumps(event,ensure_ascii=False),encoding="utf8")
     db=AsyncMock()
     db.events.find_one.return_value=event
@@ -70,7 +78,13 @@ async def generate():
     with patch.object(server,"db",db),patch.object(export,"receive",receive):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app),base_url="http://fixture") as client:
             async def download(token):
-                return await client.post(base+"/download",headers={"Authorization":"Bearer "+token},json={"wish":"More adventures"})
+                async def attempt():
+                    return await client.post(base+"/download",headers={"Authorization":"Bearer "+token},json={"wish":"More adventures"})
+                response=await attempt()
+                if response.status_code==429:
+                    await asyncio.sleep(61)
+                    response=await attempt()
+                return response
             assert (await download("invalid")).status_code==403
             event["lock_pin"]="0421"
             assert (await client.post(base+"/open",json={"pin":"0000"})).status_code==403
@@ -92,28 +106,37 @@ async def generate():
                     event["person_name"]="आर्या · Ananya Kapoor"
                 else:
                     event["person_name"]="Mira"
-                response=await download(grant)
-                assert response.status_code==200, (theme,response.status_code,response.text[:100])
-                assert response.headers["x-archive-sha256"]==hashlib.sha256(response.content).hexdigest()
-                folder=OUTPUT/"archives"
-                folder.mkdir(exist_ok=True)
-                zip_path=folder/(theme+".zip")
-                zip_path.write_bytes(response.content)
-                with ZipFile(zip_path) as archive:
-                    assert archive.testzip() is None
-                    data=json.loads(archive.read("manifest.json"))["event"]
-                    assert all(k not in data for k in ("user_id","lock_pin","download_policy","token","_id"))
-                    assert data["cake"]["sound"] is False
-                    assert data["games_config"]["balloon_pop"]["order"]==0
-                    assert "cloudinary" not in archive.read("keepsake.js").decode()
-                    tmp=Path(tempfile.mkdtemp(dir=OUTPUT))
-                    archive.extractall(tmp)
-                    dest=OUTPUT/"extracted"/theme
-                    dest.parent.mkdir(exist_ok=True)
-                    if dest.exists():
-                        dest.rename(previous/(theme+"-"+tmp.name))
-                    tmp.rename(dest)
-                    print(theme,zip_path.stat().st_size,dest.name)
+                roles=[(False,grant)]
+                if dual and theme!="games":
+                    roles.append((True,owner))
+                for owned,token in roles:
+                    if dual and theme=="polaroid":
+                        event["song_url"]=address("songs","long.wav")
+                    else:
+                        event.pop("song_url",None)
+                    response=await download(token)
+                    assert response.status_code==200, (theme,response.status_code,response.text[:100])
+                    assert response.headers["x-archive-sha256"]==hashlib.sha256(response.content).hexdigest()
+                    folder=OUTPUT/("owner-archives" if owned else "archives")
+                    folder.mkdir(exist_ok=True)
+                    zip_path=folder/(theme+".zip")
+                    zip_path.write_bytes(response.content)
+                    with ZipFile(zip_path) as archive:
+                        assert archive.testzip() is None
+                        data=json.loads(archive.read("manifest.json"))["event"]
+                        assert all(k not in data for k in ("user_id","lock_pin","download_policy","token","_id"))
+                        assert data["saved_wishes"]==([] if owned else ["More adventures"])
+                        assert data["cake"]["sound"] is False
+                        assert data["games_config"]["balloon_pop"]["order"]==0
+                        assert "cloudinary" not in archive.read("keepsake.js").decode()
+                        tmp=Path(tempfile.mkdtemp(dir=OUTPUT))
+                        archive.extractall(tmp)
+                        dest=OUTPUT/"extracted"/(("owner-" if owned else "")+theme)
+                        dest.parent.mkdir(exist_ok=True)
+                        if dest.exists():
+                            dest.rename(previous/(theme+"-"+tmp.name))
+                        tmp.rename(dest)
+                        print(theme,zip_path.stat().st_size,dest.name)
             for count in (0, 1, 4):
                 sample=demo()
                 event.update(sample)

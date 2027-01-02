@@ -49,7 +49,7 @@ def _safe_media_reference(url):
     return "media:sha256:" + hashlib.sha256(url.encode("utf-8", "replace")).hexdigest()[:12]
 
 THEMES={"cinematic","diary","letters","polaroid","movie","gift","universe","museum","film"}
-CONTENT={"pacing","welcome_message","person_name","occasion_type","custom_occasion","event_date","theme","memory_theme","photos",
+CONTENT={"sender_name","pacing","welcome_message","person_name","occasion_type","custom_occasion","event_date","theme","memory_theme","photos",
          "special_note","easter_egg_message","scratch_cards","flip_cards","games_config","typography",
          "cake","color_overrides","timeline","song_url","video_url","voice_message_url","custom_background_url","custom_font"}
 TMP=Path(tempfile.gettempdir())/"celebration-exports"
@@ -139,14 +139,23 @@ def _make_package(event,wishes,confirm_media,diagnostic):
                     diagnostic.update(stage="release_asset_validation")
                     raise ValueError("Invalid release asset")
             players=("offline/player.js","offline/player.css")
+            guides=[f"guides/{key}.{ext}" for key in ("what","how") for ext in ("jpg","mp4","vtt")
+                    if f"guides/{key}.{ext}" in hashes]
             # Workers fetch into distinct files. Only this thread writes to the archive.
             with ThreadPoolExecutor(max_workers=4) as pool:
                 futures={n:pool.submit(release_file,n,work,hashes) for n in
-                         (*players,*("scrapbook/"+a for a in artwork))}
+                         (*players,*guides,*("scrapbook/"+a for a in artwork))}
             for name in players:
                 diagnostic.update(stage="offline_player_asset",asset_ref=name)
                 archive.write(futures[name].result(),name,compress_type=ZIP_DEFLATED)
             mapped={}
+            for name in guides:
+                diagnostic.update(stage="release_guide",asset_ref=name)
+                guide=futures[name].result()
+                if name.endswith(".vtt"):
+                    mapped[name]="data:text/vtt;base64,"+base64.b64encode(guide.read_bytes()).decode()
+                else:
+                    archive.write(guide,name)
             for name in artwork:
                 if not (name.startswith(theme+"/") or name in ("diary/pressed-flower.png","diary/paper.webp","diary/tape.svg")):continue
                 diagnostic.update(stage="release_asset_validation",asset_ref="scrapbook-art")
@@ -237,7 +246,7 @@ def _make_package(event,wishes,confirm_media,diagnostic):
             diagnostic.update(stage="zip_finalize",asset_ref=None)
             archive.writestr("keepsake.js",script,compress_type=ZIP_DEFLATED)
             archive.writestr("index.html",INDEX.replace("FONTS","".join(links)))
-            archive.writestr("READ ME.txt","Extract the whole ZIP into one folder, then open index.html in your browser. This offline copy contains private memories and can be opened by anyone who has it. The online PIN and expiry do not revoke this copy. If your phone only previews the file, open the extracted folder on a computer.")
+            archive.writestr("READ ME.txt","Extract the whole ZIP into one folder, then open index.html in your browser. This offline copy contains private memories and can be opened by anyone who has it. The online PIN and expiry do not revoke this copy. On a phone choose Settings > Open saved ZIP in Celebration QR and select the original ZIP (up to 160 MB).")
         with ZipFile(target) as check:
             if check.testzip() is not None:raise ValueError("Archive integrity check failed")
         return target

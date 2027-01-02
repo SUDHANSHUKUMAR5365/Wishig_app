@@ -1,3 +1,4 @@
+import { SettingsButton } from '@/components/GlobalSettings';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -335,9 +336,9 @@ const AdminPage = () => {
             <Sparkles className="w-6 h-6 text-[#D4AF37]" />
             <span className="font-heading text-white text-xl">Admin Dashboard</span>
           </div>
-          <Button onClick={() => navigate('/settings')} variant="outline" className="border-white/10 text-white hover:bg-white/5">
+          <SettingsButton  className="inline-flex items-center min-h-11 border rounded-xl px-4 border-white/10 text-white hover:bg-white/5">
             <Settings className="w-4 h-4 mr-2" /> Settings
-          </Button>
+          </SettingsButton>
         </div>
 
         {/* Stats */}

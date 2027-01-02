@@ -125,7 +125,7 @@ const PremiumPage = () => {
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
-          <button onClick={() => navigate(-1)} className="text-[#94A3B8] hover:text-white flex items-center gap-1">
+          <button onClick={() => window.history.state?.idx>0?navigate(-1):navigate('/settings')} className="text-[#94A3B8] hover:text-white flex items-center gap-1">
             <ChevronLeft className="w-5 h-5" /> Back
           </button>
         </div>

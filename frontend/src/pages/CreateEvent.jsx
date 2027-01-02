@@ -601,7 +601,7 @@ const CreateEvent = () => {
     voice_message_url: '',
     song_url: '',
     easter_egg_message: '',
-    timeline: [], pacing:'cinematic', welcome_message:'',
+    timeline: [], sender_name:'', pacing:'cinematic', welcome_message:'',
     scratch_cards: Array.from({ length: 6 }, () => ({ front: '', back: '' })),
     lock_pin: '',
     lock_hint: '',
@@ -994,6 +994,10 @@ const CreateEvent = () => {
         return (
           <div className="space-y-6">
             <div>
+              <label className="story-field">Signed by (optional)
+                <Input maxLength={80} placeholder="A name or nickname" value={formData.sender_name} onChange={e=>{const sender_name=e.target.value;setFormData(prev=>({...prev,sender_name}));}}/>
+                <small>Shown on the invitation and letter. With a PIN, names appear after unlock.</small>
+              </label>
               <label className="story-field">Welcome message
                 <textarea rows={3} maxLength={1600} placeholder="A few words before the candles…" value={formData.welcome_message} onChange={e=>setFormData(prev=>({...prev,welcome_message:e.target.value}))}/>
               </label>

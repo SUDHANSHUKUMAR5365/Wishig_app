@@ -41,7 +41,7 @@ webpack(config,async (err,stats)=>{
     defaults[id]=Object.fromEntries(typography.TYPOGRAPHY_SLOTS.map(slot=>[slot.id,typography.resolveTypography(slot.id,{},id).fontFamily]));
   }
   const hashes={};
-  for(const [prefix,dir] of [['scrapbook',art],['fonts',path.resolve('public/fonts')],['offline',out]]){
+  for(const [prefix,dir] of [['scrapbook',art],['fonts',path.resolve('public/fonts')],['guides',path.resolve('public/guides')],['offline',out]]){
     for(const file of walk(dir)){
       if(file==='manifest.json')continue;
       hashes[prefix+'/'+file]=require('crypto').createHash('sha256').update(fs.readFileSync(path.join(dir,file))).digest('hex');

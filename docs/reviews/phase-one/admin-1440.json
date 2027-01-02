@@ -1,0 +1,209 @@
+[
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Back",
+    "result": "Opened /",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "All Users",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "📣 Send Notification",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "All Users",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Extend",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Remove Premium",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Grant VIP",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "lucide lucide-user-x w-4 h-4",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Payment Requests",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Save",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "🔧 Enable",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Feedback",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/admin",
+    "name": "Support Tickets",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Back",
+    "result": "Opened /admin",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Open saved ZIP",
+    "result": "Opened /keepsake",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Manage celebrations",
+    "result": "Opened /admin",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "How to Create",
+    "result": "Opened /how-to-create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Help and support tickets",
+    "result": "Opened /support",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Agreements",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "License",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Log out",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "admin",
+    "path": "/settings",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  }
+]

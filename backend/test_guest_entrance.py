@@ -30,6 +30,7 @@ class GuestEntranceTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.client.aclose)
 
     async def test_locked_preview_and_verification(self):
+        self.event["sender_name"] = "Alex"
         for path in (self.endpoint, self.endpoint + "/entrance"):
             response = await self.client.get(path)
             self.assertEqual(set(response.json()), {"id", "memory_theme", "locked", "hint"})
@@ -47,14 +48,21 @@ class GuestEntranceTest(unittest.IsolatedAsyncioTestCase):
         auth = {"Authorization": "Bearer " + opened.json()["grant"]}
         saved = await self.client.post(self.endpoint + "/responses", json=wish, headers=auth)
         self.assertEqual(saved.status_code, 200)
+        note = {"visit_id": wish["visit_id"], "thank_you": "Thank you!"}
+        response = await self.client.post(self.endpoint + "/responses", json=note, headers=auth)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.db.event_responses.update_one.await_args.args[1]["$set"], {"thank_you": "Thank you!"})
+        mixed = await self.client.post(self.endpoint + "/responses", json={**wish, **note}, headers=auth)
+        self.assertEqual(mixed.status_code, 400)
         self.event["lock_pin"] = "7521"
         expired = await self.client.post(self.endpoint + "/responses", json=wish, headers=auth)
         self.assertEqual(expired.status_code, 403)
 
     async def test_unprotected_event_opens_directly_and_preserves_all_photos(self):
-        self.event.update(lock_pin=None, memory_theme=None, photos=[{"url": str(i)} for i in range(25)])
+        self.event.update(lock_pin=None, sender_name="Alex", person_name="Mira", memory_theme=None, photos=[{"url": str(i)} for i in range(25)])
         meta = (await self.client.get(self.endpoint + "/entrance")).json()
         self.assertFalse(meta["locked"])
+        self.assertEqual((meta["sender_name"],meta["person_name"]),("Alex","Mira"))
         self.assertEqual(meta["memory_theme"], "polaroid")
         reply = (await self.client.post(self.endpoint + "/open", json={})).json()
         self.assertIsNone(reply["grant"])

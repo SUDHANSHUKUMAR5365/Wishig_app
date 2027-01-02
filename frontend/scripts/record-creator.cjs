@@ -1,8 +1,8 @@
 const {launch,setup,camera,sleep,demo,output,origin,media,assert}=require('./guide-capture.cjs');
 (async()=>{
  const browser=await launch();
- const {page,click,shot,errors,context}=await setup(browser,{signed:true,motion:true});
- const mark=await camera(page,'how');
+ const {page,click,shot,errors,context}=await setup(browser,{signed:true,motion:true,theme:process.env.CHECK_CREATOR?'gift':'polaroid',...(process.env.CHECK_CREATOR?{width:Number(process.env.CHECK_CREATOR),height:844}:{})});
+ const mark=process.env.CHECK_CREATOR?async i=>console.log('Step',i):await camera(page,'how');
  const id=t=>page.getByTestId(t),label=t=>page.getByLabel(t,{exact:true}).first(),loc=s=>page.locator(s).first();
  const step=async(i,t)=>{await mark(i);await click(t);await sleep(540);};
  try{
@@ -32,7 +32,7 @@ const {launch,setup,camera,sleep,demo,output,origin,media,assert}=require('./gui
  await mark(16);await id('create-event-btn').scrollIntoViewIfNeeded();await sleep(800);await id('create-event-btn').click();await page.getByText('Copy Link').waitFor();
  await mark(17);await click('Copy Link');await sleep(500);await click('Go to Dashboard');await id('qr-event-'+demo.id).click();await sleep(650);await id('download-qr-btn').click();
  await mark(18);await page.getByRole('dialog').getByText('Download Celebration').click();await sleep(800);
- const file=page.waitForEvent('download',{timeout:12000});await click('Download ZIP');await (await file).saveAs(output+'/Owner.zip');await sleep(950);assert.deepEqual(errors,[]);
+ const file=page.waitForEvent('download',{timeout:12000});await click('Download ZIP');await (await file).saveAs(output+(process.env.CHECK_CREATOR?'/creator-'+process.env.CHECK_CREATOR+'.zip':'/Owner.zip'));await sleep(950);assert.deepEqual(errors,[]);
  }catch(e){console.log((await page.locator('body').innerText()).slice(-550));await shot('creator-failure');throw e;}
  finally{await mark(-1);await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

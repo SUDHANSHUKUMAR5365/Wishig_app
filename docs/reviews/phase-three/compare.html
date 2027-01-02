@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celebration QR · The celebration</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:28px clamp(14px,4vw,60px);max-width:1800px;background:#100f15;color:#fcf3e4;font:16px/1.45 system-ui}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between}h1{font:normal clamp(24px,4vw,42px) Georgia;margin:0}
+a,figcaption{color:#e4c48d}nav{margin:22px 0}button,select{border-radius:8px;border:1px solid #a88c584a;background:#211f26;color:inherit;font:inherit;padding:10px 16px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:#e4c48d;color:#221723}main{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,3vw,36px);margin:auto}
+main.mobile{max-width:812px}figure{margin:0}figcaption{margin-bottom:10px}img{width:100%;border-radius:9px}p{color:#beb7ae;font-size:14px}
+</style>
+<header><h1>Celebration QR · The celebration</h1><a href="celebration.mp4">Watch the celebration</a></header>
+<nav><select id="scene" aria-label="Screen"></select><button data-size="390">390 px</button><button data-size="1440">1440 px</button></nav>
+<main><figure><figcaption>Before</figcaption><img id="before" alt=""></figure><figure><figcaption>After</figcaption><img id="after" alt=""></figure></main>
+<p>Local Chrome captures using a sample celebration. Open a picture at full size using your browser's image menu.</p>
+<script>
+const scene=document.querySelector('select');
+for(const [key,label] of Object.entries({'celebration':'The wish','05-cake':'Candles','album':'Photo album','13-letter':'Signed letter','15-end':'Finale','01-entrance':'Invitation','02-name':'Greeting','03-welcome':'Personal message'}))scene.add(new Option(label,key));
+let width='390';
+function change(){
+ document.querySelector('main').classList.toggle('mobile',width==='390');
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.size===width));
+ for(const img of document.images){
+   img.src=[img.id,width,scene.value].join('-')+'.jpg';
+   img.alt=scene.value+' '+img.id+' at '+width+' pixels';
+ }
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{width=b.dataset.size;change()};
+scene.onchange=change;change();
+</script>
+</html>

@@ -1,3 +1,4 @@
+import { SettingsButton } from '@/components/GlobalSettings';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -128,6 +129,7 @@ function ResponseDialog({ event, token, onClose }) {
     {error ? <button onClick={() => setRetry(n => n + 1)}>Could not load responses. Retry</button> : rows === null ? <p>Loading...</p> : rows.length === 0 ? <p>No responses yet.</p> :
       rows.map((r,i) => <article key={i} className="rounded-lg bg-white/5 p-3 space-y-2 break-words">
         <p className="text-xs text-slate-400">{new Date(r.created_at).toLocaleString()}</p>
+        {r.thank_you && <p className="whitespace-pre-wrap break-words"><strong>Thank you</strong><br/>{r.thank_you}</p>}
         {r.wish && <p><strong>Wish</strong><br/>{r.wish}</p>}
         {Object.entries(r.answers || {}).map(([index,a]) => <p key={index}><strong>{a.question}</strong><br/>{a.answer}</p>)}
       </article>)}
@@ -310,12 +312,12 @@ const Dashboard = () => {
                 </span>
               )}
             </button>
-            <button
-              aria-label="Settings" onClick={() => navigate('/settings')}
-              className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
+            <SettingsButton
+
+              className="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
             >
               <Settings className="w-4 h-4 text-[#94A3B8]" />
-            </button>
+            </SettingsButton>
             <button
               aria-label="Profile" onClick={() => navigate('/profile')}
               className="w-8 h-8 rounded-full overflow-hidden border border-[#D4AF37]/40 bg-white/5 flex items-center justify-center hover:border-[#D4AF37] transition-colors"

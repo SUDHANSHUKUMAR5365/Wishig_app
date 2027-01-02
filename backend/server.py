@@ -355,6 +355,7 @@ class CakeSettings(BaseModel):
 
 class EventCreate(BaseModel):
     pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    sender_name: Optional[str] = Field(None, max_length=80)
     welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: ColorOverrides = Field(default_factory=dict)
     cake: CakeSettings = Field(default_factory=CakeSettings)
@@ -387,6 +388,7 @@ class EventCreate(BaseModel):
 
 class Event(BaseModel):
     pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    sender_name: Optional[str] = Field(None, max_length=80)
     welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: ColorOverrides = Field(default_factory=dict)
     cake: CakeSettings = Field(default_factory=CakeSettings)
@@ -423,6 +425,7 @@ class Event(BaseModel):
 
 class EventUpdate(BaseModel):
     pacing: Optional[Literal["quick","cinematic","relaxed"]] = None
+    sender_name: Optional[str] = Field(None, max_length=80)
     welcome_message: Optional[str] = Field(None,max_length=1600)
     color_overrides: Optional[ColorOverrides] = None
     cake: Optional[CakeSettings] = None
@@ -945,7 +948,10 @@ class EntrancePin(BaseModel):
 
 def entrance_metadata(event):
     styles={key:value for key,value in (event.get("typography") or {}).items() if key in ("opening","password")}
-    return {**{key:event[key] for key in ("theme","color_overrides") if event.get(key)},**({"typography":styles} if styles else {}),"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
+    names = {} if event.get("lock_pin") else {
+        key: event[key] for key in ("person_name", "sender_name") if event.get(key)
+    }
+    return {**names, **{key:event[key] for key in ("theme","color_overrides") if event.get(key)},**({"typography":styles} if styles else {}),"id": event["id"], "memory_theme": event.get("memory_theme") or "polaroid",
             "locked": bool(event.get("lock_pin")), "hint": event.get("lock_hint") or ""}
 
 
@@ -1053,6 +1059,7 @@ async def delete_account(body: AccountDeletion, current_user=Depends(get_current
 class GuestResponse(BaseModel):
     visit_id: uuid.UUID
     wish: Optional[str] = Field(default=None, max_length=200)
+    thank_you: Optional[str] = Field(default=None, max_length=500)
     question_index: Optional[int] = Field(default=None, ge=0)
     option_index: Optional[int] = Field(default=None, ge=0)
 
@@ -1069,7 +1076,11 @@ async def save_guest_response(event_id: str, body: GuestResponse, request: Reque
                 raise JWTError("Wrong celebration")
         except JWTError:
             raise HTTPException(status_code=403, detail="Open the celebration first")
-    if body.wish is not None and body.wish.strip() and body.question_index is None and body.option_index is None:
+    if body.thank_you is not None:
+        if not body.thank_you.strip() or any(v is not None for v in (body.wish, body.question_index, body.option_index)):
+            raise HTTPException(400, "Expected one thank-you note")
+        fields = {"thank_you": body.thank_you.strip()}
+    elif body.wish is not None and body.wish.strip() and body.question_index is None and body.option_index is None:
         fields = {"wish": body.wish.strip()}
     elif body.wish is None and body.question_index is not None and body.option_index is not None:
         quiz = (event.get("games_config") or {}).get("birthday_quiz") or {}
@@ -1101,7 +1112,7 @@ async def read_guest_responses(event_id: str, current_user=Depends(get_current_u
     if not await db.events.find_one(query, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Celebration not found")
     await storage.active(db,event_id,query)
-    cursor = db.event_responses.find({"event_id": event_id}, {"_id": 0, "created_at": 1, "wish": 1, "answers": 1})
+    cursor = db.event_responses.find({"event_id": event_id}, {"_id": 0, "created_at": 1, "wish": 1, "thank_you": 1, "answers": 1})
     return await cursor.sort("created_at", -1).to_list(length=None)
 
 

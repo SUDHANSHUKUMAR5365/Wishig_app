@@ -32,10 +32,11 @@ export default function SettingsPage() {
   };
 
   return <main className="min-h-screen px-4 py-12 text-white max-w-xl mx-auto">
-    <Link to={isAdmin ? '/admin' : '/dashboard'} className="inline-flex min-h-11 text-slate-400 items-center"><ChevronLeft size={18}/> Back</Link>
+    <Link to={!token?'/':isAdmin ? '/admin' : '/dashboard'} className="inline-flex min-h-11 text-slate-400 items-center"><ChevronLeft size={18}/> Back</Link>
     <h1 className="my-6 font-heading text-3xl flex items-center gap-3"><Settings className="text-yellow-500"/>Settings</h1>
     <div className={section}>
-      {[[isAdmin ? '/admin' : '/profile', isAdmin ? 'Manage celebrations' : 'Edit profile'], ...(!isAdmin ? [['/premium', 'Membership and payments']] : []), ['/how-to-create', 'How to Create'], ['/support', 'Help and support tickets']].map(([url,label]) =>
+      <Link className={row} to="/keepsake">Open saved ZIP<ChevronRight size={16}/></Link>
+      {(token?[[isAdmin ? '/admin' : '/profile', isAdmin ? 'Manage celebrations' : 'Edit profile'], ...(!isAdmin ? [['/premium', 'Membership and payments']] : []), ['/how-to-create', 'How to Create'], ['/support', 'Help and support tickets']]:[['/how-to-create','How to Create'],['/login','Sign in']]).map(([url,label]) =>
         <Link className={row} key={url} to={url}>{label}<ChevronRight size={16}/></Link>)}
     </div>
     <section className="glass mb-5 overflow-hidden rounded-2xl border border-amber-200/15 bg-gradient-to-br from-amber-200/[0.08] via-white/[0.035] to-fuchsia-300/[0.06] p-5 shadow-xl shadow-black/10 sm:p-6">
@@ -52,7 +53,7 @@ export default function SettingsPage() {
         ['License', 'Celebration QR is licensed under the MIT License. Created by Sudhanshu Kumar. Third-party libraries retain their own licenses.']
       ].map(([label,body]) => <details key={label}><summary className="px-4 py-4 cursor-pointer">{label}</summary><p className="px-4 pb-4 text-sm text-slate-300">{body}</p></details>)}
     </div>
-    <div className={section}><button className={row} onClick={() => setAction('logout')}>Log out</button>
+    {token && <><div className={section}><button className={row} onClick={() => setAction('logout')}>Log out</button>
       {!isAdmin && <button className={row + ' text-red-300'} onClick={() => setAction('warning')}>Delete account</button>}
     </div>
     <Dialog open={!!action} onOpenChange={open => { if (!open && !busy) close(); }}>
@@ -65,6 +66,6 @@ export default function SettingsPage() {
           {action === 'logout' ? <Button onClick={signOut}>Log out</Button> : action === 'warning' ? <Button variant="destructive" onClick={() => setAction('confirm')}>Continue</Button> :
             <Button variant="destructive" disabled={busy || phrase !== 'Delete Account'} onClick={remove}>{busy ? 'Deleting…' : 'Delete Account'}</Button>}</div>
       </DialogContent>
-    </Dialog>
+    </Dialog></>}
   </main>;
 }

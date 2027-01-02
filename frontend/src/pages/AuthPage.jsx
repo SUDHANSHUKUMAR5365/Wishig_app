@@ -144,7 +144,7 @@ const AuthPage = () => {
           <ArrowLeft className="w-4 h-4" /> Back to Home
         </button>
         <div className="flex items-center justify-center gap-2 mb-8">
-          <Sparkles className="w-8 h-8 text-[#D4AF37]" />
+          <motion.span layoutId="brand-spark" transition={{duration:.55,ease:[.22,.75,.18,1]}} className="brand-spark"><Sparkles className="w-8 h-8 text-[#D4AF37]" /></motion.span>
           <span className="font-heading text-xl text-white">Celebration QR</span>
         </div>
 

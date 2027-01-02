@@ -11,10 +11,10 @@ const user={name:'Alex',id:'fixture',premium_active:true,role:'user'};
 async function launch(){
   return chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 }
-async function setup(browser,{offline=false,theme='polaroid',motion=false,width=405,height=720,signed=false}={}){
-  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:motion?2:1,
+async function setup(browser,{offline=false,theme='polaroid',scale,motion=false,width=405,height=720,signed=false,admin=false,android=false,free=false}={}){
+  const context=android?browser.contexts()[0]:await browser.newContext({viewport:{width,height},deviceScaleFactor:scale||(motion?2:1),
     reducedMotion:motion?'no-preference':'reduce',serviceWorkers:'block',offline,acceptDownloads:true});
-  const page=await context.newPage();
+  const page=android?(context.pages().find(p=>p.url().startsWith('file:'))||context.pages()[0]):await context.newPage();
   page.setDefaultTimeout(10000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message);});
@@ -22,23 +22,28 @@ async function setup(browser,{offline=false,theme='polaroid',motion=false,width=
   if(offline){
     page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('external request');});
   }else{
-    const event={...demo,memory_theme:theme,person_name:theme==='diary'?'आर्या · Ananya Kapoor':'Mira'};
-    if(signed)await page.addInitScript(u=>{localStorage.user=JSON.stringify(u);localStorage.token='fixture';},user);
+    const event={...demo,sender_name:"Alex",memory_theme:theme,person_name:theme==='diary'?'आर्या · Ananya Kapoor':'Mira'};
+    const account={...user,email:"alex@example.invalid",role:admin?"admin":"user",premium_active:!free};
+    if(signed)await page.addInitScript(u=>{if(location.origin!=='http://localhost:3456')return;localStorage.user=JSON.stringify(u);localStorage.token='fixture';},account);
     let n=0;
-    await page.route('**/*',async route=>{
+    await context.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url()),q=url.pathname;
       const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'};
       const send=json=>route.fulfill({headers,json});
       if(request.method()==='OPTIONS')return send({});
       if(q.endsWith('/download')){
-        const body=fs.readFileSync(output+'/archives/'+theme+'.zip');
+        const body=fs.readFileSync(output+(signed&&fs.existsSync(output+'/owner-archives/'+theme+'.zip')?'/owner-archives/':'/archives/')+theme+'.zip');
         return route.fulfill({headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename=Celebration.zip'},body});
       }
       if(q.includes('/api/')||url.hostname==='api.cloudinary.com'){
+        if(q.endsWith('/admin/stats'))return send({total_users:1,total_events:1,total_views:0});
         if(q.endsWith('/events'))return send(request.method()==='GET'?[event]:event);
-        if(q.endsWith('/entrance'))return send({memory_theme:theme,theme:event.theme,color_overrides:event.color_overrides});
+        if(q.endsWith('/entrance'))return send({person_name:event.person_name,sender_name:event.sender_name,memory_theme:theme,theme:event.theme,color_overrides:event.color_overrides});
         if(q.endsWith('/open'))return send({event,grant:'fixture'});
-        if(q.endsWith('/me'))return send(user);
+        if(q.endsWith('/me'))return send(account);
+        if(/(payment-requests(\/my)?|tickets|feedback|responses)$/.test(q))return send([]);
+        if(q.endsWith('/admin/users'))return send([{...user,events:[event],email:'demo@example.invalid'}]);
+        if(q.endsWith('/profile'))return send(account);
         if(q.endsWith('/notifications'))return send([]);
         if(q.endsWith('/signature'))return send({cloud_name:'fixture'});
         if(q.endsWith('/upload')){
@@ -54,7 +59,7 @@ async function setup(browser,{offline=false,theme='polaroid',motion=false,width=
         const filename=path.basename(q);
         return route.fulfill({path:media+'/'+filename});
       }
-      if(url.origin!==origin)return route.abort();
+      if(url.origin!==origin)return q.endsWith('.apk')?route.fulfill({headers:{'Content-Disposition':'attachment; filename=demo.apk'},body:'test'}):route.abort();
       const f=path.resolve(root,'.'+q);
       if(/^\/guides\/(what|how)\.mp4$/.test(q)&&request.headers().range){
         const buffer=fs.readFileSync(f);

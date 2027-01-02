@@ -1,0 +1,839 @@
+[
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Home",
+    "result": "Opened /",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Notifications",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Profile",
+    "result": "Opened /profile",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Create New",
+    "result": "Opened /create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "View",
+    "result": "Opened /celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Show QR code",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Share on WhatsApp",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Manage event & downloads",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Download Celebration",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Appearance",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Guest responses",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/dashboard",
+    "name": "Delete event",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/profile",
+    "name": "Back",
+    "result": "Opened /dashboard",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/profile",
+    "name": "lucide lucide-camera w-4 h-4 text-[#0A0F1F]",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/profile",
+    "name": "Save Profile",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/profile",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/support",
+    "name": "Back",
+    "result": "Opened /settings",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/support",
+    "name": "New Ticket",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/support",
+    "name": "Create Ticket",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/support",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/premium",
+    "name": "Back",
+    "result": "Opened /settings",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/premium",
+    "name": "Go to Dashboard",
+    "result": "Opened /dashboard",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/premium",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Back",
+    "result": "Opened /",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Basic Info",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Date & Time",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Photos",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Video",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Message",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Scratch Cards",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Music",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Memory Theme",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Colors",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Games",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Typography",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "🎂 Birthday",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "💑 Anniversary",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "✨ Custom",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Previous",
+    "result": "Disabled",
+    "cause": "Initial state",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Next",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/create",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "Dashboard",
+    "result": "Opened /dashboard",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "Create Celebration",
+    "result": "Opened /create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "View My Events",
+    "result": "Opened /dashboard",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "Start Creating Now",
+    "result": "Opened /create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "Download App",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Home",
+    "result": "Opened /",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Notifications",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Profile",
+    "result": "Opened /profile",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Create New",
+    "result": "Opened /create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "View",
+    "result": "Opened /celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Show QR code",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Share on WhatsApp",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Manage event & downloads",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Download Celebration",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Appearance",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Guest responses",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/login",
+    "name": "Delete event",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Back",
+    "result": "Opened /dashboard",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Open saved ZIP",
+    "result": "Opened /keepsake",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Edit profile",
+    "result": "Opened /profile",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Membership and payments",
+    "result": "Opened /premium",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "How to Create",
+    "result": "Opened /how-to-create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Help and support tickets",
+    "result": "Opened /support",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Agreements",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "License",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Log out",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Delete account",
+    "result": "Opened overlay",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/settings",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "WHAT",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "HOW",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "Play video",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "01 A personal welcome Scan the QR code, open the invitation and listen",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "02 Make a wish Tap the flames or use the microphone, then cut the firs",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "03 Games and secrets Reveal a scratch card and play Balloon Pop. Premi",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "04 A handmade album Open the cover and browse at your pace. Standard i",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "05 Shared history Revisit milestones and watch a personal video if the",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "06 A letter and a surprise Read the letter and open the final surprise",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "07 A keepsake to replay Replay anytime. If the creator allows download",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "Create Celebration",
+    "result": "Opened /create",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/how-to-create",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/missing",
+    "name": "Return home",
+    "result": "Opened /",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/missing",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/keepsake",
+    "name": "Back to Settings",
+    "result": "Opened /settings",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/keepsake",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "name": "Mute sounds",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "name": "Press the shutter",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "name": "Press the shutter",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 1440,
+    "role": "user",
+    "path": "/celebrate/851da674-7c0d-476c-b855-a6a96cc931c1",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  }
+]

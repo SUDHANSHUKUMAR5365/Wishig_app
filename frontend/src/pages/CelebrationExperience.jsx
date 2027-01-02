@@ -1,3 +1,7 @@
+import '@/components/celebrationNight.css';
+import Fireworks from '@/components/Fireworks';
+import {Atmosphere} from '@/components/Atmosphere';
+import {SoundSwitch,ThankYou,useGiftAudio} from '@/components/GiftMoment';
 import CelebrationDownload from '@/components/CelebrationDownload';
 import { Entrance, EntranceEnding } from '@/components/entrance/Entrance';
 import { Soundtrack, VideoMemory } from '@/components/scrapbook/Media';
@@ -8,7 +12,7 @@ import { memoryThemes } from '@/lib/memoryThemes';
 import { v4 as makeVisitId } from 'uuid';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { unstable_batchedUpdates } from 'react-dom';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
 import { Sparkles, Award, RotateCcw, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,14 +40,14 @@ import { CSS } from '@dnd-kit/utilities';
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // ─── VoiceTimer ───────────────────────────────────────────────────────────────
-const VoiceTimer = ({ voiceUrl, onComplete, theme }) => {
+const VoiceTimer = ({ muted, voiceUrl, onComplete, theme }) => {
   const [failed,setFailed] = useState(false);
   return (
     <section className="album-intro fixed inset-0 flex flex-col items-center justify-center gap-6 z-50 px-6"
       style={{backgroundColor:theme.colors.background,color:theme.colors.text}}>
       <h1 className="text-3xl font-heading text-center">A voice letter for you</h1>
       {failed ? <p role="alert">This recording could not play.</p> :
-        <audio className="w-full max-w-sm" aria-label="Voice letter" controls preload="metadata"
+        <audio muted={muted} className="w-full max-w-sm" aria-label="Voice letter" controls preload="metadata"
           src={voiceUrl} onEnded={onComplete} onError={()=>setFailed(true)}/>}
       <button className="min-h-11 px-4 underline" onClick={onComplete}>Continue to cake</button>
     </section>
@@ -1166,14 +1170,15 @@ export function CelebrationJourney(props){
   return <Journey key={play} {...props} restart={()=>{window.scrollTo(0,0);replay(n=>n+1);}} replaying={play>0}/>;
 }
 const Journey = ({eventId,offline,restart,replaying}) => {
-  const [metadata,setMetadata]=useState(offline ? {locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
+  const [metadata,setMetadata]=useState(offline ? {person_name:offline.person_name,sender_name:offline.sender_name,locked:false,theme:offline.theme,color_overrides:offline.color_overrides,memory_theme:offline.memory_theme,typography:offline.typography} : null);
   const [expired,setExpired]=useState(false);
   const grant=useRef(null);
   const audioRef = useRef(null);
   const videoRef = useRef(null);
   const visitId = useMemo(makeVisitId, [eventId]);
   const saveResponse = payload => offline ? Promise.resolve() : axios.post(API + '/events/' + eventId + '/responses', { visit_id: visitId, ...payload }, {timeout:30000,headers:grant.current ? {Authorization:'Bearer '+grant.current} : {}});
-  const navigate = useNavigate();
+  const [attempt,retry]=useState(0);
+  const [unavailable,setUnavailable]=useState(false);
   const [chapter,advance]=useState(0);
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(!offline);
@@ -1183,6 +1188,18 @@ const Journey = ({eventId,offline,restart,replaying}) => {
     catch{return false;}
   });
   const [phase, setPhase] = useState('entrance');
+  const [song,setSong]=useState(null);
+  const sound=useGiftAudio(audioRef,song,phase);
+  const track=song && <Soundtrack src={song} muted={sound.muted} hidden={!event||phase==='voiceTimer'||phase==='cake'} audioRef={audioRef} videoRef={videoRef}/>;
+  function prepare(content){
+    setSong(content.song_url||null);
+    loadFonts(['name','message'].map(slot=>resolveTypography(slot,content.typography,themeId).fontFamily));
+    if(content.photos?.[0]?.url){
+      const photo=new Image();
+      photo.decoding='async';
+      photo.src=content.photos[0].display_url||content.photos[0].url;
+    }
+  }
 
   // Games: gamesComplete gates the wish/gift flow that follows
   const [gamesComplete, setGamesComplete] = useState(false);
@@ -1229,16 +1246,16 @@ const Journey = ({eventId,offline,restart,replaying}) => {
   useEffect(() => {
     if(offline)return;
     const controller=new AbortController();
-    axios.get(`${API}/events/${eventId}/entrance`,{signal:controller.signal,timeout:30000})
-      .then(r=>setMetadata(r.data))
-      .catch(e=>{if(e.response?.status===410){setExpired(true);return;}if(!axios.isCancel(e)){toast.error('Celebration unavailable');navigate('/');}})
+    axios.get(API+'/events/'+eventId+'/entrance',{signal:controller.signal,timeout:60000})
+      .then(r=>{if(!controller.signal.aborted)setMetadata(r.data);})
+      .catch(e=>{
+        if(controller.signal.aborted)return;
+        if(e.response?.status===410)setExpired(true);
+        else setUnavailable(true);
+      })
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  }, [eventId,navigate,offline]);
-
-  useEffect(()=>{
-    if(event?.song_url && phase==='cake')audioRef.current?.play().catch(()=>{});
-  },[event,phase]);
+  }, [eventId,attempt,offline]);
 
   const handleBlowComplete = () => {
     try{if(!offline) sessionStorage.setItem('candles_'+eventId,'true');}catch{/* Playback also works without storage. */}
@@ -1276,20 +1293,22 @@ const Journey = ({eventId,offline,restart,replaying}) => {
     <img src={art('letters','keepsake.webp')} alt="" className="w-24 mx-auto mb-6"/>
     <h1 className="font-heading text-3xl max-w-xl">This beautiful moment has completed its journey.</h1>
     <p className="my-4">The celebration is no longer available online.</p><p>Previously downloaded celebrations still work offline.</p></main>;
+  if(unavailable)return <main className="gift-wait px-6 text-center">
+    <p role="alert">The invitation could not open. Check your connection or the link.</p>
+    <button className="btn-gold rounded-full px-6 py-3" onClick={()=>{setUnavailable(false);setLoading(true);retry(n=>n+1);}}>Retry</button>
+  </main>;
   if (loading) return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{ backgroundColor: theme.colors.background }}>
-      <Sparkles className="w-12 h-12 animate-pulse" style={{ color: theme.colors.primary }} />
-    </div>
+    <main className="gift-wait" role="status"><div className="engraving"><i/></div>Unwrapping your invitation…</main>
   );
 
   // Derived: giftsComplete (old name) = rewardsComplete, for backward-compat with end-screen visibility
-  if (!event) return metadata ? <Entrance offline={offline} onExpired={()=>setExpired(true)} onPrepare={()=>{if(!alreadyBlown)preloadCakeStage().catch(()=>{});}} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
+  if (!event) return metadata ? <>{track}<Entrance {...sound} onOpening={prepare} offline={offline} onExpired={()=>setExpired(true)} onPrepare={()=>{if(!alreadyBlown)preloadCakeStage().catch(()=>{});}} eventId={eventId} metadata={metadata} onEnter={({event:content,grant:verifiedGrant})=>{
     grant.current=verifiedGrant;
     unstable_batchedUpdates(()=>{
       setEvent(content);
       setPhase(alreadyBlown?'scroll':'welcome');
     });
-  }}/> : null;
+  }}/></> : null;
   const chapters=[event.timeline?.length && 'history',event.video_url && 'video',event.special_note && 'letter',event.easter_egg_message && 'surprise','end'].filter(Boolean);
   const current=rewardsComplete?chapters[chapter]:null;
   const next=()=>advance(n=>n+1);
@@ -1298,19 +1317,17 @@ const Journey = ({eventId,offline,restart,replaying}) => {
   const cards = event?.scratch_cards?.length ? event.scratch_cards : (event?.flip_cards || []).map((back,i) => ({ front: 'Memory ' + (i+1), back }));
 
   return (
-    <MotionConfig reducedMotion="user"><div className={memoryStyle ? "min-h-screen relative themed-celebration" : "min-h-screen relative"} style={{backgroundColor:theme.colors.background,...albumVars(memoryStyle||"polaroid",palette)}}>
+    <>{track}<MotionConfig reducedMotion="user"><div className={"gift-journey "+(memoryStyle ? "min-h-screen relative themed-celebration" : "min-h-screen relative")} style={{backgroundColor:theme.colors.background,...albumVars(memoryStyle||"polaroid",palette)}}>
 
-      {/* Music */}
-      {event?.song_url && phase!=='voiceTimer' && (
-        <Soundtrack key={event.song_url} src={event.song_url} audioRef={audioRef} videoRef={videoRef}/>
-      )}
+      <SoundSwitch {...sound}/>
+      {phase!=='cake' && <Atmosphere theme={memoryStyle||'polaroid'}/>}
 
       {phase==='welcome' && <div style={albumVars(memoryStyle||'polaroid',theme)}>
         <StoryPage label={getGreeting()} action={event.welcome_message?'Open your message':event.voice_message_url?'Listen to your letter':'Make a wish'} onNext={event.welcome_message?()=>setPhase('message'):begin}>
-          <h1 className="recipient-title" style={ts('name')}>{event.person_name}</h1>
+          <motion.h1 layoutId="recipient-name" transition={{duration:.68,ease:[.21,.79,.28,1]}} className="recipient-title" style={ts('name')}>{event.person_name}</motion.h1>
         </StoryPage>
       </div>}
-      {phase==='message' && <StoryPage label="For you" action={event.voice_message_url?'Listen to your letter':'Make a wish'} onNext={begin}>
+      {phase==='message' && <StoryPage label={event.sender_name?'A note from '+event.sender_name:'For you'} action={event.voice_message_url?'Listen to your letter':'Make a wish'} onNext={begin}>
         <p style={ts('message')}>{event.welcome_message}</p>
       </StoryPage>}
 
@@ -1318,16 +1335,16 @@ const Journey = ({eventId,offline,restart,replaying}) => {
       <AnimatePresence>
         {phase === 'voiceTimer' && (
           <motion.div key="voice" exit={{ opacity: 0 }}>
-            <VoiceTimer voiceUrl={event?.voice_message_url} theme={theme} onComplete={() => setPhase('cake')} />
+            <VoiceTimer muted={sound.muted} voiceUrl={event?.voice_message_url} theme={theme} onComplete={() => setPhase('cake')} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {phase === 'cake' && <CakeCeremony event={event} colors={theme.colors} greeting={getGreeting()} audioRef={audioRef} onComplete={handleBlowComplete} onTitleTap={handleTitleTap}/>}
+      {phase === 'cake' && <CakeCeremony muted={sound.muted} event={event} colors={theme.colors} greeting={getGreeting()} audioRef={audioRef} onComplete={handleBlowComplete} onTitleTap={handleTitleTap}/>}
 
       {/* Scroll phase — the full journey */}
       {phase === 'scroll' && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen journey-ground" style={{ backgroundColor: theme.colors.background }}>
+        <motion.div className="min-h-screen journey-ground" style={{ backgroundColor: theme.colors.background }}>
 
 
           <div className="journey-column max-w-2xl mx-auto px-4 pb-24 pt-12 space-y-12 relative z-10">
@@ -1383,18 +1400,22 @@ const Journey = ({eventId,offline,restart,replaying}) => {
 
             {current==='history' && <History entries={event.timeline} onNext={next}/>}
             {current==='video' && <StoryPage action="Continue" onNext={next}>
-              <VideoMemory src={event.video_url} styleId={memoryStyle||'polaroid'} theme={palette} audioRef={audioRef} videoRef={videoRef}/>
+              <VideoMemory muted={sound.muted} src={event.video_url} styleId={memoryStyle||'polaroid'} theme={palette} audioRef={audioRef} videoRef={videoRef}/>
             </StoryPage>}
             {current==='letter' && <StoryPage action={event.easter_egg_message?'Open your surprise':'Continue'} onNext={next}>
-              {memoryStyle ? <MemoryNote textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
+              {memoryStyle ? <MemoryNote sender={event.sender_name} textStyle={ts('message')} styleId={memoryStyle} theme={palette}>{event.special_note}</MemoryNote> : <LoveLetter note={event.special_note} theme={theme} msgStyle={ts('message')} headingStyle={ts('heading')} />}
+              {!memoryStyle && event.sender_name && <p className="signature">With love, {event.sender_name}</p>}
             </StoryPage>}
             {current==='surprise' && <StoryPage label="One last thing" action="Keep this moment" onNext={next}>
               <p style={ts('final')}>{event.easter_egg_message}</p>
             </StoryPage>}
             {current==='end' && <>
               <StoryPage label={event.person_name} action="Replay Celebration" onNext={restart}>
-                <EntranceEnding palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
+                <Fireworks/>
+                <EntranceEnding muted={sound.muted} palette={theme} textStyle={ts('final')} styleId={memoryStyle}/>
                 {birthdayWish && <WishRecall wish={birthdayWish} theme={theme} textStyle={ts('message')}/>}
+                {!offline && <ThankYou save={saveResponse} sender={event.sender_name}/>}
+                {event.sender_name && !event.special_note && <p className="signature">With love, {event.sender_name}</p>}
                 {event.download_policy?.recipients && !offline && <CelebrationDownload event={event} token={grant.current} wish={birthdayWish}/>}
                 {offline?.saved_wishes?.length>0 && <details><summary>Saved wishes</summary>{offline.saved_wishes.map((wish,i)=><p key={i}>{wish}</p>)}</details>}
               </StoryPage>
@@ -1427,7 +1448,7 @@ const Journey = ({eventId,offline,restart,replaying}) => {
           </motion.div>
         )}
       </AnimatePresence>
-    </div></MotionConfig>
+    </div></MotionConfig></>
   );
 };
 

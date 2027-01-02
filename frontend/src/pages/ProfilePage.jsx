@@ -1,3 +1,4 @@
+import { SettingsButton } from '@/components/GlobalSettings';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -206,13 +207,13 @@ const ProfilePage = () => {
               </Button>
             )}
 
-            <button
-              onClick={() => navigate('/settings')}
+            <SettingsButton
+
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 transition-colors text-sm"
             >
               <Settings className="w-4 h-4" />
               Settings
-            </button>
+            </SettingsButton>
           </div>
         </motion.div>
 

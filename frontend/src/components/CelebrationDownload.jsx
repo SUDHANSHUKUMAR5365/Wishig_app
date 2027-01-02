@@ -83,8 +83,8 @@ export default function CelebrationDownload({event,token,wish,owner=false}){
     <Dialog open={open} onOpenChange={close}><DialogContent className="keepsake-sheet">
       <img src={art(event.memory_theme||'polaroid','preview.webp')} alt=""/>
       <DialogTitle>{event.person_name}’s keepsake</DialogTitle>
-      <DialogDescription>Extract the entire ZIP, then open index.html in a desktop browser. No internet required. Phone file previews may block playback.</DialogDescription>
-      <p><FileArchive size={18}/> {count} photos{event.video_url?' · Video':''}{audio?' · Audio':''} · {result?'Ready': 'About '+(3+count*3+(audio?5:0)+(event.video_url?30:0))+' MB estimated'}</p>
+      <DialogDescription>On a phone, choose Settings → Open saved ZIP in Celebration QR. On a computer, extract everything and open index.html offline.</DialogDescription>
+      <p><FileArchive size={18}/> {count} photos{event.video_url?' · Video':''}{audio?' · Audio':''} · {result?'Ready': 'About '+(14+count*3+(audio?5:0)+(event.video_url?30:0))+' MB estimated'}</p>
       <small>Anyone with the files can open them, even after expiry. Your PIN cannot lock or revoke downloaded copies.</small>
       {needsRights && !policy.media_rights && (owner?<label><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/> I have permission to include this media.</label>:<p>The creator must enable media sharing first.</p>)}
       <span role="status">{status}</span>

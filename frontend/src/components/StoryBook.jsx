@@ -43,12 +43,12 @@ export function Lightbox({photos,pace,onClose,captionStyle}){
   return <dialog className="photo-theatre" ref={modal} aria-label="Slideshow" onCancel={onClose}
     onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);}}>
     <button aria-label="Close slideshow" onClick={onClose}><X/></button>
-    <figure onTouchStart={e=>{touch.current=e.touches[0].clientX;}} onTouchEnd={e=>{
+    <figure key={index} className="album-print" onTouchStart={e=>{touch.current=e.touches[0].clientX;}} onTouchEnd={e=>{
       const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>45)move(dx>0?-1:1);
     }}>
       <img key={url} src={url} alt={photos[index].caption||'Photo '+(index+1)} onLoad={()=>show(url)} onError={()=>run(false)}/>
       {!last && <img hidden src={src(index+1)} alt=""/>}
-      <figcaption style={captionStyle}>{photos[index].caption}</figcaption>
+      <figcaption aria-live="polite" style={captionStyle}>{photos[index].caption}</figcaption>
     </figure>
     <nav>
       <button aria-label="Previous photo" disabled={!index} onClick={()=>move(-1)}><ArrowLeft/></button>

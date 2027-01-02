@@ -1,0 +1,26 @@
+.settings-host{display:contents}
+.settings-launcher{
+ position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:48;
+ width:44px;height:44px;display:grid;place-items:center;border:1px solid #eacf944d;border-radius:50%;
+ color:#f5dfae;background:#111929f5;box-shadow:0 4px 15px #03071230;transition:transform .16s
+}
+.settings-launcher:active{transform:scale(.94)}
+.settings-launcher.on-creator{bottom:calc(95px + env(safe-area-inset-bottom))}
+.settings-launcher.on-gift{right:auto;left:clamp(24px,3.4vw,52px);top:max(24px,env(safe-area-inset-top),4svh);bottom:auto;background:#161222bf;color:#fff9ee;z-index:51}
+.settings-launcher:focus-visible,.settings-drawer :focus-visible{outline:2px solid #ecc878;outline-offset:3px}
+[role=dialog].settings-drawer{
+ z-index:65;display:block;width:min(94vw,502px);padding:0 0 20px;
+ max-height:92dvh;border-radius:24px;overscroll-behavior:contain;
+ border:1px solid #ddc08a42;background:#101725;color:#fff7e6;
+}
+.settings-heading{padding:22px 24px 18px;border-bottom:1px solid #fff2}
+.settings-heading h2{font:500 32px/1.2 'Playfair Display',Georgia,serif}
+.settings-heading p{margin-top:6px;color:#ced6e3;font-size:15px}
+.settings-account{margin:0 24px;min-height:48px;display:flex;align-items:center;justify-content:space-between;color:#eaca8a;font-size:14px}
+.settings-drawer .how-page{padding:12px 22px 20px}
+.settings-drawer .guide-grid{display:block}
+.settings-drawer .guide-screen{position:relative;top:0;width:min(100%,31svh);margin:0 auto 18px}
+.settings-drawer .guide-tabs{width:100%;max-width:none}
+.settings-drawer .how-page h2{font-size:24px;margin:16px 0}
+.settings-drawer>button{right:10px;top:12px}
+@media(prefers-reduced-motion:reduce){.settings-launcher{transition:none}.settings-drawer{animation:none!important}}

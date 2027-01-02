@@ -1,0 +1,74 @@
+[
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "Back",
+    "result": "Opened /settings",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "1 Month ₹99",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "6 Months Popular ₹499",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "1 Year ₹799",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "5 Years ₹2499",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "Lifetime ₹3999",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "Continue to Payment →",
+    "result": "Clicked",
+    "cause": "",
+    "fix": ""
+  },
+  {
+    "width": 390,
+    "role": "free",
+    "path": "/premium",
+    "name": "Settings",
+    "result": "Panel opened",
+    "cause": "",
+    "fix": ""
+  }
+]

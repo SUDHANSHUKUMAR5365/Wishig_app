@@ -1,10 +1,10 @@
 const {launch,setup,origin,demo,output,fs,assert,sleep}=require('./guide-capture.cjs');
 (async()=>{
- const browser=await launch(),{page,click,errors,shot}=await setup(browser,{signed:true});
+ const browser=await launch(),{page,click,errors,shot}=await setup(browser,{signed:true,theme:'gift'});
  try{
  await page.goto(origin+'/dashboard');await page.getByTestId('qr-event-'+demo.id).click();
  await page.getByRole('dialog').getByText('Download Celebration').click();
- const bytes=fs.readFileSync(output+'/archives/polaroid.zip');
+ const bytes=fs.readFileSync(output+'/owner-archives/gift.zip');
  let downloads=0;page.on('download',()=>downloads++);
  let i=0;
  await page.route('**/events/*/download',async route=>{
@@ -27,7 +27,7 @@ const {launch,setup,origin,demo,output,fs,assert,sleep}=require('./guide-capture
   assert.equal(downloads,0);await click('Retry');
  }
  await click('Cancel');await page.getByText('Cancelled.').waitFor();await sleep(1650);assert.equal(downloads,0);
- const download=page.waitForEvent('download');await click('Retry');await (await download).saveAs(output+'/Owner.zip');
+ const download=page.waitForEvent('download');await click('Retry');await (await download).saveAs(output+'/gift-owner.zip');
  assert.equal(downloads,1);assert.deepEqual(errors,[]);console.log('Cancel, retry, owner save passed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

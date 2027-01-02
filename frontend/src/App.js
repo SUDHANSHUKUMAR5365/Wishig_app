@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { onForegroundMessage } from "@/lib/firebase";
 import { Capacitor } from "@capacitor/core";
+import GlobalSettings from '@/components/GlobalSettings';
 import WakeUpScreen from "@/components/WakeUpScreen";
 import LandingPage from "@/pages/LandingPage";
 const AuthPage = lazy(() => import('@/pages/AuthPage'));
@@ -20,6 +21,7 @@ const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const PremiumPage = lazy(() => import('@/pages/PremiumPage'));
 const HowToCreate = lazy(()=>import('@/pages/HowToCreate'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
+const SavedCelebration = lazy(()=>import('@/pages/SavedCelebration'));
 const SupportPage = lazy(() => import('@/pages/SupportPage'));
 
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
@@ -48,6 +50,7 @@ class RouteBoundary extends Component {
 
 function AppRoutes() {
   const navigate = useNavigate();
+  const {token}=useAuth();
 
   // Android hardware back button — go back if history exists, else exit app
   useEffect(() => {
@@ -56,6 +59,8 @@ function AppRoutes() {
     import('@capacitor/app').then(({ App: CapApp }) => {
       App = CapApp;
       App.addListener('backButton', ({ canGoBack }) => {
+        const close=document.querySelector('[data-settings-panel] > button');
+        if(close){close.click();return;}
         if (canGoBack) {
           navigate(-1);
         } else {
@@ -77,7 +82,7 @@ function AppRoutes() {
 
   return (
     <div className="App min-h-screen bg-[#0A0F1F]">
-      <RouteBoundary><Suspense fallback={<main className="p-10 text-center" role="status">Opening…</main>}>
+      <GlobalSettings signed={!!token}><RouteBoundary><Suspense fallback={<main className="p-10 text-center" role="status">Opening…</main>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<AuthPage />} />
@@ -88,10 +93,16 @@ function AppRoutes() {
         <Route path="/premium" element={<ProtectedRoute><PremiumPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/how-to-create" element={<HowToCreate/>}/>
-        <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+        <Route path="/keepsake" element={<SavedCelebration/>}/>
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
+        <Route path="*" element={<main className="min-h-screen flex flex-col items-center justify-center gap-5 text-center px-6 text-white">
+          <span className="text-amber-200">404</span><h1 className="font-heading text-4xl">Page not found</h1>
+          <p>Check the invitation link or return home.</p>
+          <button className="btn-gold px-6 rounded-full" onClick={()=>navigate('/')}>Return home</button>
+        </main>}/>
       </Routes>
-      </Suspense></RouteBoundary>
+      </Suspense></RouteBoundary></GlobalSettings>
       <Toaster position="top-center" richColors />
     </div>
   );
